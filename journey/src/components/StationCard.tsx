@@ -9,6 +9,8 @@ import { load, save } from "@/lib/storage";
 import { formatDay, formatDayTime, parseRiyadh, relativeLabel, stationStatus } from "@/lib/time";
 import type { AppData, Station } from "@/lib/types";
 import StationVisual from "./visuals/StationVisual";
+import RobeAlbum from "./album/RobeAlbum";
+import { graduateFor } from "@/lib/social";
 import Countdown from "./ui/Countdown";
 import Icon from "./ui/Icon";
 import { btnPrimary, btnSecondary, card, sectionTitle } from "./ui/styles";
@@ -36,6 +38,10 @@ export default function StationCard({ data, me, station: s, now, isToday, done, 
   const total = data.stations.stations.length;
   const [checks, setChecks] = useState<boolean[]>(() => load<boolean[]>(`steps:${s.id}`, []));
   const [guestsOpen, setGuestsOpen] = useState(false);
+  // The robe album is the fun bit after pickup: open once the station is done.
+  const [albumOpen, setAlbumOpen] = useState<boolean | null>(null);
+  const showAlbum = s.id === "gown-pickup" && !locked;
+  const albumIsOpen = albumOpen ?? done;
 
   const toggleStep = (i: number) => {
     if (locked) return;
@@ -238,6 +244,40 @@ export default function StationCard({ data, me, station: s, now, isToday, done, 
           )}
         </div>
       </div>
+
+      {showAlbum && (
+        <section className="border-t border-line px-5 py-5 sm:px-7">
+          <button onClick={() => setAlbumOpen(!albumIsOpen)} className="flex w-full items-center gap-3 text-start" aria-expanded={albumIsOpen}>
+            <span className="chamfer chamfer-sm grid h-10 w-10 shrink-0 place-items-center bg-gold text-petrol">
+              <Icon name="shirt" size={20} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-petrol">ألبوم الروب</span>
+              <span className="block text-sm text-ink3">{done ? "استلمت روبك؟ صوّر لقطتك وشاركها مع دفعتك." : "بعد ما تستلم روبك، صوّر لقطتك وشاركها مع دفعتك."}</span>
+            </span>
+            <motion.span animate={{ rotate: albumIsOpen ? 180 : 0 }} className="text-ink3">
+              <Icon name="caretDown" weight="bold" size={18} />
+            </motion.span>
+          </button>
+          <AnimatePresence initial={false}>
+            {albumIsOpen && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden"
+                // photos, filters and the composer own their gestures, not the station pager
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                <div className="pt-4">
+                  <RobeAlbum graduate={graduateFor(me)} graduates={data.graduates} colleges={data.colleges.colleges} />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </section>
+      )}
 
       <footer className="flex flex-col gap-3 border-t border-line bg-sunk px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
         <p className="text-xs text-ink3">المصدر: {s.source}</p>

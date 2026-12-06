@@ -7,6 +7,8 @@ import type { Me } from "@/lib/personalize";
 import { formatDate, riyadhDateTime } from "@/lib/time";
 import type { AppData } from "@/lib/types";
 import AppBar from "./ui/AppBar";
+import MiiAvatar from "./avatar/MiiAvatar";
+import { graduateFor, useSavedMii } from "@/lib/social";
 import GradWalk from "./ui/GradWalk";
 import Countdown from "./ui/Countdown";
 import Icon from "./ui/Icon";
@@ -18,6 +20,7 @@ export default function Welcome({ data, me, onContinue }: { data: AppData; me: M
   const ceremony = riyadhDateTime(meta.ceremony.date, meta.ceremony.start);
 
   const reduce = useReducedMotion();
+  const mii = useSavedMii(graduateFor(me).graduate_id);
   const CAP = reduce ? 0 : 2.5; // seconds until the cap lands in GradWalk
   useEffect(() => {
     const t = setTimeout(celebrateGrand, CAP * 1000 + 200);
@@ -59,14 +62,15 @@ export default function Welcome({ data, me, onContinue }: { data: AppData; me: M
           <Icon name="sealCheck" size={20} />
           {me.isFemale ? "حيّ الله خريجتنا" : "حيّ الله خريجنا"}
         </motion.div>
-        <motion.h1
+        <motion.div
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: CAP, type: "spring", stiffness: 240, damping: 18 }}
-          className="mb-3 text-[32px] font-bold leading-tight text-petrol"
+          className="mb-3 flex items-center gap-3"
         >
-          ألف مبروك يا {me.firstName}
-        </motion.h1>
+          {mii && <MiiAvatar config={mii} size={56} title="شخصيتي" className="chamfer chamfer-sm" />}
+          <h1 className="text-[32px] font-bold leading-tight text-petrol">ألف مبروك يا {me.firstName}</h1>
+        </motion.div>
         <div className="mb-6 space-y-1.5 border-s-2 border-gold ps-3 leading-relaxed text-ink2">
           {lines.map((l, i) => (
             <motion.p key={l} {...reveal(i)}>

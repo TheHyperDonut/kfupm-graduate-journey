@@ -16,6 +16,11 @@ import TimeMachine from "./TimeMachine";
 import MenuSheet from "./MenuSheet";
 import HelpFlowchart from "./help/HelpFlowchart";
 import KfupmWrapped from "./journey/KfupmWrapped";
+import MiiAvatar from "./avatar/MiiAvatar";
+import MiiStudio from "./avatar/MiiStudio";
+import CollegeCup from "./competition/CollegeCup";
+import Sheet from "./ui/Sheet";
+import { graduateFor, useSavedMii } from "@/lib/social";
 import AppBar from "./ui/AppBar";
 import Countdown from "./ui/Countdown";
 import Icon from "./ui/Icon";
@@ -42,6 +47,9 @@ export default function Journey({ data, me, onReset }: Props) {
   const [previewAll, setPreviewAll] = useState(() => load<boolean>("previewAll", false));
   const [wrappedOpen, setWrappedOpen] = useState(false);
   const [toast, setToast] = useState<{ i: number; text: string } | null>(null);
+  const [social, setSocial] = useState<"studio" | "cup" | null>(null);
+  const grad = useMemo(() => graduateFor(me), [me]);
+  const mii = useSavedMii(grad.graduate_id);
 
   // Smart unlocking: the date tool or the judges' switch opens everything.
   const preview = previewAll || offset !== 0;
@@ -148,6 +156,13 @@ export default function Journey({ data, me, onReset }: Props) {
     <div className="min-h-dvh pb-36">
       <AppBar batch={data.stations.meta.batch}>
         <button
+          onClick={() => setSocial("studio")}
+          className={`${iconBtn} overflow-hidden text-white hover:bg-white/10`}
+          aria-label="شخصيتي والزملاء"
+        >
+          {mii ? <MiiAvatar config={mii} size={34} title="شخصيتي" className="chamfer chamfer-sm" /> : <Icon name="user" size={24} />}
+        </button>
+        <button
           onClick={() => {
             setMutedState((m) => {
               save("muted", !m);
@@ -168,7 +183,13 @@ export default function Journey({ data, me, onReset }: Props) {
       <section className="border-b border-line bg-card">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center lg:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <span className="pennant h-10 w-3 shrink-0" style={{ background: me.college.color }} aria-hidden />
+            {mii ? (
+              <button onClick={() => setSocial("studio")} className="shrink-0" aria-label="عدّل شخصيتك">
+                <MiiAvatar config={mii} size={44} title="شخصيتي" className="chamfer chamfer-sm" />
+              </button>
+            ) : (
+              <span className="pennant h-10 w-3 shrink-0" style={{ background: me.college.color }} aria-hidden />
+            )}
             <div className="min-w-0">
               <p className="truncate font-bold text-petrol">{me.graduate?.name ?? me.profile.name}</p>
               <p className="truncate text-xs text-ink3">
@@ -308,7 +329,26 @@ export default function Journey({ data, me, onReset }: Props) {
       <KfupmWrapped open={wrappedOpen} onClose={() => setWrappedOpen(false)} data={data} me={me} doneCount={done.length} />
 
       <TimeMachine open={timeOpen} onClose={() => setTimeOpen(false)} data={data} now={now} previewAll={previewAll} onPreviewAll={togglePreview} />
-      <MenuSheet open={menuOpen} onClose={() => setMenuOpen(false)} data={data} me={me} onReset={onReset} onOpenTime={() => { setMenuOpen(false); setTimeOpen(true); }} />
+      <MenuSheet
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        data={data}
+        me={me}
+        onReset={onReset}
+        onOpenTime={() => { setMenuOpen(false); setTimeOpen(true); }}
+        onOpenSocial={(which) => { setMenuOpen(false); setSocial(which); }}
+      />
+
+      <Sheet open={social === "studio"} onClose={() => setSocial(null)} title="شخصيتي والزملاء">
+        <div className="pb-4">
+          <MiiStudio graduate={grad} graduates={data.graduates} colleges={data.colleges.colleges} />
+        </div>
+      </Sheet>
+      <Sheet open={social === "cup"} onClose={() => setSocial(null)} title="سباق الكليات">
+        <div className="pb-4">
+          <CollegeCup graduate={grad} graduates={data.graduates} colleges={data.colleges.colleges} completedStationIds={done} />
+        </div>
+      </Sheet>
     </div>
   );
 }
