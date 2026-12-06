@@ -4,10 +4,11 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { sfx } from "@/lib/sound";
 import { load } from "@/lib/storage";
-import { ticketing, whatsappLink, type GuestTicket } from "@/lib/ticketing";
+import { ticketUrl, ticketing, whatsappLink, type GuestTicket } from "@/lib/ticketing";
 import { formatDate, riyadhDateTime } from "@/lib/time";
 import Icon from "../ui/Icon";
-import { btn, btnPrimary } from "../ui/styles";
+import { btn } from "../ui/styles";
+import VibookMark from "../ui/VibookMark";
 import type { VisualProps } from "./StationVisual";
 
 /** Vibook page for the ceremony; until organisers publish it, KFUPM's Vibook hub. */
@@ -33,29 +34,33 @@ export default function GuestTickets({ data, me }: VisualProps) {
 
   return (
     <div className="rounded-md border border-line bg-sunk p-3 sm:p-4" data-no-swipe>
-      <div className="mb-3 flex items-center gap-2">
-        <Icon name="ticket" size={22} className="text-green" />
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <p className="flex-1 font-semibold text-petrol">
           وزّعت {sent} من {usable}
         </p>
-        <span className="rounded-sm border border-line bg-card px-2 py-0.5 text-xs text-ink2">{ticketing.label}</span>
+        <span className="flex items-center gap-1.5 rounded-md border border-black/10 bg-white px-2 py-1 text-xs text-[#595959]">
+          التذاكر عبر
+          <VibookMark size={18} />
+          {ticketing.demo && <span className="rounded-sm bg-[#f2f2f2] px-1.5 text-[#0a0a0a]">تجريبي</span>}
+        </span>
       </div>
 
       {error && <p className="rounded-md bg-danger-tint p-3 text-sm text-danger">ما قدرنا نجيب التذاكر. جرّب بعدين.</p>}
       {!tickets && !error && <p className="p-3 text-sm text-ink3">لحظة…</p>}
 
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {tickets?.map((t, i) => (
-          <Ticket key={t.id} t={t} n={i + 1} onChange={replace} link={(x) => whatsappLink(x, me, meta.ceremony.venue, date)} send={(g) => ticketing.send(me, t.id, g)} revoke={() => ticketing.revoke(me, t.id)} />
+          <Ticket key={t.id} t={t} n={i + 1} onChange={replace} link={(x) => whatsappLink(x, me, meta.ceremony.venue, date)} view={(x) => ticketUrl(x, me, meta.ceremony.venue, date)} send={(g) => ticketing.send(me, t.id, g)} revoke={() => ticketing.revoke(me, t.id)} />
         ))}
       </div>
       <a
         href={VIBOOK_URL}
         target="_blank"
         rel="noreferrer"
-        className="mt-3 flex items-center justify-center gap-2 rounded-md border border-line bg-card p-3 text-sm font-semibold text-petrol hover:bg-sky"
+        className="mt-3 flex items-center justify-center gap-2 rounded-md border border-black/10 bg-white p-3 text-sm font-semibold text-[#0a0a0a] hover:bg-[#f6f6f6]"
       >
-        فعاليات الجامعة على Vibook
+        فعاليات الجامعة على
+        <VibookMark size={18} />
         <Icon name="external" size={16} />
       </a>
     </div>
@@ -67,6 +72,7 @@ function Ticket({
   n,
   onChange,
   link,
+  view,
   send,
   revoke,
 }: {
@@ -74,6 +80,7 @@ function Ticket({
   n: number;
   onChange: (t: GuestTicket) => void;
   link: (t: GuestTicket) => string;
+  view: (t: GuestTicket) => string;
   send: (g: { name: string; phone: string }) => Promise<GuestTicket>;
   revoke: () => Promise<GuestTicket>;
 }) {
@@ -84,8 +91,9 @@ function Ticket({
 
   useEffect(() => {
     if (t.status !== "sent") return;
-    QRCode.toDataURL(t.qr, { margin: 1, width: 192, color: { dark: "#003e51", light: "#ffffff" } }).then(setQr);
-  }, [t.status, t.qr]);
+    QRCode.toDataURL(view(t), { margin: 1, width: 192, color: { dark: "#0a0a0a", light: "#ffffff" } }).then(setQr);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t.status, t.qr, t.guestName]);
 
   const title = t.kind === "bonus" ? "دعوة البروفة" : `ضيف ${n}`;
   const phoneOk = /^0?5\d{8}$/.test(phone.replace(/\s/g, ""));
@@ -104,7 +112,7 @@ function Ticket({
 
   if (t.status === "sent") {
     return (
-      <div className="chamfer flex gap-3 bg-card p-3">
+      <div className="flex gap-3 rounded-lg border border-black/10 bg-white p-3">
         {qr ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={qr} alt={`رمز دخول ${t.guestName}`} className="h-24 w-24 shrink-0" />
@@ -112,13 +120,16 @@ function Ticket({
           <div className="h-24 w-24 shrink-0 bg-sunk" />
         )}
         <div className="flex min-w-0 flex-1 flex-col">
-          <p className="text-xs text-ink3">{title}</p>
-          <p className="truncate font-semibold text-petrol">{t.guestName}</p>
-          <p className="tnum text-sm text-ink2" dir="ltr" style={{ textAlign: "right" }}>
-            {t.qr.split("|")[1]}
+          <p className="flex items-center justify-between text-xs text-[#595959]">
+            {title}
+            <VibookMark size={16} label={false} />
           </p>
+          <p className="truncate font-semibold text-[#0a0a0a]">{t.guestName}</p>
+          <a href={view(t)} target="_blank" rel="noreferrer" className="tnum text-sm text-[#595959] underline underline-offset-2" dir="ltr" style={{ textAlign: "right" }}>
+            {t.qr}
+          </a>
           <div className="mt-auto flex gap-2 pt-2">
-            <a href={link(t)} target="_blank" rel="noreferrer" className={`${btn} h-9 flex-1 bg-green px-3 text-sm text-white hover:bg-forest`}>
+            <a href={link(t)} target="_blank" rel="noreferrer" className={`${btn} h-9 flex-1 bg-[#0a0a0a] px-3 text-sm text-white hover:bg-black`}>
               <Icon name="share" size={16} />
               واتساب
             </a>
@@ -131,6 +142,15 @@ function Ticket({
             </button>
           </div>
         </div>
+      </div>
+    );
+  }
+
+  if (busy) {
+    return (
+      <div className="flex min-h-[132px] flex-col items-center justify-center gap-2 rounded-lg border border-black/10 bg-white p-3" role="status">
+        <VibookMark size={28} className="animate-pulse" />
+        <p className="text-sm text-[#595959]">نصدر تذكرة {name.trim()}…</p>
       </div>
     );
   }
@@ -165,7 +185,7 @@ function Ticket({
           className="tnum h-10 min-w-0 flex-1 rounded-md border border-line2 px-3 text-right outline-none focus:border-green"
           aria-label="جوال الضيف"
         />
-        <button disabled={busy || !name.trim() || !phoneOk} className={`${btnPrimary} h-10 px-4`}>
+        <button disabled={busy || !name.trim() || !phoneOk} className={`${btn} h-10 bg-[#0a0a0a] px-4 text-white hover:bg-black`}>
           أصدر
         </button>
       </div>
