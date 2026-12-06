@@ -108,8 +108,8 @@ export async function renderShareCard(data: AppData, me: Me): Promise<Blob> {
   return new Promise((res) => c.toBlob((b) => res(b!), "image/png"));
 }
 
-export async function shareOrDownload(blob: Blob, title: string, text: string) {
-  const file = new File([blob], "graduation-invite.png", { type: "image/png" });
+export async function shareOrDownload(blob: Blob, title: string, text: string, filename = "graduation-invite.png") {
+  const file = new File([blob], filename, { type: "image/png" });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files: [file] })) {
     try {
@@ -123,7 +123,7 @@ export async function shareOrDownload(blob: Blob, title: string, text: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "graduation-invite.png";
+  a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   return "downloaded";

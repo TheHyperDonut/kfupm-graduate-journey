@@ -5,6 +5,7 @@ import { sfx } from "@/lib/sound";
 import { formatDayTime, parseRiyadh, riyadhDateTime } from "@/lib/time";
 import type { AppData } from "@/lib/types";
 import { isSimulated, setSimulatedTime } from "@/lib/useNow";
+import Icon from "./ui/Icon";
 import Sheet from "./ui/Sheet";
 import { btnPrimary } from "./ui/styles";
 
@@ -14,7 +15,17 @@ const HOUR = 3_600_000;
  * Date tool required by the brief: preview the journey on any day. The range
  * and the presets come from stations.json, so they follow the data.
  */
-export default function TimeMachine({ open, onClose, data, now }: { open: boolean; onClose: () => void; data: AppData; now: Date }) {
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  data: AppData;
+  now: Date;
+  /** "Open every station" switch, so judges and reviewers are never blocked by locks. */
+  previewAll: boolean;
+  onPreviewAll: (on: boolean) => void;
+}
+
+export default function TimeMachine({ open, onClose, data, now, previewAll, onPreviewAll }: Props) {
   const stations = data.stations.stations;
   const meta = data.stations.meta;
 
@@ -91,6 +102,30 @@ export default function TimeMachine({ open, onClose, data, now }: { open: boolea
       >
         ارجع لليوم
       </button>
+
+      <label className="mt-5 flex cursor-pointer items-center gap-3 border-t border-line pt-4">
+        <Icon name="unlock" size={18} className={previewAll ? "text-green" : "text-ink3"} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium text-ink2">فتح كل المحطات للمعاينة</span>
+          <span className="block text-xs text-ink3">تنقّل بين المحطات بدون قفل. تغيير التاريخ يفتحها بعد.</span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={previewAll}
+          onChange={(e) => {
+            onPreviewAll(e.target.checked);
+            sfx.tap();
+          }}
+          className="peer sr-only"
+        />
+        <span
+          aria-hidden
+          className={`relative h-6 w-10 shrink-0 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-green ${previewAll ? "bg-green" : "bg-line2"}`}
+        >
+          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-card transition-all ${previewAll ? "start-[18px]" : "start-0.5"}`} />
+        </span>
+      </label>
     </Sheet>
   );
 }

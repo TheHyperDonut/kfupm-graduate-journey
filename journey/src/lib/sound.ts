@@ -43,6 +43,11 @@ export const sfx = {
     tone(1175, 0.07, 0.22, 0.07);
   },
   complete: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.35, 0.09, "triangle")),
+  /** Gentle bell-like arpeggio for the finale (respects mute like every sound). */
+  finale: () => {
+    [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.16, 0.9, 0.05, "sine"));
+    [262, 392].forEach((f) => tone(f, 1.1, 1.8, 0.04, "sine"));
+  },
   grand: () => {
     [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.11, 0.6, 0.08, "triangle"));
     [523, 659, 784].forEach((f) => tone(f, 0.75, 1.2, 0.06, "sine"));

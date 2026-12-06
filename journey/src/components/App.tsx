@@ -12,8 +12,13 @@ import { btnPrimary, card } from "./ui/styles";
 import Onboarding from "./Onboarding";
 import Welcome from "./Welcome";
 import Journey from "./Journey";
+import BusLoader from "./ui/BusLoader";
 
-type Stage = "loading" | "error" | "onboarding" | "welcome" | "journey";
+type Stage = "loading" | "error" | "onboarding" | "welcome" | "boarding" | "journey";
+
+/** Long enough to enjoy the bus once, short enough not to feel slow. */
+const MIN_LOADER_MS = 1300;
+const BOARDING_MS = 1100;
 
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
@@ -28,8 +33,9 @@ export default function App() {
       const d = parseRiyadh(q);
       if (!Number.isNaN(+d)) setSimulatedTime(d);
     }
-    loadData()
-      .then((d) => {
+    const minWait = new Promise((r) => setTimeout(r, window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : MIN_LOADER_MS));
+    Promise.all([loadData(), minWait])
+      .then(([d]) => {
         setData(d);
         const saved = load<Profile | null>("profile", null);
         setProfile(saved);
@@ -60,11 +66,8 @@ export default function App() {
     <main className="relative min-h-dvh overflow-x-hidden">
       <AnimatePresence mode="wait">
         {stage === "loading" && (
-          <motion.div key="loading" className="grid min-h-dvh place-items-center" exit={{ opacity: 0 }}>
-            <div className="flex flex-col items-center gap-4">
-              <div className="h-10 w-10 animate-spin rounded-full border-2 border-line border-t-green" />
-              <p className="text-ink3 text-sm">لحظات ونجهّز رحلتك</p>
-            </div>
+          <motion.div key="loading" className="grid min-h-dvh place-items-center px-8" exit={{ opacity: 0 }}>
+            <BusLoader />
           </motion.div>
         )}
         {stage === "error" && (
@@ -85,7 +88,19 @@ export default function App() {
         )}
         {stage === "welcome" && data && me && (
           <motion.div key="welcome" exit={{ opacity: 0 }}>
-            <Welcome data={data} me={me} onContinue={() => setStage("journey")} />
+            <Welcome
+              data={data}
+              me={me}
+              onContinue={() => {
+                setStage("boarding");
+                setTimeout(() => setStage("journey"), BOARDING_MS);
+              }}
+            />
+          </motion.div>
+        )}
+        {stage === "boarding" && (
+          <motion.div key="boarding" className="grid min-h-dvh place-items-center px-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <BusLoader label="اركب، رايحين لمحطتك" />
           </motion.div>
         )}
         {stage === "journey" && data && me && (

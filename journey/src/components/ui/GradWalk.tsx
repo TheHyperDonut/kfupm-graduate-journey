@@ -104,7 +104,7 @@ export default function GradWalk({ stage, step = 0, female = false }: { stage: "
   );
 }
 
-function Student({ walking, gown, female }: { walking: boolean; gown: boolean; female: boolean }) {
+export function Student({ walking, gown, female }: { walking: boolean; gown: boolean; female: boolean }) {
   const legSwing = walking ? { rotate: [18, -18] } : { rotate: 0 };
   const legT = walking ? { duration: 0.32, repeat: Infinity, repeatType: "mirror" as const, ease: "easeInOut" as const } : { duration: 0.2 };
   return (

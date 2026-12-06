@@ -22,3 +22,15 @@ export function celebrateGrand() {
   confetti({ ...base, particleCount: 70, angle: 60, origin: { x: 0, y: 0.8 } });
   confetti({ ...base, particleCount: 70, angle: 120, origin: { x: 1, y: 0.8 } });
 }
+
+/** Finale: soft confetti falling across the whole screen, with the gentle finale sound. */
+export function celebrateFinale() {
+  sfx.finale();
+  if (reduced()) return;
+  const base = { colors: COLORS, shapes: ["square"] as confetti.Shape[], scalar: 0.85, gravity: 0.7, ticks: 320, disableForReducedMotion: true };
+  confetti({ ...base, particleCount: 90, spread: 140, startVelocity: 22, origin: { x: 0.5, y: -0.05 }, angle: 270 });
+  setTimeout(() => {
+    confetti({ ...base, particleCount: 50, angle: 60, spread: 55, startVelocity: 45, origin: { x: 0, y: 0.85 } });
+    confetti({ ...base, particleCount: 50, angle: 120, spread: 55, startVelocity: 45, origin: { x: 1, y: 0.85 } });
+  }, 350);
+}

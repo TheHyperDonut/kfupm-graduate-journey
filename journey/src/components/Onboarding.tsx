@@ -7,7 +7,7 @@ import { sfx } from "@/lib/sound";
 import { formatDate, riyadhDateTime } from "@/lib/time";
 import type { AppData, Gender, Profile } from "@/lib/types";
 import AppBar from "./ui/AppBar";
-import GradWalk from "./ui/GradWalk";
+import CampusWalk from "./ui/CampusWalk";
 import Icon from "./ui/Icon";
 import { btnPrimary, btnSecondary, card, iconBtn } from "./ui/styles";
 
@@ -46,6 +46,7 @@ export default function Onboarding({ data, onDone }: Props) {
   };
 
   const meta = data.stations.meta;
+  const chosenCollege = data.colleges.colleges.find((c) => c.code === college);
   const pick = <T,>(set: (v: T) => void, v: T, next: number) => {
     set(v);
     setTimeout(() => go(next), 140);
@@ -72,7 +73,12 @@ export default function Onboarding({ data, onDone }: Props) {
         )}
 
         <div className={`${card} mb-6 overflow-hidden`}>
-          <GradWalk stage="arrive" step={step} female={gender === "أنثى"} />
+          <CampusWalk
+            step={step}
+            female={gender === "أنثى"}
+            collegeColor={chosenCollege?.color}
+            collegeLabel={chosenCollege?.short}
+          />
         </div>
 
         <AnimatePresence mode="wait">
@@ -90,7 +96,7 @@ export default function Onboarding({ data, onDone }: Props) {
                 </p>
                 <h1 className="mb-2 text-[32px] font-bold leading-tight text-petrol">رحلتك حتى المنصة</h1>
                 <p className="mb-6 leading-relaxed text-ink2">
-                  كل اللي يخصك، في وقته. ثلاث أسئلة بس.
+                  تذكر أول يوم دخلت فيه هالبوابة؟ خلنا نمشي الطريق مع بعض، من البوابة لين المنصة. أربع أسئلة بس.
                 </p>
 
                 <button onClick={() => go(1)} className={`${btnPrimary} h-12 w-full text-base`}>

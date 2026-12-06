@@ -132,11 +132,50 @@ export interface StadiumFile {
   entry_path: Pt[];
 }
 
+/** help.json: the "need help?" decision tree. Text may hold {tokens} filled from the graduate's data. */
+export interface HelpContact {
+  name: string;
+  how: string;
+  url?: string;
+  email?: string;
+}
+export interface HelpOption {
+  id: string;
+  title: string;
+  steps: string[];
+  /** Name of a list to show under the steps (e.g. gown_not_allowed). */
+  list?: string;
+}
+export interface HelpTopic {
+  id: string;
+  icon: string;
+  title: string;
+  hint: string;
+  station: string;
+  contact: string;
+  options: HelpOption[];
+}
+export interface HelpFile {
+  contacts: Record<string, HelpContact>;
+  topics: HelpTopic[];
+}
+
+/** finale.json: copy for the "KFUPM Wrapped" story after the ceremony. */
+export interface FinaleFile {
+  title: string;
+  rector: { title: string; text: string };
+  closing: string[];
+  farewell: string;
+  motto: string;
+}
+
 export interface AppData {
   stations: StationsFile;
   graduates: Graduate[];
   colleges: CollegesFile;
   stadium: StadiumFile;
+  help: HelpFile;
+  finale: FinaleFile;
 }
 
 /** What the graduate tells us once, plus the matched record if any. */

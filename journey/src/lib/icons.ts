@@ -5,4 +5,5 @@ export type IconName =
   | "flag" | "up" | "down" | "dot" | "backpack" | "warning" | "family" | "caretDown" | "external"
   | "check" | "checkCircle" | "close" | "sound" | "mute" | "menu" | "play" | "pause" | "share"
   | "edit" | "car" | "traffic" | "gift" | "target" | "cube" | "map" | "certificate" | "sealCheck"
-  | "next" | "prev" | "countdown" | "exit" | "signpost";
+  | "next" | "prev" | "countdown" | "exit" | "signpost" | "lock" | "unlock" | "help" | "phone"
+  | "mail" | "download" | "replay" | "confetti" | "heart" | "eye";

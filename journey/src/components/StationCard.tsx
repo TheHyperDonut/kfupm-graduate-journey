@@ -21,11 +21,15 @@ interface Props {
   isToday: boolean;
   done: boolean;
   onToggleDone: () => void;
+  /** Visible and readable, but can't be ticked off until `waitFor` is done. */
+  locked?: boolean;
+  waitFor?: Station;
+  onGoTo?: (id: string) => void;
 }
 
 const fade = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { duration: 0.2 } } };
 
-export default function StationCard({ data, me, station: s, now, isToday, done, onToggleDone }: Props) {
+export default function StationCard({ data, me, station: s, now, isToday, done, onToggleDone, locked = false, waitFor, onGoTo }: Props) {
   const status = stationStatus(s, now);
   const fill = (t: string) => fillTokens(t, me, (iso) => formatDay(parseRiyadh(iso)));
   const details = stationDetails(s, me, data);
@@ -34,6 +38,7 @@ export default function StationCard({ data, me, station: s, now, isToday, done, 
   const [guestsOpen, setGuestsOpen] = useState(false);
 
   const toggleStep = (i: number) => {
+    if (locked) return;
     const next = [...checks];
     next[i] = !next[i];
     setChecks(next);
@@ -62,6 +67,12 @@ export default function StationCard({ data, me, station: s, now, isToday, done, 
             {s.phase} · المحطة {s.order} من {total}
           </span>
           {isToday && <span className="rounded-sm bg-gold px-1.5 py-0.5 font-semibold text-petrol">محطة اليوم</span>}
+          {locked && (
+            <span className="inline-flex items-center gap-1 rounded-sm bg-sunk px-1.5 py-0.5 font-semibold text-ink3">
+              <Icon name="lock" size={14} />
+              معاينة
+            </span>
+          )}
           <span className={`ms-auto inline-flex items-center gap-1.5 font-medium ${statusInfo.cls}`}>
             <span className={`h-2 w-2 rounded-full ${statusInfo.dot}`} />
             {statusInfo.text}
@@ -69,6 +80,25 @@ export default function StationCard({ data, me, station: s, now, isToday, done, 
         </div>
         <h2 className="text-[26px] font-bold leading-snug text-petrol sm:text-[32px]">{s.question}</h2>
         <p className="mt-1 text-sm text-ink3">{s.title}</p>
+        {locked && waitFor && (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-4 flex items-center gap-3 rounded-md border border-line bg-sunk px-3 py-3"
+          >
+            <span className="chamfer chamfer-sm grid h-9 w-9 shrink-0 place-items-center bg-line text-ink3">
+              <Icon name="lock" size={18} />
+            </span>
+            <p className="min-w-0 flex-1 text-sm leading-snug text-ink2">
+              تقدر تشوفها الحين، وتنفتح لك أول ما تخلّص <b className="font-semibold text-petrol">«{waitFor.title}»</b>.
+            </p>
+            {onGoTo && (
+              <button onClick={() => onGoTo(waitFor.id)} className="shrink-0 text-sm font-semibold text-green underline-offset-4 hover:underline">
+                ودّني لها
+              </button>
+            )}
+          </motion.div>
+        )}
       </header>
 
       <div
@@ -94,7 +124,8 @@ export default function StationCard({ data, me, station: s, now, isToday, done, 
                   <li key={i}>
                     <button
                       onClick={() => toggleStep(i)}
-                      className={`flex w-full items-start gap-3 px-3 py-3 text-start transition-colors ${checks[i] ? "bg-mist" : "hover:bg-sunk"}`}
+                      disabled={locked}
+                      className={`flex w-full items-start gap-3 px-3 py-3 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${checks[i] ? "bg-mist" : locked ? "" : "hover:bg-sunk"}`}
                       aria-pressed={!!checks[i]}
                     >
                       <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-sm border-2 transition-colors ${checks[i] ? "border-green bg-green text-white" : "border-line2 bg-card"}`}>
@@ -210,6 +241,12 @@ export default function StationCard({ data, me, station: s, now, isToday, done, 
 
       <footer className="flex flex-col gap-3 border-t border-line bg-sunk px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
         <p className="text-xs text-ink3">المصدر: {s.source}</p>
+        {locked ? (
+          <span className={`${btnSecondary} pointer-events-none text-ink3`}>
+            <Icon name="lock" size={18} />
+            تنفتح بعد المحطة {waitFor?.order}
+          </span>
+        ) : (
         <button onClick={onToggleDone} className={done ? btnSecondary : btnPrimary} aria-pressed={done}>
           {done ? (
             <>
@@ -220,6 +257,7 @@ export default function StationCard({ data, me, station: s, now, isToday, done, 
             "خلّصت هالمحطة"
           )}
         </button>
+        )}
       </footer>
     </motion.article>
   );

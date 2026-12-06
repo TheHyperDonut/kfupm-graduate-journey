@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useEffect } from "react";
 import { celebrateGrand } from "@/lib/celebrate";
 import type { Me } from "@/lib/personalize";
@@ -17,10 +17,24 @@ export default function Welcome({ data, me, onContinue }: { data: AppData; me: M
   const meta = data.stations.meta;
   const ceremony = riyadhDateTime(meta.ceremony.date, meta.ceremony.start);
 
+  const reduce = useReducedMotion();
+  const CAP = reduce ? 0 : 2.5; // seconds until the cap lands in GradWalk
   useEffect(() => {
-    const t = setTimeout(celebrateGrand, 2700); // when the cap lands
+    const t = setTimeout(celebrateGrand, CAP * 1000 + 200);
     return () => clearTimeout(t);
-  }, []);
+  }, [CAP]);
+
+  // Said right after the cap lands: warm, personal, Saudi dialect.
+  const lines = [
+    "من أول يوم دخلت فيه البوابة، لين هاللحظة.",
+    "سهر ومشاريع واختبارات، وكلها وصلتك هنا.",
+    `أهلك بيفتخرون ${me.isFemale ? "فيكِ" : "فيك"}، واحنا معك خطوة بخطوة لين تستلم شهادتك.`,
+  ];
+  const reveal = (i: number) => ({
+    initial: { opacity: 0, y: 6 },
+    animate: { opacity: 1, y: 0 },
+    transition: { delay: CAP + 0.3 + i * 0.45, duration: 0.35 },
+  });
 
   const facts = [
     { k: "الكلية", v: me.college.name, color: me.college.color },
@@ -41,13 +55,30 @@ export default function Welcome({ data, me, onContinue }: { data: AppData; me: M
         <div className={`${card} mb-6 overflow-hidden`}>
           <GradWalk stage="graduate" female={me.isFemale} />
         </div>
-        <div className="mb-1 flex items-center gap-2 text-sm font-medium text-green">
+        <motion.div {...reveal(-0.6)} className="mb-1 flex items-center gap-2 text-sm font-medium text-green">
           <Icon name="sealCheck" size={20} />
-          رحلتك جاهزة
+          {me.isFemale ? "حيّ الله خريجتنا" : "حيّ الله خريجنا"}
+        </motion.div>
+        <motion.h1
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: CAP, type: "spring", stiffness: 240, damping: 18 }}
+          className="mb-3 text-[32px] font-bold leading-tight text-petrol"
+        >
+          ألف مبروك يا {me.firstName}
+        </motion.h1>
+        <div className="mb-6 space-y-1.5 border-s-2 border-gold ps-3 leading-relaxed text-ink2">
+          {lines.map((l, i) => (
+            <motion.p key={l} {...reveal(i)}>
+              {l}
+            </motion.p>
+          ))}
+          <motion.p {...reveal(lines.length)} className="font-semibold text-petrol">
+            حفلك {formatDate(ceremony)}.
+          </motion.p>
         </div>
-        <h1 className="mb-2 text-[32px] font-bold leading-tight text-petrol">مبروك يا {me.firstName}</h1>
-        <p className="mb-6 text-ink2">حفلك {formatDate(ceremony)}.</p>
 
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: CAP + 1, duration: 0.35 }}>
         <div className={`${card} mb-4 p-5`}>
           <p className="mb-3 text-[13px] font-semibold text-ink3">باقي على الحفل</p>
           <Countdown target={ceremony} big />
@@ -71,6 +102,7 @@ export default function Welcome({ data, me, onContinue }: { data: AppData; me: M
           افتح رحلتي
           <Icon name="next" weight="bold" size={18} />
         </button>
+        </motion.div>
       </motion.div>
     </div>
   );

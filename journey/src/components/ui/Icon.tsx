@@ -5,7 +5,7 @@ import {
   CaretDown, CaretLeft, CaretRight, Car, Certificate, Check, CheckCircle, Circle, ClockCountdown, Clock, CoatHanger,
   Crosshair, Cube, Door, FlagPennant, GraduationCap, Hash, IdentificationCard, Info, LetterCircleP, List,
   MapPin, MapTrifold, Pause, PencilSimple, PersonSimpleWalk, Play, Prohibit, SealCheck, ShareNetwork, SignOut,
-  Signpost, SoccerBall, SpeakerHigh, SpeakerSlash, Star, Ticket, TrafficSignal, UsersThree, WarningCircle, X, Gift,
+  Signpost, SoccerBall, LockSimple, LockSimpleOpen, Lifebuoy, Phone, EnvelopeSimple, DownloadSimple, ArrowCounterClockwise, Confetti, Heart, Eye, SpeakerHigh, SpeakerSlash, Star, Ticket, TrafficSignal, UsersThree, WarningCircle, X, Gift,
   type Icon as PhosphorIcon, type IconWeight,
 } from "@phosphor-icons/react";
 import type { IconName } from "@/lib/icons";
@@ -20,6 +20,8 @@ const MAP: Record<IconName, PhosphorIcon> = {
   sound: SpeakerHigh, mute: SpeakerSlash, menu: List, play: Play, pause: Pause, share: ShareNetwork, edit: PencilSimple,
   car: Car, traffic: TrafficSignal, gift: Gift, target: Crosshair, cube: Cube, map: MapTrifold, certificate: Certificate,
   sealCheck: SealCheck, next: CaretLeft, prev: CaretRight, countdown: ClockCountdown, exit: SignOut, signpost: Signpost,
+  lock: LockSimple, unlock: LockSimpleOpen, help: Lifebuoy, phone: Phone, mail: EnvelopeSimple, download: DownloadSimple,
+  replay: ArrowCounterClockwise, confetti: Confetti, heart: Heart, eye: Eye,
 };
 
 export default function Icon({
