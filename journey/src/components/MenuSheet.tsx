@@ -83,7 +83,7 @@ export default function MenuSheet({ open, onClose, data, me, onReset, onOpenTime
       <section className="divide-y divide-line border-y border-line">
         <button onClick={onOpenTime} className="flex w-full items-center gap-3 py-3 text-start text-sm font-medium text-petrol hover:bg-sunk">
           <Icon name="clock" size={18} />
-          <span className="flex-1">تغيير التاريخ</span>
+          <span className="flex-1">غيّر التاريخ</span>
           <Icon name="next" size={16} weight="bold" className="text-ink3" />
         </button>
         <button

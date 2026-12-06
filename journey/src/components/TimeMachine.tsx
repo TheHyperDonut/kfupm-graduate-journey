@@ -40,7 +40,7 @@ export default function TimeMachine({ open, onClose, data, now }: { open: boolea
   const pct = ((value - min) / (max - min)) * 100;
 
   return (
-    <Sheet open={open} onClose={onClose} title="تغيير التاريخ">
+    <Sheet open={open} onClose={onClose} title="غيّر التاريخ">
       <p className="mb-4 text-sm text-ink3">شوف رحلتك في أي يوم.</p>
 
       <div className="mb-5 border-s-0 border-t-2 border-petrol bg-sunk px-4 py-3">

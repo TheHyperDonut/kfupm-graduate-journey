@@ -63,7 +63,7 @@ export default function CampusMap({ data, me, station }: VisualProps & { mode: "
         <div className="flex items-center gap-3 rounded-md bg-mist p-3 text-sm">
           <Icon name="car" size={22} className="shrink-0 text-green" />
           <span>
-            موقفك المخصص: <b>{mine}</b>. بعيد؟ اركب الباص.
+            موقفك <b>{mine}</b>. بعيد؟ اركب الباص.
           </span>
         </div>
       )}

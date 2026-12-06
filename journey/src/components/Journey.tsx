@@ -160,7 +160,7 @@ export default function Journey({ data, me, onReset }: Props) {
             <span className="flex-1">
               تشوف الرحلة بتاريخ <b className="font-semibold text-ink">{formatDayTime(now)}</b>
             </span>
-            <span className="font-semibold text-petrol underline underline-offset-4">تغيير</span>
+            <span className="font-semibold text-petrol underline underline-offset-4">غيّر</span>
           </span>
         </button>
       )}
@@ -206,7 +206,7 @@ export default function Journey({ data, me, onReset }: Props) {
           </button>
           <button onClick={() => (index === todayIdx ? setTimeOpen(true) : goTo(todayIdx))} className={`${btnQuiet} h-11 flex-1`}>
             <Icon name={index === todayIdx ? "calendar" : "pin"} size={18} />
-            {index === todayIdx ? "تغيير التاريخ" : "ارجع لمحطة اليوم"}
+            {index === todayIdx ? "غيّر التاريخ" : "ارجع لمحطة اليوم"}
           </button>
           <button onClick={() => goTo(index + 1)} disabled={index === stations.length - 1} className={`${btn} h-11 min-w-11 shrink-0 bg-green px-3 text-white hover:bg-forest sm:px-5`} aria-label="المحطة التالية">
             <span className="hidden sm:inline">التالية</span>

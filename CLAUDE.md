@@ -21,3 +21,6 @@ Goal: first place. Deliverable is a **website / web app** (not a native app): Gi
 
 ## Open work
 - Ticketing: integrate **Vibook** (vibook.app, Saudi uni/club ticketing, already hosts KFUPM events). It has no public API; contact info@vibook.app / sales@vibook.app. Adapter lives in `journey/src/lib/ticketing.ts`.
+
+## Teamwork
+Two people work on this repo, each with their own Claude. Read `TEAM.md` and the open GitHub issues (`gh issue list`) before starting. Claim an issue, work on a branch, and open a PR. Never push to `main` directly.

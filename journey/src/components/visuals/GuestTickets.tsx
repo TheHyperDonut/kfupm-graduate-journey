@@ -10,6 +10,9 @@ import Icon from "../ui/Icon";
 import { btn, btnPrimary } from "../ui/styles";
 import type { VisualProps } from "./StationVisual";
 
+/** Vibook page for the ceremony; until organisers publish it, KFUPM's Vibook hub. */
+const VIBOOK_URL = process.env.NEXT_PUBLIC_VIBOOK_EVENT_URL ?? "https://vibook.app/uni/kfupm";
+
 /** Invitations station: assign each guest ticket to a person, get a QR, send it on WhatsApp. */
 export default function GuestTickets({ data, me }: VisualProps) {
   const [tickets, setTickets] = useState<GuestTicket[] | null>(null);
@@ -46,6 +49,15 @@ export default function GuestTickets({ data, me }: VisualProps) {
           <Ticket key={t.id} t={t} n={i + 1} onChange={replace} link={(x) => whatsappLink(x, me, meta.ceremony.venue, date)} send={(g) => ticketing.send(me, t.id, g)} revoke={() => ticketing.revoke(me, t.id)} />
         ))}
       </div>
+      <a
+        href={VIBOOK_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="mt-3 flex items-center justify-center gap-2 rounded-md border border-line bg-card p-3 text-sm font-semibold text-petrol hover:bg-sky"
+      >
+        فعاليات الجامعة على Vibook
+        <Icon name="external" size={16} />
+      </a>
     </div>
   );
 }

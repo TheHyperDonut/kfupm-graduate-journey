@@ -82,7 +82,7 @@ export function remaining(target: Date, now: Date): Remaining {
 /** "بعد 3 أيام" / "بعد ساعتين" style relative label. */
 export function relativeLabel(target: Date, now: Date): string {
   const r = remaining(target, now);
-  const prefix = r.past ? "منذ" : "بعد";
+  const prefix = r.past ? "قبل" : "بعد";
   if (r.days >= 1) return `${prefix} ${plural(r.days, "يوم", "يومين", "أيام")}`;
   if (r.hours >= 1) return `${prefix} ${plural(r.hours, "ساعة", "ساعتين", "ساعات")}`;
   return `${prefix} ${plural(Math.max(1, r.minutes), "دقيقة", "دقيقتين", "دقائق")}`;

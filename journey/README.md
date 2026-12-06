@@ -49,7 +49,16 @@ npm run build
 - **أربعة مشاهد** حسب المحطة: طريق الوصول من مبنى التجمع إلى البوابة الشرقية ثم بداية المسيرة، والطريق إلى المقعد، و**محاكاة المسيرة** بكل الكليات بترتيبها مع علامة ذهبية تمثل الخريج («أنت») ولحظة احتفال عند وصوله لمنصة الشهادة، ثم طريق الخروج إلى مخرجه.
 - **بديل ثنائي الأبعاد (SVG)** خفيف بنفس البيانات. يُختار تلقائيًا على الأجهزة الضعيفة أو عند غياب WebGL أو تفعيل توفير البيانات، ويمكن التبديل يدويًا. يدعم التكبير بإصبعين والسحب.
 
-### التجربة والحركة
+### تذاكر الضيوف عبر Vibook
+- في محطة الدعوات يوزّع الخريج تذاكره على ضيوفه بالاسم والجوال، وكل ضيف يطلع له **رمز QR** ورقم تذكرة، وتنرسل له على واتساب بضغطة.
+- تذكرة البروفة الإضافية تنفتح بعد ما يحضر الخريج البروفة.
+- التذاكر خلف واجهة واحدة (`src/lib/ticketing.ts`). اليوم تشتغل محليًا بدون خادم، ولما نضبط `NEXT_PUBLIC_VIBOOK_PROXY_URL` تنتقل تلقائيًا إلى **[Vibook](https://vibook.app/uni/kfupm)**، منصة التذاكر اللي تستخدمها أندية الجامعة أصلًا. تصدر Vibook تذاكر QR وتمسحها عند البوابة بتطبيق المنظمين.
+- Vibook ما عندها واجهة برمجية عامة للحين، فالموقع يكلّم وسيطًا صغيرًا (`integrations/vibook-proxy`, Cloudflare Worker) يحفظ مفاتيح المنظّم بعيدًا عن المتصفح. الخطوة الجاية: نطلب من Vibook صلاحية API للمنظمين.
+
+### الدخول والحركة
+- **ترحيب متحرك**: طالب يمشي خطوة نحو بوابة الجامعة مع كل جواب، وبعد الدخول يعبر البوابة ويلبس الروب وتنزل عليه قبعة التخرج.
+- كل النصوص **باللهجة السعودية** وقصيرة («وين أستلم الروب؟»). صياغة اللهجة في `public/data/voice.json` فوق ملف المنظمين بدون ما نعدّله.
+- **محاكاة زحمة يوم الحفل** (Three.js) مدمجة في الموقع على `/traffic/`، ورابطها في محطة المواقف.
 - انتقالات متحركة بين المحطات، والتنقل **بالسحب** (يمينًا للتالي، كما يناسب الواجهة العربية) أو بالأسهم أو بنقرة على أي محطة.
 - شريط تقدم، وحلقة نسبة الإنجاز، و**عدّ تنازلي حتى يوم التخرج**.
 - اسم الخريج وكليته حاضران في كل محطة.
@@ -114,6 +123,8 @@ src/
 |---|---|
 | `NEXT_PUBLIC_DATA_URL` | مصدر البيانات (الافتراضي: `/data`) |
 | `NEXT_PUBLIC_BASE_PATH` | عند النشر في مسار فرعي، مثل `/graduate-journey` |
+| `NEXT_PUBLIC_VIBOOK_PROXY_URL` | رابط وسيط Vibook. لو موجود، تصدر التذاكر عبر Vibook بدل الوضع المحلي |
+| `NEXT_PUBLIC_VIBOOK_EVENT_URL` | صفحة الحفل على Vibook (الافتراضي: صفحة الجامعة) |
 | `NEXT_PUBLIC_TRAFFIC_SIM_URL` | رابط محاكاة حركة السير يوم الحفل، ويظهر في محطة المواقف |
 
 ---
@@ -137,5 +148,5 @@ Next.js 15 (App Router، تصدير ثابت) · React 19 · TypeScript · Tailw
 <details>
 <summary>English summary</summary>
 
-A working prototype of the KFUPM Batch 57 **guided graduate journey**: one page that walks a graduate through 11 stations, from graduation status to after the ceremony. It asks gender, college and degree once, shows only what applies to that graduate, opens on today's station (Riyadh time) and includes a date tool, plus `?date=` deep links. A Three.js stadium built from seating plan V5 renders 2,986 instanced seats with the graduate's zone and seat highlighted. It shows the arrival route, the route to the seat, a live procession simulation with "you" marked, and the exit route. A 2D SVG fallback is chosen automatically on weak devices. The UI follows the KFUPM Identity Guideline v3 (official palette and college colours, octagon-cropped corners, one typeface, filled icons, no emoji). Extras: celebration moments with synthesized sound, a shareable family invitation card, `.ics` calendar export with reminders, and a ceremony-day mode. All content comes from `public/data/*.json`; point `NEXT_PUBLIC_DATA_URL` at a real API to go live. Run it with `npm install && npm run dev`, or build a static site into `out/` with `npm run build`.
+A working prototype of the KFUPM Batch 57 **guided graduate journey**: one page that walks a graduate through 11 stations, from graduation status to after the ceremony. It asks gender, college and degree once, shows only what applies to that graduate, opens on today's station (Riyadh time) and includes a date tool, plus `?date=` deep links. A Three.js stadium built from seating plan V5 renders 2,986 instanced seats with the graduate's zone and seat highlighted. It shows the arrival route, the route to the seat, a live procession simulation with "you" marked, and the exit route. A 2D SVG fallback is chosen automatically on weak devices. The UI follows the KFUPM Identity Guideline v3 (official palette and college colours, octagon-cropped corners, one typeface, filled icons, no emoji). Guests get named QR tickets through a provider adapter that targets Vibook (vibook.app), the ticketing platform KFUPM clubs already use; it runs locally until `NEXT_PUBLIC_VIBOOK_PROXY_URL` points at the included Cloudflare Worker proxy. Onboarding shows an animated student walking through the campus gate and getting capped; all copy is in Saudi dialect via `voice.json`. Extras: celebration moments with synthesized sound, a shareable family invitation card, `.ics` calendar export with reminders, and a ceremony-day mode. All content comes from `public/data/*.json`; point `NEXT_PUBLIC_DATA_URL` at a real API to go live. Run it with `npm install && npm run dev`, or build a static site into `out/` with `npm run build`.
 </details>
