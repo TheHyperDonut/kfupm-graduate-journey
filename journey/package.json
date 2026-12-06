@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "copy:traffic": "node -e \"const fs=require('fs');const s='../simulation/app/dist/index.html';if(fs.existsSync(s)){fs.mkdirSync('public/traffic',{recursive:true});fs.copyFileSync(s,'public/traffic/index.html')}\"",
+    "predev": "npm run copy:traffic",
+    "prebuild": "npm run copy:traffic"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",

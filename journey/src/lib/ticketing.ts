@@ -7,12 +7,12 @@ import { load, save } from "./storage";
  *
  * - "local": works today with no backend. Tickets live on the device, each
  *   with a QR payload the gate can scan.
- * - "webook": webook.com's ticketing API. It is partner-only: every call needs
- *   a secret device token issued by webook (api-support@webook.com), so the
- *   browser never calls webook directly. It calls our own small proxy
- *   (NEXT_PUBLIC_WEBOOK_PROXY_URL, see integrations/webook-proxy), which holds
- *   the token and maps these calls onto webook's "User Bookings" and
- *   "Ticket Management → send" endpoints.
+ * - "vibook": Vibook (vibook.app), the Saudi ticketing platform already used
+ *   by KFUPM clubs. Organisers create the ceremony as a private event there,
+ *   and Vibook issues the QR tickets and scans them at the gate with its staff
+ *   app. Vibook has no public API yet, so the browser calls a small proxy
+ *   (NEXT_PUBLIC_VIBOOK_PROXY_URL, see integrations/vibook-proxy) that holds
+ *   the organiser credentials Vibook issues (info@vibook.app).
  */
 export type TicketStatus = "free" | "sent";
 
@@ -29,7 +29,7 @@ export interface GuestTicket {
 }
 
 export interface TicketProvider {
-  id: "local" | "webook";
+  id: "local" | "vibook";
   label: string;
   list(me: Me, rehearsalDone: boolean): Promise<GuestTicket[]>;
   send(me: Me, ticketId: string, guest: { name: string; phone: string }): Promise<GuestTicket>;
@@ -47,7 +47,7 @@ function code(owner: string, n: number) {
 
 const local: TicketProvider = {
   id: "local",
-  label: "تجريبي على جهازك",
+  label: "تجريبي · Vibook لاحقًا",
   async list(me, rehearsalDone) {
     const owner = ownerKey(me);
     const saved = load<Record<string, Partial<GuestTicket>>>(`tickets:${owner}`, {});
@@ -82,18 +82,18 @@ const local: TicketProvider = {
   },
 };
 
-const PROXY = process.env.NEXT_PUBLIC_WEBOOK_PROXY_URL;
+const PROXY = process.env.NEXT_PUBLIC_VIBOOK_PROXY_URL;
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${PROXY}${path}`, { ...init, headers: { "content-type": "application/json", ...init?.headers } });
-  if (!res.ok) throw new Error(`webook ${res.status}`);
+  if (!res.ok) throw new Error(`vibook ${res.status}`);
   return res.json() as Promise<T>;
 }
 
-/** Contract of OUR proxy (integrations/webook-proxy), not webook's own paths. */
-const webook: TicketProvider = {
-  id: "webook",
-  label: "عبر webook",
+/** Contract of OUR proxy (integrations/vibook-proxy), not Vibook's own paths. */
+const vibook: TicketProvider = {
+  id: "vibook",
+  label: "عبر Vibook",
   list: (me) => call<GuestTicket[]>(`/tickets?owner=${encodeURIComponent(ownerKey(me))}`),
   send: (me, ticketId, guest) =>
     call<GuestTicket>(`/tickets/${encodeURIComponent(ticketId)}/send`, { method: "POST", body: JSON.stringify({ owner: ownerKey(me), ...guest }) }),
@@ -101,7 +101,7 @@ const webook: TicketProvider = {
     call<GuestTicket>(`/tickets/${encodeURIComponent(ticketId)}/cancel`, { method: "POST", body: JSON.stringify({ owner: ownerKey(me) }) }),
 };
 
-export const ticketing: TicketProvider = PROXY ? webook : local;
+export const ticketing: TicketProvider = PROXY ? vibook : local;
 
 /** WhatsApp message a graduate sends to a guest (opened by the user, never auto-sent). */
 export function whatsappLink(t: GuestTicket, me: Me, venue: string, date: string) {

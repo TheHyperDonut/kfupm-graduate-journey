@@ -13,7 +13,7 @@ export default function CampusMap({ data, me, station }: VisualProps & { mode: "
   const st = data.stadium;
   const mine = forMe<{ parking?: string }>(station, me)?.parking;
   const vb = { x: -230, y: -150, w: 440, h: 300 };
-  const sim = process.env.NEXT_PUBLIC_TRAFFIC_SIM_URL;
+  const sim = process.env.NEXT_PUBLIC_TRAFFIC_SIM_URL ?? `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/traffic/index.html`;
 
   return (
     <div className="space-y-2">
