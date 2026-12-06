@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>محاكاة ليلة التخرج · KFUPM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="scene"></div>
+  <div id="labels"></div>
+
+  <header class="topbar glass">
+    <div class="brand">
+      <div class="logo">57</div>
+      <div>
+        <div class="title" data-i18n="title"></div>
+        <div class="subtitle" data-i18n="subtitle"></div>
+      </div>
+    </div>
+    <div class="clock-wrap">
+      <div id="clock" class="clock">15:00</div>
+      <div id="phase" class="phase"></div>
+    </div>
+    <div class="top-actions">
+      <button id="btnFollow" class="chip" data-i18n="follow"></button>
+      <button id="btnLang" class="chip">English</button>
+    </div>
+  </header>
+
+  <aside id="controls" class="panel glass">
+    <section>
+      <h3 data-i18n="playback"></h3>
+      <div class="row">
+        <button id="btnPlay" class="btn primary">▶</button>
+        <div class="seg" id="speeds"></div>
+      </div>
+      <div class="timeline">
+        <input id="time" type="range" min="0" max="34200" step="60" value="0" />
+        <div id="ticks" class="ticks"></div>
+      </div>
+    </section>
+    <section>
+      <h3 data-i18n="scenarios"></h3>
+      <label class="slider-row"><span data-i18n="grads"></span> <b id="gradsVal">3000</b>
+        <input id="grads" type="range" min="1000" max="4000" step="250" value="3000" /></label>
+      <div id="toggles"></div>
+      <button id="btnCompare" class="btn wide" data-i18n="compare"></button>
+    </section>
+    <section>
+      <h3 data-i18n="layers"></h3>
+      <div class="seg small" id="mapMode"></div>
+      <div id="layerToggles" class="layer-grid"></div>
+      <h3 data-i18n="camera"></h3>
+      <div class="seg small" id="cams"></div>
+    </section>
+  </aside>
+
+  <aside id="metrics" class="panel glass">
+    <div class="kpis" id="kpis"></div>
+    <section>
+      <h3 data-i18n="gateQueues"></h3>
+      <div id="gateBars" class="bars"></div>
+    </section>
+    <section>
+      <h3 data-i18n="lots"></h3>
+      <div id="lotBars" class="lotgrid"></div>
+    </section>
+    <section>
+      <h3 data-i18n="timeline"></h3>
+      <canvas id="chart" width="600" height="190"></canvas>
+      <div class="chart-legend" id="chartLegend"></div>
+    </section>
+  </aside>
+
+  <div id="legend" class="legend glass"></div>
+  <div id="followCard" class="follow glass hidden"></div>
+  <div id="busy" class="busy hidden"><div class="spinner"></div><span id="busyText"></span></div>
+
+  <div id="compareModal" class="modal hidden">
+    <div class="modal-card glass">
+      <div class="modal-head"><h2 data-i18n="compareTitle"></h2><button id="closeCompare" class="chip">✕</button></div>
+      <div id="compareBody"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

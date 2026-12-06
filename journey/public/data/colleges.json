@@ -1,0 +1,21 @@
+{
+  "note": "أعداد الدفعة 56 من دليل المسار التقني (القسم 03)، تُستخدم لرسم حجم منطقة كل كلية في الاستاد بنسب واقعية.",
+  "colleges": [
+    { "code": "CEP", "name": "كلية الهندسة والفيزياء", "short": "الهندسة والفيزياء", "en": "Engineering & Physics", "color": "#FC4D0F", "counts": { "MB": 352, "MG": 272, "FB": 71, "FG": 35 } },
+    { "code": "CCM", "name": "كلية الحوسبة والرياضيات", "short": "الحوسبة والرياضيات", "en": "Computing & Mathematics", "color": "#97A5B9", "counts": { "MB": 430, "MG": 176, "FB": 101, "FG": 102 } },
+    { "code": "KBS", "name": "كلية إدارة الأعمال", "short": "إدارة الأعمال", "en": "Business School", "color": "#00497A", "counts": { "MB": 141, "MG": 207, "FB": 27, "FG": 49 } },
+    { "code": "CDB", "name": "كلية التصميم والبيئة المبنية", "short": "التصميم والبيئة المبنية", "en": "Design & Built Environment", "color": "#674838", "counts": { "MB": 32, "MG": 305, "FB": 3, "FG": 68 } },
+    { "code": "CCH", "name": "كلية الكيمياء والمواد", "short": "الكيمياء والمواد", "en": "Chemicals & Materials", "color": "#FFB92A", "counts": { "MB": 146, "MG": 131, "FB": 58, "FG": 72 } },
+    { "code": "CPG", "name": "كلية البترول وعلوم الأرض", "short": "البترول وعلوم الأرض", "en": "Petroleum & Geosciences", "color": "#981B32", "counts": { "MB": 96, "MG": 69, "FB": 25, "FG": 18 } }
+  ],
+  "degrees": [
+    { "id": "بكالوريوس", "level": "B" },
+    { "id": "ماجستير", "level": "G" },
+    { "id": "دكتوراه", "level": "G" }
+  ],
+  "march_groups": [
+    { "id": "الخريجون", "gender": "ذكر", "levels": ["B", "G"], "order": ["CEP", "CCM", "KBS", "CDB", "CCH", "CPG"], "flag": "يتقدم كل كلية حاملا علم: علم البكالوريوس وعلم الدراسات العليا" },
+    { "id": "الخريجات بكالوريوس", "gender": "أنثى", "levels": ["B"], "order": ["CCM", "CEP", "CCH", "KBS", "CPG", "CDB"], "flag": "تتقدم كل كلية حاملة علم واحدة" },
+    { "id": "الخريجات دراسات عليا", "gender": "أنثى", "levels": ["G"], "order": ["CCM", "CCH", "CDB", "KBS", "CEP", "CPG"], "flag": "تتقدم كل كلية حاملة علم واحدة" }
+  ]
+}

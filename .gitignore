@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+.env*
+*.pem
+*.tsbuildinfo
+.claude/settings.local.json
+.DS_Store
+Thumbs.db

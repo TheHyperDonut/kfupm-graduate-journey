@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+/*
+ * KFUPM identity (Identity Guideline v3, 2022) + the live kfupm.edu.sa UI:
+ * light, airy layouts; green/petrol as the working colours; gold sparingly;
+ * hairline borders instead of shadows; one typeface; octagon-cropped corners
+ * as the only decorative element.
+ */
+:root {
+  /* primary palette */
+  --green: #008540; /* Pantone 348C */
+  --forest: #00573f; /* Pantone 7484C */
+  --petrol: #003e51; /* Pantone 3035C */
+  --gold: #dac961; /* Pantone 458C */
+  --stone: #aa8a00; /* Pantone 111C */
+  --gray-light: #d9dae4; /* Cool Gray 1C */
+  --gray-dark: #373938; /* Pantone 447C */
+
+  /* tinted neutrals (never pure black on pure white) */
+  --page: #f2f4f8;
+  --card: #ffffff;
+  --sunk: #f6f7f9;
+  --line: #dde1e6;
+  --line-2: #c4cad1;
+  --ink: #21272a;
+  --ink-2: #3f4a50;
+  --ink-3: #66727a;
+
+  /* functional tints, derived from the palette */
+  --mist: #e6f3ec; /* green 10% */
+  --sand: #f6f2e9; /* warm surface used on kfupm.edu.sa */
+  --sky: #e5edf0; /* petrol 10% */
+  --danger: #a61b29;
+  --danger-tint: #fbeaec;
+}
+
+@theme inline {
+  --color-green: var(--green);
+  --color-forest: var(--forest);
+  --color-petrol: var(--petrol);
+  --color-gold: var(--gold);
+  --color-stone: var(--stone);
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-sunk: var(--sunk);
+  --color-line: var(--line);
+  --color-line2: var(--line-2);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink-2);
+  --color-ink3: var(--ink-3);
+  --color-mist: var(--mist);
+  --color-sand: var(--sand);
+  --color-sky: var(--sky);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --font-sans: var(--font-plex), Arial, sans-serif;
+  /* readability floor: nothing in the UI renders below 13px */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+}
+
+html,
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-plex), Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+/* The one gradient the guideline allows: a thin line at the foot of a layout. */
+.brand-stripe {
+  height: 4px;
+  background: linear-gradient(90deg, #c6a41a 0%, #3f8f48 40%, #9bc43d 70%, #d2b83d 100%);
+}
+
+/* Octagon-inspired cropped corners (guideline: visual elements). */
+.chamfer {
+  --c: 8px;
+  clip-path: polygon(
+    var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)),
+    calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c)
+  );
+}
+.chamfer-sm { --c: 5px; }
+.chamfer-lg { --c: 14px; }
+/* Pennant: only the bottom corners cropped, like the college pennants. */
+.pennant {
+  --c: 6px;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)));
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+.tnum { font-variant-numeric: tabular-nums; }
+
+input[type="range"].timeline {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to left, var(--green) var(--p, 0%), var(--line) var(--p, 0%));
+}
+input[type="range"].timeline::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--green);
+  cursor: grab;
+}
+input[type="range"].timeline::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--green);
+}
+
+:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--mist);
+  color: var(--forest);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

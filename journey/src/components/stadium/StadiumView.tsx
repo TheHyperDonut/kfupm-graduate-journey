@@ -1,0 +1,283 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { celebrateStep } from "@/lib/celebrate";
+import { load, save } from "@/lib/storage";
+import {
+  arrivalPath,
+  computeLayout,
+  exitPath,
+  findZone,
+  marchStream,
+  mySeat,
+  pointAt,
+  polyLength,
+  seatPath,
+  type Layout,
+} from "@/lib/stadium";
+import type { Pt } from "@/lib/types";
+import type { VisualProps } from "../visuals/StationVisual";
+import Icon from "../ui/Icon";
+import Stadium2D from "./Stadium2D";
+import type { SceneSpec } from "./scene";
+
+const Stadium3D = dynamic(() => import("./Stadium3D"), {
+  ssr: false,
+  loading: () => <div className="grid h-full place-items-center text-sm text-ink3">لحظات ونجهّز الاستاد</div>,
+});
+
+export type StadiumMode = "arrival" | "seat" | "march" | "exit";
+
+const layoutCache = new WeakMap<object, Layout>();
+
+function canUse3D(): boolean {
+  try {
+    const c = document.createElement("canvas");
+    const gl = c.getContext("webgl2") || c.getContext("webgl");
+    if (!gl) return false;
+    const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+    if (nav.connection?.saveData) return false;
+    if ((nav.deviceMemory ?? 8) < 3) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const MODE_COPY: Record<StadiumMode, { title: string; hint: string }> = {
+  arrival: { title: "طريقك للاستاد", hint: "من التجمع للبوابة الشرقية" },
+  seat: { title: "مقعدك", hint: "قرّب ولفّ لين تلقى كليتك" },
+  march: { title: "محاكاة المسيرة", hint: "العلامة الذهبية هي أنت" },
+  exit: { title: "طريق الطلعة", hint: "من مقعدك لمخرجك" },
+};
+
+export default function StadiumView({ data, me, mode }: VisualProps & { mode: StadiumMode }) {
+  const layout = useMemo(() => {
+    let l = layoutCache.get(data);
+    if (!l) {
+      l = computeLayout(data);
+      layoutCache.set(data, l);
+    }
+    return l;
+  }, [data]);
+
+  const seat = useMemo(() => mySeat(layout, me), [layout, me]);
+  const zone = findZone(layout, me.zone);
+
+  const [view, setView] = useState<"3d" | "2d" | null>(null);
+  useEffect(() => {
+    const saved = load<"3d" | "2d" | null>("view", null);
+    setView(saved ?? (canUse3D() ? "3d" : "2d"));
+  }, []);
+  const switchView = (v: "3d" | "2d") => {
+    setView(v);
+    save("view", v);
+  };
+
+  const path: Pt[] = useMemo(() => {
+    if (mode === "arrival") return arrivalPath(data, me, seat);
+    if (mode === "seat") return seat ? seatPath(data, seat) : [];
+    if (mode === "exit") return exitPath(data, me, seat);
+    return data.stadium.march_route;
+  }, [mode, data, me, seat]);
+
+  const marchers = useMemo(() => (mode === "march" ? marchStream(data, me) : []), [mode, data, me]);
+
+  /* ---- shared animation clock (0..1 progress for the personal path; metres for the march head) ---- */
+  const [playing, setPlaying] = useState(true);
+  const [progress, setProgress] = useState(0);
+  const progressRef = useRef(0);
+  const routeLen = useMemo(() => polyLength(path), [path]);
+  const tailLen = marchers.length ? marchers[marchers.length - 1].offset : 0;
+  const total = mode === "march" ? routeLen + tailLen : routeLen;
+  const speed = mode === "march" ? 9 : mode === "arrival" ? 45 : 20; // metres per second (sped up)
+  const meMarcher = marchers.find((m) => m.isMe);
+  const certAt = useMemo(() => {
+    // distance along the route where the certificate point sits
+    const cert = data.stadium.points.certificate;
+    let best = 0;
+    let bestD = Infinity;
+    for (let d = 0; d <= routeLen; d += 0.5) {
+      const p = pointAt(path, d);
+      const dd = Math.hypot(p.x - cert.x, p.y - cert.y);
+      if (dd < bestD) {
+        bestD = dd;
+        best = d;
+      }
+    }
+    return best;
+  }, [data, path, routeLen]);
+  const [gotCert, setGotCert] = useState(false);
+
+  useEffect(() => {
+    if (!playing || !total) return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (t: number) => {
+      const dt = Math.min(0.05, (t - last) / 1000);
+      last = t;
+      let p = progressRef.current + (dt * speed) / total;
+      if (p > 1) p = mode === "march" ? 1 : 0;
+      progressRef.current = p;
+      setProgress(p);
+      if (mode === "march" && p >= 1) setPlaying(false);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, total, speed, mode]);
+
+  const head = progress * total; // metres travelled by the head of the procession / the walker
+  const myPos = mode === "march" && meMarcher ? head - meMarcher.offset : head;
+
+  useEffect(() => {
+    if (mode !== "march") return;
+    if (!gotCert && myPos >= certAt && myPos < certAt + 20) {
+      setGotCert(true);
+      celebrateStep({ x: 0.5, y: 0.4 });
+    }
+    if (myPos < certAt - 5 && gotCert) setGotCert(false);
+  }, [mode, myPos, certAt, gotCert]);
+
+  const scene: SceneSpec = {
+    st: data.stadium,
+    mode,
+    layout,
+    zone,
+    seat,
+    path,
+    head,
+    marchers,
+    showCampus: mode === "arrival" || mode === "exit",
+    gatheringId: me.gatheringId,
+    exitName: me.exit,
+  };
+
+  const copy = MODE_COPY[mode];
+  const scrub = (v: number) => {
+    progressRef.current = v;
+    setProgress(v);
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="relative overflow-hidden rounded-md border border-line bg-[#e9ede8]">
+        <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-3">
+          <div className="rounded-md border border-line bg-card/95 px-3 py-2">
+            <p className="text-sm font-semibold text-petrol">{copy.title}</p>
+            <p className="text-xs text-ink3">{copy.hint}</p>
+          </div>
+          <div className="flex shrink-0 overflow-hidden rounded-md border border-line bg-card text-xs" role="tablist" aria-label="طريقة العرض">
+            {(["3d", "2d"] as const).map((v) => (
+              <button
+                key={v}
+                role="tab"
+                aria-selected={view === v}
+                onClick={() => switchView(v)}
+                className={`px-3 py-1.5 font-semibold ${view === v ? "bg-petrol text-white" : "text-ink2 hover:bg-sunk"}`}
+              >
+                {v === "3d" ? "3D" : "2D"}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="h-[56vh] max-h-[520px] min-h-[340px] w-full" data-no-swipe={view === "2d" ? true : undefined}>
+          {view === "3d" && <Stadium3D scene={scene} />}
+          {view === "2d" && <Stadium2D scene={scene} />}
+        </div>
+
+        <AnimatePresence>
+          {mode === "march" && gotCert && (
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-x-0 bottom-16 z-10 mx-auto flex w-fit items-center gap-2 rounded-md bg-petrol px-4 py-2 text-sm font-semibold text-white"
+            >
+              <Icon name="certificate" size={18} className="text-gold" />
+              هنا تاخذ شهادتك
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="absolute inset-x-0 bottom-0 z-10 flex items-center gap-3 border-t border-line bg-card/95 px-3 py-2" data-no-swipe onPointerDown={(e) => e.stopPropagation()}>
+          <button
+            onClick={() => {
+              if (progressRef.current >= 1) scrub(0);
+              setPlaying((p) => !p);
+            }}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-green text-white hover:bg-forest"
+            aria-label={playing ? "إيقاف" : "تشغيل"}
+          >
+            <Icon name={playing ? "pause" : "play"} size={18} />
+          </button>
+          <input
+            type="range"
+            className="timeline flex-1"
+            min={0}
+            max={1}
+            step={0.001}
+            value={progress}
+            style={{ ["--p" as string]: `${progress * 100}%` }}
+            onChange={(e) => {
+              setPlaying(false);
+              scrub(Number(e.target.value));
+            }}
+            aria-label="تقدم المحاكاة"
+            dir="rtl"
+          />
+        </div>
+      </div>
+
+      {mode === "march" && me.marchGroup && <MarchOrder data={data} me={me} />}
+      {mode === "seat" && <Legend layout={layout} myZone={me.zone} />}
+    </div>
+  );
+}
+
+function MarchOrder({ data, me }: Pick<VisualProps, "data" | "me">) {
+  const g = me.marchGroup!;
+  return (
+    <div className="rounded-md border border-line p-4">
+      <p className="text-[13px] font-semibold text-petrol">ترتيب {g.id} في المسيرة</p>
+      <p className="mb-3 text-xs text-ink3">{g.flag}</p>
+      <ol className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
+        {g.order.map((code, i) => {
+          const c = data.colleges.colleges.find((x) => x.code === code)!;
+          const mine = code === me.college.code;
+          return (
+            <motion.li
+              key={code}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: i * 0.04 }}
+              className={`flex min-w-28 shrink-0 flex-col border-t-4 px-2.5 pb-2.5 pt-2 ${mine ? "bg-mist" : "bg-sunk"}`}
+              style={{ borderTopColor: c.color }}
+            >
+              <span className="tnum text-lg font-bold text-petrol">{i + 1}</span>
+              <span className="text-xs font-medium leading-snug">{c.short}</span>
+              {mine && <span className="mt-1 text-xs font-semibold text-forest">كليتك</span>}
+            </motion.li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+function Legend({ layout, myZone }: { layout: Layout; myZone: string }) {
+  const cols = [...new Map(layout.zones.map((z) => [z.college.code, z.college])).values()];
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-2 rounded-md border border-line px-3 py-2.5 text-xs">
+      {cols.map((c) => (
+        <span key={c.code} className={`flex items-center gap-1.5 ${myZone.startsWith(c.code) ? "font-semibold text-petrol" : "text-ink2"}`}>
+          <span className="pennant h-3.5 w-2" style={{ background: c.color }} />
+          {c.short}
+        </span>
+      ))}
+    </div>
+  );
+}
