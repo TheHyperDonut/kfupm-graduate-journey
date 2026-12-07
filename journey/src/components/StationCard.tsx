@@ -71,6 +71,10 @@ export default function StationCard({ data, me, station: s, now, isToday, done, 
         <p className="mt-1 text-sm text-ink3">{s.title}</p>
       </header>
 
+      {status === "upcoming" ? (
+        <Locked station={s} now={now} />
+      ) : (
+        <>
       <div
         className="px-3 sm:px-5"
         onPointerDown={(e) => {
@@ -221,6 +225,8 @@ export default function StationCard({ data, me, station: s, now, isToday, done, 
           )}
         </button>
       </footer>
+        </>
+      )}
     </motion.article>
   );
 }
@@ -253,6 +259,23 @@ function DetailRow({ d }: { d: Detail }) {
             <p className={`leading-relaxed ${d.tone === "key" ? "font-semibold text-ink" : "font-medium"}`}>{d.value}</p>
           )}
         </dd>
+      </div>
+    </div>
+  );
+}
+
+/** A station that hasn't opened yet: when it opens and what it's about, nothing to do or change yet. */
+function Locked({ station: s, now }: { station: Station; now: Date }) {
+  const opens = parseRiyadh(s.opens_at);
+  return (
+    <div className="border-t border-line bg-sunk px-5 py-8 text-center sm:px-7">
+      <span className="chamfer mx-auto mb-3 grid h-14 w-14 place-items-center bg-petrol text-white">
+        <Icon name="lock" size={26} />
+      </span>
+      <p className="text-lg font-bold text-petrol">تنفتح {formatDayTime(opens)}</p>
+      <p className="mx-auto mt-1 max-w-sm text-sm text-ink2">{s.summary}</p>
+      <div className="mt-4 flex justify-center">
+        <Countdown target={opens} now={now} />
       </div>
     </div>
   );

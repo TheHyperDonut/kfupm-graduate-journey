@@ -12,14 +12,16 @@ import { btnPrimary, card } from "./ui/styles";
 import Onboarding from "./Onboarding";
 import Welcome from "./Welcome";
 import Journey from "./Journey";
+import GuestJourney, { type GuestProfile } from "./GuestJourney";
 
-type Stage = "loading" | "error" | "onboarding" | "welcome" | "journey";
+type Stage = "loading" | "error" | "onboarding" | "welcome" | "journey" | "guest";
 
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [stage, setStage] = useState<Stage>("loading");
+  const [guest, setGuest] = useState<GuestProfile | null>(null);
 
   useEffect(() => {
     // Deep link to any moment of the journey, e.g. ?date=2027-04-15T20:30 (Riyadh time)
@@ -32,8 +34,10 @@ export default function App() {
       .then((d) => {
         setData(d);
         const saved = load<Profile | null>("profile", null);
+        const savedGuest = load<GuestProfile | null>("guest", null);
         setProfile(saved);
-        setStage(saved ? "journey" : "onboarding");
+        setGuest(savedGuest);
+        setStage(saved ? "journey" : savedGuest ? "guest" : "onboarding");
       })
       .catch((e: Error) => {
         setError(e.message);
@@ -49,7 +53,15 @@ export default function App() {
     setStage("welcome");
   };
 
+  const finishGuest = (g: GuestProfile) => {
+    save("guest", g);
+    setGuest(g);
+    setStage("guest");
+  };
+
   const resetProfile = () => {
+    remove("guest");
+    setGuest(null);
     remove("profile");
     remove("done");
     setProfile(null);
@@ -57,7 +69,7 @@ export default function App() {
   };
 
   return (
-    <main className="relative min-h-dvh overflow-x-hidden">
+    <main className="relative min-h-dvh overflow-x-clip">
       <AnimatePresence mode="wait">
         {stage === "loading" && (
           <motion.div key="loading" className="grid min-h-dvh place-items-center" exit={{ opacity: 0 }}>
@@ -80,12 +92,17 @@ export default function App() {
         )}
         {stage === "onboarding" && data && (
           <motion.div key="onboarding" exit={{ opacity: 0 }}>
-            <Onboarding data={data} onDone={finishOnboarding} />
+            <Onboarding data={data} onDone={finishOnboarding} onGuest={finishGuest} />
           </motion.div>
         )}
         {stage === "welcome" && data && me && (
           <motion.div key="welcome" exit={{ opacity: 0 }}>
             <Welcome data={data} me={me} onContinue={() => setStage("journey")} />
+          </motion.div>
+        )}
+        {stage === "guest" && data && guest && (
+          <motion.div key="guest" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <GuestJourney data={data} guest={guest} onReset={resetProfile} />
           </motion.div>
         )}
         {stage === "journey" && data && me && (

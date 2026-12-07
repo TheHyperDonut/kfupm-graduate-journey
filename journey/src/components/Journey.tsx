@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, type PanInfo } from "framer-motion";
+import { AnimatePresence, motion, useDragControls, type PanInfo } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { celebrateGrand, celebrateStep } from "@/lib/celebrate";
 import type { Me } from "@/lib/personalize";
@@ -94,6 +94,14 @@ export default function Journey({ data, me, onReset }: Props) {
     }
   };
 
+  // Swipes start only outside maps, the 3D stadium, sliders and form fields,
+  // so panning a map never flips the station.
+  const swipe = useDragControls();
+  const startSwipe = (e: React.PointerEvent) => {
+    if ((e.target as Element).closest("[data-no-swipe], canvas, svg, input, textarea, select")) return;
+    swipe.start(e);
+  };
+
   const onDragEnd = (_: unknown, info: PanInfo) => {
     const dx = info.offset.x;
     const fast = Math.abs(info.velocity.x) > 400;
@@ -178,6 +186,9 @@ export default function Journey({ data, me, onReset }: Props) {
               exit={{ opacity: 0, x: dir * 24 }}
               transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
               drag="x"
+              dragControls={swipe}
+              dragListener={false}
+              onPointerDown={startSwipe}
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.12}
               dragDirectionLock

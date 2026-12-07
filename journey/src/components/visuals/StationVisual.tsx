@@ -2,8 +2,9 @@
 
 import type { Me } from "@/lib/personalize";
 import type { AppData, Station } from "@/lib/types";
-import { BusVisual, CalendarVisual, GownVisual, RehearsalVisual, VerifyVisual } from "./SimpleVisuals";
+import { CalendarVisual, GownVisual, RehearsalVisual, VerifyVisual } from "./SimpleVisuals";
 import GuestTickets from "./GuestTickets";
+import BusRoute from "./BusRoute";
 import CampusMap from "./CampusMap";
 import StadiumView from "../stadium/StadiumView";
 
@@ -30,7 +31,7 @@ export default function StationVisual(props: VisualProps) {
     case "parking":
       return <CampusMap {...props} mode="parking" />;
     case "buses":
-      return <BusVisual {...props} />;
+      return <BusRoute {...props} />;
     case "gate":
       return <StadiumView {...props} mode="arrival" />;
     case "seating":
