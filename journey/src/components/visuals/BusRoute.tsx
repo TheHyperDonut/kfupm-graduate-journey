@@ -10,11 +10,13 @@ const time = (iso: string) =>
   parseRiyadh(iso).toLocaleTimeString("ar-SA-u-nu-latn", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Riyadh" });
 
 /** Buses station: one clear route card, from the graduate's pickup point to their stadium gate. */
-export default function BusRoute({ station, me }: VisualProps) {
+export default function BusRoute({ data, station, me, pickup: pickupOverride, from }: VisualProps & { pickup?: string; from?: string }) {
   const reduce = useReducedMotion();
-  const pickup = forMe<{ pickup?: string }>(station, me)?.pickup ?? "محطتك";
+  // bus hours come from the buses station, also when a variant merges it into another
+  const hours = data.stations.stations.find((s) => s.id === "buses") ?? station;
+  const pickup = pickupOverride ?? forMe<{ pickup?: string }>(station, me)?.pickup ?? "محطتك";
   const stops = [
-    { name: pickup, tag: "تركب من هنا", icon: "bus" as const, mine: true },
+    { name: pickup, tag: from ? `تركب من هنا · ${from}` : "تركب من هنا", icon: "bus" as const, mine: true },
     { name: `الاستاد · ${me.gate}`, tag: "تنزل هنا", icon: "stadium" as const, mine: false },
   ];
 
@@ -52,11 +54,11 @@ export default function BusRoute({ station, me }: VisualProps) {
       <dl className="grid grid-cols-2 gap-2">
         <div className="rounded-md border border-line bg-card p-3">
           <dt className="text-xs text-ink3">أول باص</dt>
-          <dd className="tnum text-lg font-bold text-petrol">{time(station.opens_at)}</dd>
+          <dd className="tnum text-lg font-bold text-petrol">{time(hours.opens_at)}</dd>
         </div>
         <div className="rounded-md border border-line bg-card p-3">
           <dt className="text-xs text-ink3">آخر تجمّع</dt>
-          <dd className="tnum text-lg font-bold text-danger">{time(station.closes_at)}</dd>
+          <dd className="tnum text-lg font-bold text-danger">{time(hours.closes_at)}</dd>
         </div>
       </dl>
     </div>

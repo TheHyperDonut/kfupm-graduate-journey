@@ -6,6 +6,7 @@ import { CalendarVisual, GownVisual, RehearsalVisual, VerifyVisual } from "./Sim
 import GuestTickets from "./GuestTickets";
 import BusRoute from "./BusRoute";
 import CampusMap from "./CampusMap";
+import TransportVisual from "./TransportVisual";
 import StadiumView from "../stadium/StadiumView";
 
 export interface VisualProps {
@@ -32,6 +33,8 @@ export default function StationVisual(props: VisualProps) {
       return <CampusMap {...props} mode="parking" />;
     case "buses":
       return <BusRoute {...props} />;
+    case "transport":
+      return <TransportVisual {...props} />;
     case "gate":
       return <StadiumView {...props} mode="arrival" />;
     case "seating":
