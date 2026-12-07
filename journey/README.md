@@ -21,6 +21,14 @@ npm run build
 
 المتطلبات: Node.js 20 أو أحدث.
 
+### النسخة المنشورة
+
+- الموقع: https://kfupm-grad-journey.kfupmtm.workers.dev
+- ملاحظات المجرّبين: https://kfupm-grad-journey.kfupmtm.workers.dev/feedback/ (يطلب رمز الفريق)
+- النشر: Cloudflare Workers (خطة مجانية). الملفات الثابتة من `out/`، و`worker/index.ts` يستقبل الملاحظات ويحفظها في Workers KV.
+- لنشر نسخة جديدة: `npm run deploy` (أوقف `npm run dev` قبلها). أول مرة: `npx wrangler login`.
+- دليل المجرّبين غير التقنيين: [TESTERS.md](TESTERS.md).
+
 ### روابط مفيدة للتجربة والتحكيم
 
 | الرابط | ماذا يعرض |

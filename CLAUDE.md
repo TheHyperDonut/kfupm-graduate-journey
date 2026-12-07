@@ -8,6 +8,7 @@ Goal: first place. Deliverable is a **website / web app** (not a native app): Gi
 - `journey/` main site. Next.js 15 (App Router, static export `out/`), React 19, TypeScript, Tailwind 4, Three.js via @react-three/fiber.
   - Run: `cd journey && npm install && npm run dev` (http://localhost:3000). Build: `npm run build`. Never build while the dev server is running (it clobbers `.next`).
   - All content is data: `journey/public/data/*.json`. `stations.json` and `mock_graduates.json` are the organisers' files; do not edit them. Saudi-dialect wording overrides live in `voice.json`.
+  - Live: https://kfupm-grad-journey.kfupmtm.workers.dev (Cloudflare Workers, free plan only; never enable paid products). Deploy: stop dev, then `npm run deploy`. Tester feedback lands in Workers KV; team board at `/feedback/` (code in `wrangler.jsonc`).
   - Deep links: `/?date=2027-04-15T20:30` (Riyadh time) jumps to any moment.
 - `simulation/` campus traffic simulation (Vite + Three.js). `simulation/app/dist/index.html` opens directly.
 - Organisers' brief: the two PDFs and the zip at the repo root.
