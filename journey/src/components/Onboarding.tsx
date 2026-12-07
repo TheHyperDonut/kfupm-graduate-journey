@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useState } from "react";
+import { useFlag } from "@/lib/flags";
 import { candidates } from "@/lib/personalize";
 import { sfx } from "@/lib/sound";
 import { formatDate, riyadhDateTime } from "@/lib/time";
@@ -16,20 +17,26 @@ interface Props {
   onDone: (p: Profile) => void;
 }
 
-type StepId = "intro" | "gender" | "college" | "degree" | "name";
-const path: StepId[] = ["intro", "gender", "college", "degree", "name"];
+type StepId = "intro" | "gender" | "residence" | "college" | "degree" | "name";
+const BASE_PATH: StepId[] = ["intro", "gender", "college", "degree", "name"];
 const LABEL: Record<StepId, string> = {
   intro: "",
   gender: "الجنس",
+  residence: "السكن",
   college: "الكلية",
   degree: "الدرجة",
   name: "الاسم",
 };
 
 export default function Onboarding({ data, onDone }: Props) {
+  // merged-transport variant: one more question, because lots depend on campus residency
+  const askResidence = useFlag("merged-transport");
+  const path: StepId[] = askResidence ? ["intro", "gender", "residence", "college", "degree", "name"] : BASE_PATH;
+  const after = (id: StepId) => path.indexOf(id) + 1;
   const [step, setStep] = useState(0);
   const at = path[step];
   const [gender, setGender] = useState<Gender | null>(null);
+  const [resident, setResident] = useState<boolean | null>(null);
   const [college, setCollege] = useState<string | null>(null);
   const [degree, setDegree] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
@@ -50,7 +57,7 @@ export default function Onboarding({ data, onDone }: Props) {
   const finish = (name: string, graduate_id?: string) => {
     if (!gender || !college || !degree) return;
     sfx.complete();
-    onDone({ gender, college_code: college, degree, name, graduate_id });
+    onDone({ gender, college_code: college, degree, name, graduate_id, ...(askResidence && resident !== null ? { resident } : {}) });
   };
 
   const meta = data.stations.meta;
@@ -98,7 +105,7 @@ export default function Onboarding({ data, onDone }: Props) {
                 </p>
                 <h1 className="mb-2 text-[32px] font-bold leading-tight text-petrol">رحلتك حتى المنصة</h1>
                 <p className="mb-6 leading-relaxed text-ink2">
-                  كل اللي يخصك، في وقته. أربعة أسئلة بس.
+                  كل اللي يخصك، في وقته. {askResidence ? "خمسة" : "أربعة"} أسئلة بس.
                 </p>
 
                 <button onClick={() => go(1)} className={`${btnPrimary} h-12 w-full text-base`}>
@@ -118,7 +125,24 @@ export default function Onboarding({ data, onDone }: Props) {
                       ["أنثى", "خريجة"],
                     ] as const
                   ).map(([g, label]) => (
-                    <Option key={g} selected={gender === g} onClick={() => pick(setGender, g as Gender, 2)}>
+                    <Option key={g} selected={gender === g} onClick={() => pick(setGender, g as Gender, after("gender"))}>
+                      <span className="text-lg font-semibold">{label}</span>
+                    </Option>
+                  ))}
+                </Options>
+              </Question>
+            )}
+
+            {at === "residence" && (
+              <Question title={gender === "أنثى" ? "ساكنة في السكن؟" : "ساكن في السكن؟"} hint="مواقفك تختلف لو أنت ساكن بالجامعة.">
+                <Options>
+                  {(
+                    [
+                      [true, gender === "أنثى" ? "إيه، ساكنة بالجامعة" : "إيه، ساكن بالجامعة"],
+                      [false, "لا، أجي من برّا"],
+                    ] as const
+                  ).map(([v, label]) => (
+                    <Option key={String(v)} selected={resident === v} onClick={() => pick(setResident, v as boolean, after("residence"))}>
                       <span className="text-lg font-semibold">{label}</span>
                     </Option>
                   ))}
@@ -130,7 +154,7 @@ export default function Onboarding({ data, onDone }: Props) {
               <Question title="وش كليتك؟" hint="كل كلية لها مكانها ودورها.">
                 <Options>
                   {data.colleges.colleges.map((c) => (
-                    <Option key={c.code} selected={college === c.code} onClick={() => pick(setCollege, c.code, 3)}>
+                    <Option key={c.code} selected={college === c.code} onClick={() => pick(setCollege, c.code, after("college"))}>
                       <span className="pennant h-8 w-2.5 shrink-0" style={{ background: c.color }} aria-hidden />
                       <span className="min-w-0 flex-1">
                         <span className="block font-semibold">{c.name}</span>
@@ -148,7 +172,7 @@ export default function Onboarding({ data, onDone }: Props) {
               <Question title="وش درجتك؟" hint="تفرق في مكان جلوسك ومسيرتك.">
                 <Options>
                   {data.colleges.degrees.map((d) => (
-                    <Option key={d.id} selected={degree === d.id} onClick={() => pick(setDegree, d.id, 4)}>
+                    <Option key={d.id} selected={degree === d.id} onClick={() => pick(setDegree, d.id, after("degree"))}>
                       <span className="flex-1 text-lg font-semibold">{d.id}</span>
                       <span className="text-sm text-ink3">{d.level === "B" ? "البكالوريوس" : "الدراسات العليا"}</span>
                     </Option>

@@ -1,4 +1,4 @@
-import type { AppData, CollegesFile, Graduate, StadiumFile, Station, StationsFile } from "./types";
+import type { AppData, CollegesFile, Graduate, StadiumFile, Station, StationsFile, TransportFile } from "./types";
 
 /**
  * Single entry point for all content. Everything the site shows comes from
@@ -27,11 +27,12 @@ export function loadData(): Promise<AppData> {
     getJson<CollegesFile>("colleges.json"),
     getJson<StadiumFile>("stadium.json"),
     getJson<Voice>("voice.json").catch(() => ({}) as Voice),
+    getJson<TransportFile>("transport.json").catch(() => undefined),
   ])
-    .then(([stations, graduates, colleges, stadium, voice]) => {
+    .then(([stations, graduates, colleges, stadium, voice, transport]) => {
       stations.stations = stations.stations.map((s) => ({ ...s, ...(voice.stations?.[s.id] ?? {}) }));
       stations.stations.sort((a, b) => a.order - b.order);
-      return { stations, graduates, colleges, stadium };
+      return { stations, graduates, colleges, stadium, transport };
     })
     .catch((e) => {
       cache = null; // allow a retry

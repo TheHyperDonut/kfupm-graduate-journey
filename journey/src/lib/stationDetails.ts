@@ -1,6 +1,7 @@
 import type { AppData, Station } from "./types";
 import type { IconName } from "./icons";
 import { forMe, type Me } from "./personalize";
+import { transportGroup } from "./resident";
 import { formatDay, formatDayTime, formatTime, parseRiyadh, riyadhDateTime } from "./time";
 
 export interface Detail {
@@ -89,6 +90,15 @@ function personalFacts(s: Station, me: Me, data: AppData): Detail[] {
         ...(me.marchBefore ? [{ icon: "up" as const, label: "تمشي بعد", value: me.marchBefore.short }] : []),
         ...(me.marchAfter ? [{ icon: "down" as const, label: "يمشون بعدك", value: me.marchAfter.short }] : []),
       ];
+    case "transport": {
+      // merged-transport variant: lots and stop by gender and campus residency
+      if (!data.transport || me.profile.resident === undefined) return [];
+      const g = data.transport.groups[transportGroup(me.isFemale, me.profile.resident)];
+      return [
+        { icon: "parking" as const, label: "موقفك", value: `${g.lots[0].id} · ${g.lots[0].label}`, tone: "key" },
+        { icon: "bus" as const, label: "أقرب محطة باص", value: `${g.stop.name} · ${g.stop.from}`, tone: "key" },
+      ];
+    }
     case "after":
       return me.exit ? [{ icon: "walk" as const, label: "مخرجك", value: me.exit, tone: "key" }] : [];
     default:

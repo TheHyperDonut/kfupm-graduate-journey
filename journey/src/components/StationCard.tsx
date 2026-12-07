@@ -16,6 +16,8 @@ interface Props {
   data: AppData;
   me: Me;
   station: Station;
+  /** stations in the journey as shown (variants can merge some) */
+  total: number;
   now: Date;
 
   done: boolean;
@@ -24,11 +26,10 @@ interface Props {
 
 const fade = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { duration: 0.2 } } };
 
-export default function StationCard({ data, me, station: s, now, done, onToggleDone }: Props) {
+export default function StationCard({ data, me, station: s, total, now, done, onToggleDone }: Props) {
   const status = stationStatus(s, now);
   const fill = (t: string) => fillTokens(t, me, (iso) => formatDay(parseRiyadh(iso)));
   const details = stationDetails(s, me, data);
-  const total = data.stations.stations.length;
   const [checks, setChecks] = useState<boolean[]>(() => load<boolean[]>(`steps:${s.id}`, []));
   const [guestsOpen, setGuestsOpen] = useState(false);
 

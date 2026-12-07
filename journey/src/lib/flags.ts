@@ -12,7 +12,11 @@ import { load, save } from "./storage";
  * The choice is remembered on that phone, and every feedback note records the active flags.
  */
 export const FLAGS: Record<string, { label: string; description: string; issue?: number }> = {
-  // "merged-stations": { label: "محطات مدموجة", description: "الزي في محطة وحدة، والبوابة مع المقعد", issue: 0 },
+  "merged-transport": {
+    label: "المواقف والباصات بصفحة وحدة",
+    description: "موقفك حسب جنسك وسكنك، وأقرب محطة باص منه",
+    issue: 17,
+  },
 };
 
 export type FlagName = keyof typeof FLAGS;

@@ -6,6 +6,7 @@ import { loadData } from "@/lib/data";
 import { buildMe } from "@/lib/personalize";
 import { load, remove, save } from "@/lib/storage";
 import { activeFlags } from "@/lib/flags";
+import { useResident } from "@/lib/resident";
 import { parseRiyadh } from "@/lib/time";
 import type { AppData, Profile } from "@/lib/types";
 import { setSimulatedTime } from "@/lib/useNow";
@@ -44,7 +45,11 @@ export default function App() {
       });
   }, []);
 
-  const me = useMemo(() => (data && profile ? buildMe(data, profile) : null), [data, profile]);
+  const resident = useResident(); // can change on the transport page without a new onboarding
+  const me = useMemo(
+    () => (data && profile ? buildMe(data, { ...profile, resident: resident ?? profile.resident }) : null),
+    [data, profile, resident],
+  );
 
   const finishOnboarding = (p: Profile) => {
     save("profile", p);

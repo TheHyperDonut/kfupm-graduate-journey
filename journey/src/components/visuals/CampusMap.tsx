@@ -15,9 +15,10 @@ const to12h = (hhmm: string) => {
  * The view box is fitted to the drawn items so nothing is clipped, and every
  * label sits inside or right under its own shape so nothing overlaps.
  */
-export default function CampusMap({ data, me, station }: VisualProps & { mode: "parking" }) {
+export default function CampusMap({ data, me, station, parking }: VisualProps & { mode: "parking"; parking?: string }) {
   const st = data.stadium;
-  const raw = forMe<{ parking?: string }>(station, me)?.parking ?? "";
+  // "P71 note…": the lot id, then what it is. The transport variant passes its own.
+  const raw = parking ?? forMe<{ parking?: string }>(station, me)?.parking ?? "";
   const [lot, ...rest] = raw.split(" ");
   const lotNote = rest.join(" ");
   const onMap = st.parking.some((p) => p.id === lot);

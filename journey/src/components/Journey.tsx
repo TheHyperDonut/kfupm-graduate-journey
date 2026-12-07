@@ -5,10 +5,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { celebrateGrand, celebrateStep } from "@/lib/celebrate";
 import type { Me } from "@/lib/personalize";
 import { setMuted, sfx } from "@/lib/sound";
+import { isDone, toggleDoneIds } from "@/lib/mergeStations";
 import { load, save } from "@/lib/storage";
 import { currentStationIndex, formatDayTime, riyadhDateKey, riyadhDateTime } from "@/lib/time";
 import type { AppData } from "@/lib/types";
 import { useNow, useOffset } from "@/lib/useNow";
+import { useStations } from "@/lib/variants";
 import ProgressRail from "./ProgressRail";
 import StationCard from "./StationCard";
 import TimeMachine from "./TimeMachine";
@@ -26,12 +28,13 @@ interface Props {
 }
 
 export default function Journey({ data, me, onReset }: Props) {
-  const stations = data.stations.stations;
+  const stations = useStations(data); // stations.json + any variants switched on
   const now = useNow(30_000);
   const offset = useOffset();
   const todayIdx = useMemo(() => currentStationIndex(stations, now), [stations, now]);
 
-  const [index, setIndex] = useState(todayIdx);
+  const [rawIndex, setIndex] = useState(todayIdx);
+  const index = Math.min(rawIndex, stations.length - 1); // a variant can shorten the list
   const [dir, setDir] = useState(1);
   const [done, setDone] = useState<string[]>(() => load<string[]>("done", []));
   const [timeOpen, setTimeOpen] = useState(false);
@@ -84,13 +87,16 @@ export default function Journey({ data, me, onReset }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [goTo, index]);
 
+  const doneIds = useMemo(() => stations.filter((s) => isDone(s, done)).map((s) => s.id), [stations, done]);
+
   const toggleDone = (id: string) => {
-    const has = done.includes(id);
-    const next = has ? done.filter((d) => d !== id) : [...done, id];
+    const s = stations.find((x) => x.id === id)!;
+    const has = isDone(s, done);
+    const next = toggleDoneIds(s, done);
     setDone(next);
     save("done", next);
     if (!has) {
-      const isLast = id === stations[stations.length - 1].id || next.length === stations.length;
+      const isLast = id === stations[stations.length - 1].id || stations.every((x) => isDone(x, next));
       if (isLast || id === "certificate") celebrateGrand();
       else celebrateStep();
       // finishing the last station opens the wrap-up, whose final slide is the family's message
@@ -114,7 +120,7 @@ export default function Journey({ data, me, onReset }: Props) {
   };
 
   const station = stations[index];
-  const progress = done.length / stations.length;
+  const progress = doneIds.length / stations.length;
 
   return (
     <div className="min-h-dvh pb-24">
@@ -151,7 +157,7 @@ export default function Journey({ data, me, onReset }: Props) {
           <div className="flex items-end gap-6 sm:gap-8">
             <div className="min-w-32 flex-1 sm:flex-none">
               <p className="mb-1.5 text-xs text-ink3">
-                أنجزت <span className="tnum font-semibold text-ink">{done.length}</span> من {stations.length} محطة
+                أنجزت <span className="tnum font-semibold text-ink">{doneIds.length}</span> من {stations.length} محطة
               </p>
               <div className="h-1.5 w-full overflow-hidden rounded-sm bg-line sm:w-40">
                 <motion.div className="h-full bg-green" initial={false} animate={{ width: `${progress * 100}%` }} transition={{ duration: 0.4 }} />
@@ -178,7 +184,7 @@ export default function Journey({ data, me, onReset }: Props) {
       )}
 
       <div className="mx-auto max-w-6xl px-4 pt-4 lg:grid lg:grid-cols-[272px_1fr] lg:gap-6 lg:px-8 lg:pt-6">
-        <ProgressRail stations={stations} index={index} todayIdx={todayIdx} done={done} now={now} onSelect={goTo} />
+        <ProgressRail stations={stations} index={index} todayIdx={todayIdx} done={doneIds} now={now} onSelect={goTo} />
 
         <div className="relative min-w-0">
           <AnimatePresence mode="wait" custom={dir} initial={false}>
@@ -203,13 +209,14 @@ export default function Journey({ data, me, onReset }: Props) {
                 data={data}
                 me={me}
                 station={station}
+                total={stations.length}
                 now={now}
-                done={done.includes(station.id)}
+                done={isDone(station, done)}
                 onToggleDone={() => toggleDone(station.id)}
               />
             </motion.div>
           </AnimatePresence>
-          {index === stations.length - 1 && done.includes(station.id) && (
+          {index === stations.length - 1 && isDone(station, done) && (
             <button onClick={() => setWrapOpen(true)} className={`${btn} mt-4 h-12 w-full bg-petrol text-base text-white hover:bg-forest`}>
               <Icon name="sealCheck" size={20} className="text-gold" />
               افتح ملخص رحلتك
@@ -235,7 +242,7 @@ export default function Journey({ data, me, onReset }: Props) {
         </div>
       </nav>
 
-      <JourneyWrap open={wrapOpen} onClose={() => setWrapOpen(false)} me={me} done={done.length} total={stations.length} />
+      <JourneyWrap open={wrapOpen} onClose={() => setWrapOpen(false)} me={me} done={doneIds.length} total={stations.length} />
       <TimeMachine open={timeOpen} onClose={() => setTimeOpen(false)} data={data} now={now} />
       <MenuSheet open={menuOpen} onClose={() => setMenuOpen(false)} data={data} me={me} onReset={onReset} onOpenTime={() => { setMenuOpen(false); setTimeOpen(true); }} />
     </div>
