@@ -3,7 +3,7 @@
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import VibookMark from "@/components/ui/VibookMark";
-import { readTicketView, type TicketView } from "@/lib/ticketing";
+import { qrValue, readTicketView, type TicketView } from "@/lib/ticketing";
 
 /**
  * Guest ticket as Vibook would show it (simulated for the hackathon).
@@ -18,7 +18,10 @@ export default function TicketPage() {
   useEffect(() => {
     const v = readTicketView(new URLSearchParams(window.location.search).get("t"));
     setView(v);
-    if (v) QRCode.toDataURL(window.location.href, { margin: 1, width: 360, color: { dark: "#0a0a0a", light: "#ffffff" } }).then(setQr);
+    if (v) {
+      const page = window.location.origin + window.location.pathname;
+      QRCode.toDataURL(qrValue(v, page), { margin: 1, width: 420, errorCorrectionLevel: "L", color: { dark: "#0a0a0a", light: "#ffffff" } }).then(setQr);
+    }
   }, []);
 
   return (
@@ -42,7 +45,7 @@ export default function TicketPage() {
             </div>
 
             <dl className="grid grid-cols-2 gap-4 border-t border-[#e6e6e6] p-5">
-              <Item label="التاريخ" value={view.d} />
+              <Item label="التاريخ" value={view.d ?? "-"} />
               <Item label="الوقت" value={view.t ?? "-"} />
             </dl>
 

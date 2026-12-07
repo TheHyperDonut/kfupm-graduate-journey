@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { sfx } from "@/lib/sound";
 import { load } from "@/lib/storage";
-import { ticketUrl, ticketing, whatsappLink, type GuestTicket, type InviteCtx } from "@/lib/ticketing";
+import { qrValue, ticketPageUrl, ticketUrl, ticketView, ticketing, whatsappLink, type GuestTicket, type InviteCtx } from "@/lib/ticketing";
 import { formatDate, formatTime, riyadhDateTime } from "@/lib/time";
 import type { Gender } from "@/lib/types";
 import Icon from "../ui/Icon";
@@ -53,7 +53,7 @@ export default function GuestTickets({ data, me }: VisualProps) {
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {tickets?.map((t, i) => (
-          <Ticket key={t.id} t={t} n={i + 1} onChange={replace} ctx={ctx} link={(x) => whatsappLink(x, me, ctx)} view={(x) => ticketUrl(x, me, ctx)} send={(g) => ticketing.send(me, t.id, g)} revoke={() => ticketing.revoke(me, t.id)} />
+          <Ticket key={t.id} t={t} n={i + 1} onChange={replace} ctx={ctx} link={(x) => whatsappLink(x, me, ctx)} view={(x) => ticketUrl(x, me, ctx)} qrOf={(x) => qrValue(ticketView(x, me, ctx), ticketPageUrl())} send={(g) => ticketing.send(me, t.id, g)} revoke={() => ticketing.revoke(me, t.id)} />
         ))}
       </div>
       <a
@@ -77,6 +77,7 @@ function Ticket({
   ctx,
   link,
   view,
+  qrOf,
   send,
   revoke,
 }: {
@@ -86,6 +87,7 @@ function Ticket({
   ctx: InviteCtx;
   link: (t: GuestTicket) => string;
   view: (t: GuestTicket) => string;
+  qrOf: (t: GuestTicket) => string;
   send: (g: { name: string; phone: string; gender: Gender }) => Promise<GuestTicket>;
   revoke: () => Promise<GuestTicket>;
 }) {
@@ -97,7 +99,7 @@ function Ticket({
 
   useEffect(() => {
     if (t.status !== "sent") return;
-    QRCode.toDataURL(view(t), { margin: 1, width: 192, color: { dark: "#0a0a0a", light: "#ffffff" } }).then(setQr);
+    QRCode.toDataURL(qrOf(t), { margin: 1, width: 288, errorCorrectionLevel: "L", color: { dark: "#0a0a0a", light: "#ffffff" } }).then(setQr);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t.status, t.qr, t.guestName]);
 

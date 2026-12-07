@@ -132,7 +132,7 @@ export interface TicketView {
   c: string; // invite id
   n: string; // guest
   g: string; // graduate
-  d: string; // date label
+  d?: string; // date label (not in the QR)
   t?: string; // time label
   v?: string; // venue
   gt?: string; // gate
@@ -175,16 +175,30 @@ export function ticketView(t: GuestTicket, me: Me, ctx: InviteCtx): TicketView {
   };
 }
 
-export function ticketUrl(t: GuestTicket, me: Me, ctx: InviteCtx) {
+/** Address of the guest ticket page, without the query. */
+export function ticketPageUrl() {
   const base = typeof window === "undefined" ? "" : window.location.origin;
-  return `${base}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/ticket/?t=${b64(JSON.stringify(ticketView(t, me, ctx)))}`;
+  return `${base}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/ticket/`;
+}
+
+export function ticketUrl(t: GuestTicket, me: Me, ctx: InviteCtx) {
+  return `${ticketPageUrl()}?t=${b64(JSON.stringify(ticketView(t, me, ctx)))}`;
+}
+
+/**
+ * What the QR itself carries: the ticket link without the long date, time and
+ * venue text, which the gate does not need. Keeps the code coarse enough to scan.
+ */
+export function qrValue(view: TicketView, pageUrl: string) {
+  const lean = { c: view.c, n: view.n, g: view.g, gt: view.gt, z: view.z, p: view.p, f: view.f, b: view.b };
+  return `${pageUrl}?t=${b64(JSON.stringify(lean))}`;
 }
 
 export function readTicketView(param: string | null): TicketView | null {
   if (!param) return null;
   try {
     const v = JSON.parse(unb64(param)) as TicketView;
-    return v.c && v.n ? v : null;
+    return v.c && v.n ? { ...v, d: v.d ?? "" } : null;
   } catch {
     return null;
   }

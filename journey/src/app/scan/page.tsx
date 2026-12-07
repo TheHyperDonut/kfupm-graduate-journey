@@ -23,6 +23,7 @@ export default function ScanPage() {
   const [found, setFound] = useState<TicketView | null>(null);
   const [bad, setBad] = useState(false);
   const [paste, setPaste] = useState("");
+  const [justRecorded, setJustRecorded] = useState(false);
   const [arrivals, setArrivals] = useState<Record<string, Arrival>>({});
   const foundRef = useRef(false);
 
@@ -88,11 +89,13 @@ export default function ScanPage() {
     setFound(null);
     setBad(false);
     setPaste("");
+    setJustRecorded(false);
   };
 
   const record = (v: TicketView) => {
     const a = markArrived(v);
     setArrivals(loadArrivals());
+    setJustRecorded(true);
     sfx.check();
     return a;
   };
@@ -166,15 +169,15 @@ export default function ScanPage() {
 
         {found && (
           <section className={`${card} mb-8 overflow-hidden`} aria-live="polite">
-            <div className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold text-white ${already ? "bg-stone" : "bg-green"}`}>
-              <Icon name={already ? "warning" : "sealCheck"} size={20} />
-              {already ? `سبق دخوله الساعة ${formatTime(new Date(already.at))}` : "تذكرة سليمة"}
+            <div className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold text-white ${already && !justRecorded ? "bg-stone" : "bg-green"}`}>
+              <Icon name={already && !justRecorded ? "warning" : "sealCheck"} size={20} />
+              {!already ? "تذكرة سليمة" : justRecorded ? `سجّلنا وصوله الساعة ${formatTime(new Date(already.at))}` : `سبق دخوله الساعة ${formatTime(new Date(already.at))}`}
             </div>
             <dl className="divide-y divide-line">
               <Row k="رقم الدعوة" v={found.c} ltr />
               <Row k="الضيف" v={found.n} />
               <Row k="بدعوة من" v={found.g} />
-              <Row k="الموعد" v={[found.d, found.t].filter(Boolean).join(" · ")} />
+              {found.d && <Row k="الموعد" v={[found.d, found.t].filter(Boolean).join(" · ")} />}
               <Row k="البوابة" v={found.gt ?? "-"} />
               <Row k="مكان الجلوس" v={found.z ?? "-"} />
               <Row k="الموقف" v={found.p ?? "-"} />
