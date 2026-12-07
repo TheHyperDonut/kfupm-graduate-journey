@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { loadData } from "@/lib/data";
 import { buildMe } from "@/lib/personalize";
 import { load, remove, save } from "@/lib/storage";
+import { activeFlags } from "@/lib/flags";
 import { parseRiyadh } from "@/lib/time";
 import type { AppData, Profile } from "@/lib/types";
 import { setSimulatedTime } from "@/lib/useNow";
@@ -12,19 +13,18 @@ import { btnPrimary, card } from "./ui/styles";
 import Onboarding from "./Onboarding";
 import Welcome from "./Welcome";
 import Journey from "./Journey";
-import GuestJourney, { type GuestProfile } from "./GuestJourney";
 
-type Stage = "loading" | "error" | "onboarding" | "welcome" | "journey" | "guest";
+type Stage = "loading" | "error" | "onboarding" | "welcome" | "journey";
 
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [stage, setStage] = useState<Stage>("loading");
-  const [guest, setGuest] = useState<GuestProfile | null>(null);
 
   useEffect(() => {
     // Deep link to any moment of the journey, e.g. ?date=2027-04-15T20:30 (Riyadh time)
+    activeFlags(); // applies and remembers ?ff=... variant switches
     const q = new URLSearchParams(window.location.search).get("date");
     if (q) {
       const d = parseRiyadh(q);
@@ -34,10 +34,9 @@ export default function App() {
       .then((d) => {
         setData(d);
         const saved = load<Profile | null>("profile", null);
-        const savedGuest = load<GuestProfile | null>("guest", null);
+        remove("guest"); // the guest flow was removed; clear old saved state
         setProfile(saved);
-        setGuest(savedGuest);
-        setStage(saved ? "journey" : savedGuest ? "guest" : "onboarding");
+        setStage(saved ? "journey" : "onboarding");
       })
       .catch((e: Error) => {
         setError(e.message);
@@ -53,15 +52,7 @@ export default function App() {
     setStage("welcome");
   };
 
-  const finishGuest = (g: GuestProfile) => {
-    save("guest", g);
-    setGuest(g);
-    setStage("guest");
-  };
-
   const resetProfile = () => {
-    remove("guest");
-    setGuest(null);
     remove("profile");
     remove("done");
     setProfile(null);
@@ -92,17 +83,12 @@ export default function App() {
         )}
         {stage === "onboarding" && data && (
           <motion.div key="onboarding" exit={{ opacity: 0 }}>
-            <Onboarding data={data} onDone={finishOnboarding} onGuest={finishGuest} />
+            <Onboarding data={data} onDone={finishOnboarding} />
           </motion.div>
         )}
         {stage === "welcome" && data && me && (
           <motion.div key="welcome" exit={{ opacity: 0 }}>
             <Welcome data={data} me={me} onContinue={() => setStage("journey")} />
-          </motion.div>
-        )}
-        {stage === "guest" && data && guest && (
-          <motion.div key="guest" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            <GuestJourney data={data} guest={guest} onReset={resetProfile} />
           </motion.div>
         )}
         {stage === "journey" && data && me && (

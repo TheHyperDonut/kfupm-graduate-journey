@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { activeFlags } from "@/lib/flags";
 import { load, save } from "@/lib/storage";
 import Icon from "./ui/Icon";
 import Sheet from "./ui/Sheet";
@@ -18,12 +19,12 @@ const KINDS: { id: Kind; label: string }[] = [
 function context(): Record<string, string> {
   const q = new URLSearchParams(location.search);
   const profile = load<{ gender?: string; college?: string } | null>("profile", null);
-  const guest = load<{ type?: string } | null>("guest", null);
   return {
     page: location.pathname,
     station: document.querySelector("article h2")?.textContent?.trim() ?? document.querySelector("main h1, main h2")?.textContent?.trim() ?? "",
     date: q.get("date") ?? "",
-    role: profile ? `graduate ${profile.gender ?? ""}` : guest ? `guest ${guest.type ?? ""}` : "new",
+    role: profile ? `graduate ${profile.gender ?? ""}` : "new",
+    flags: activeFlags().join(","),
     screen: `${innerWidth}x${innerHeight}`,
     device: navigator.userAgent,
   };

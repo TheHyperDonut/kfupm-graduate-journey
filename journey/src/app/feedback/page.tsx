@@ -142,6 +142,7 @@ export default function FeedbackBoard() {
                       {it.context?.station && <>كان في: {it.context.station}</>}
                       {it.context?.date && <> · التاريخ: <span dir="ltr">{it.context.date}</span></>}
                       {it.context?.role && <> · {it.context.role}</>}
+                      {it.context?.flags && <> · تجارب: <span dir="ltr">{it.context.flags}</span></>}
                     </p>
                   )}
                   <button onClick={() => toggle(it)} className={`${btnSecondary} mt-3 h-10 text-sm`}>
