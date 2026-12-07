@@ -209,3 +209,39 @@ ${me.graduate?.name ?? me.profile.name}`;
   const phone = (t.guestPhone ?? "").replace(/\D/g, "").replace(/^0/, "966");
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
+
+export interface IssuedInvite {
+  id: string;
+  code: string;
+  guestName: string;
+  guestGender?: Gender;
+  graduateName: string;
+  issuedAt: string;
+}
+
+/** Every invitation issued from this browser (demo provider), newest first. For the admin page. */
+export function issuedInvitations(): IssuedInvite[] {
+  const out: IssuedInvite[] = [];
+  try {
+    const prefix = "gj57:tickets:";
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (!key?.startsWith(prefix)) continue;
+      const saved = JSON.parse(window.localStorage.getItem(key) ?? "{}") as Record<string, Partial<GuestTicket> & { graduateName?: string }>;
+      for (const [id, t] of Object.entries(saved)) {
+        if (t.status !== "sent" || !t.qr) continue;
+        out.push({
+          id,
+          code: t.qr,
+          guestName: t.guestName ?? "",
+          guestGender: t.guestGender,
+          graduateName: t.graduateName ?? key.slice(prefix.length),
+          issuedAt: t.issuedAt ?? "",
+        });
+      }
+    }
+  } catch {
+    /* storage blocked: nothing to list */
+  }
+  return out.sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
+}
