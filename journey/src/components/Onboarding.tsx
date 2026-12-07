@@ -6,7 +6,6 @@ import { candidates } from "@/lib/personalize";
 import { sfx } from "@/lib/sound";
 import { formatDate, riyadhDateTime } from "@/lib/time";
 import type { AppData, Gender, Profile } from "@/lib/types";
-import { GUEST_LABEL, type GuestProfile, type GuestType } from "./GuestJourney";
 import AppBar from "./ui/AppBar";
 import GradWalk from "./ui/GradWalk";
 import Icon from "./ui/Icon";
@@ -15,32 +14,20 @@ import { btnPrimary, btnSecondary, card, iconBtn } from "./ui/styles";
 interface Props {
   data: AppData;
   onDone: (p: Profile) => void;
-  onGuest: (g: GuestProfile) => void;
 }
 
-type Role = "graduate" | "guest";
-type StepId = "intro" | "role" | "gender" | "college" | "degree" | "name" | "guestType" | "host";
-const PATHS: Record<Role, StepId[]> = {
-  graduate: ["intro", "role", "gender", "college", "degree", "name"],
-  guest: ["intro", "role", "guestType", "host"],
-};
+type StepId = "intro" | "gender" | "college" | "degree" | "name";
+const path: StepId[] = ["intro", "gender", "college", "degree", "name"];
 const LABEL: Record<StepId, string> = {
   intro: "",
-  role: "مين أنت",
   gender: "الجنس",
   college: "الكلية",
   degree: "الدرجة",
   name: "الاسم",
-  guestType: "الدعوة",
-  host: "مين عزمك",
 };
 
-export default function Onboarding({ data, onDone, onGuest }: Props) {
+export default function Onboarding({ data, onDone }: Props) {
   const [step, setStep] = useState(0);
-  const [role, setRole] = useState<Role>("graduate");
-  const [guestType, setGuestType] = useState<GuestType | null>(null);
-  const [host, setHost] = useState("");
-  const path = PATHS[role];
   const at = path[step];
   const [gender, setGender] = useState<Gender | null>(null);
   const [college, setCollege] = useState<string | null>(null);
@@ -93,7 +80,7 @@ export default function Onboarding({ data, onDone, onGuest }: Props) {
         )}
 
         <div className={`${card} mb-6 overflow-hidden`}>
-          <GradWalk stage="arrive" step={step} female={gender === "أنثى"} guest={role === "guest"} />
+          <GradWalk stage="arrive" step={step} female={gender === "أنثى"} />
         </div>
 
         <AnimatePresence mode="wait">
@@ -111,7 +98,7 @@ export default function Onboarding({ data, onDone, onGuest }: Props) {
                 </p>
                 <h1 className="mb-2 text-[32px] font-bold leading-tight text-petrol">رحلتك حتى المنصة</h1>
                 <p className="mb-6 leading-relaxed text-ink2">
-                  كل اللي يخصك، في وقته. خريج أو ضيف، أسئلة قليلة بس.
+                  كل اللي يخصك، في وقته. أربعة أسئلة بس.
                 </p>
 
                 <button onClick={() => go(1)} className={`${btnPrimary} h-12 w-full text-base`}>
@@ -120,61 +107,6 @@ export default function Onboarding({ data, onDone, onGuest }: Props) {
                 </button>
                 <p className="mt-3 text-center text-xs text-ink3">بياناتك تنحفظ في جهازك بس.</p>
               </div>
-            )}
-
-            {at === "role" && (
-              <Question title="مين أنت؟" hint="نوريك اللي يخصك بس.">
-                <Options>
-                  <Option selected={step > 1 && role === "graduate"} onClick={() => { setRole("graduate"); setTimeout(() => go(2), 140); }}>
-                    <Icon name="cap" size={22} className="text-green" />
-                    <span className="flex-1">
-                      <span className="block text-lg font-semibold">خريج أو خريجة</span>
-                      <span className="block text-sm text-ink3">مقعدك، روبك، مسيرتك</span>
-                    </span>
-                  </Option>
-                  <Option selected={step > 1 && role === "guest"} onClick={() => { setRole("guest"); setTimeout(() => go(2), 140); }}>
-                    <Icon name="family" size={22} className="text-green" />
-                    <span className="flex-1">
-                      <span className="block text-lg font-semibold">ضيف في الحفل</span>
-                      <span className="block text-sm text-ink3">موعدك، بوابتك، موقفك</span>
-                    </span>
-                  </Option>
-                </Options>
-              </Question>
-            )}
-
-            {at === "guestType" && (
-              <Question title="كيف جاي؟" hint="لكل فئة بوابتها.">
-                <Options>
-                  {(Object.keys(GUEST_LABEL) as GuestType[]).map((t) => (
-                    <Option key={t} selected={guestType === t} onClick={() => pick(setGuestType, t, 3)}>
-                      <Icon name={t === "family" ? "family" : t === "single" ? "person" : "wheelchair"} size={22} className="text-green" />
-                      <span className="flex-1 text-lg font-semibold">{GUEST_LABEL[t]}</span>
-                    </Option>
-                  ))}
-                </Options>
-              </Question>
-            )}
-
-            {at === "host" && guestType && (
-              <Question title="مين عزمك؟" hint="اختياري. نكتب اسمه في صفحتك.">
-                <input
-                  value={host}
-                  onChange={(e) => setHost(e.target.value)}
-                  placeholder="اسم الخريج أو الخريجة"
-                  className="mb-4 h-12 w-full rounded-md border border-line2 bg-card px-3 outline-none placeholder:text-ink3 focus:border-green"
-                />
-                <button
-                  onClick={() => {
-                    sfx.complete();
-                    onGuest({ type: guestType, host: host.trim() || undefined });
-                  }}
-                  className={`${btnPrimary} h-12 w-full text-base`}
-                >
-                  {host.trim() ? "كمّل" : "تخطّ وكمّل"}
-                  <Icon name="next" weight="bold" size={18} />
-                </button>
-              </Question>
             )}
 
             {at === "gender" && (
@@ -186,7 +118,7 @@ export default function Onboarding({ data, onDone, onGuest }: Props) {
                       ["أنثى", "خريجة"],
                     ] as const
                   ).map(([g, label]) => (
-                    <Option key={g} selected={gender === g} onClick={() => pick(setGender, g as Gender, 3)}>
+                    <Option key={g} selected={gender === g} onClick={() => pick(setGender, g as Gender, 2)}>
                       <span className="text-lg font-semibold">{label}</span>
                     </Option>
                   ))}
@@ -198,7 +130,7 @@ export default function Onboarding({ data, onDone, onGuest }: Props) {
               <Question title="وش كليتك؟" hint="كل كلية لها مكانها ودورها.">
                 <Options>
                   {data.colleges.colleges.map((c) => (
-                    <Option key={c.code} selected={college === c.code} onClick={() => pick(setCollege, c.code, 4)}>
+                    <Option key={c.code} selected={college === c.code} onClick={() => pick(setCollege, c.code, 3)}>
                       <span className="pennant h-8 w-2.5 shrink-0" style={{ background: c.color }} aria-hidden />
                       <span className="min-w-0 flex-1">
                         <span className="block font-semibold">{c.name}</span>
@@ -216,7 +148,7 @@ export default function Onboarding({ data, onDone, onGuest }: Props) {
               <Question title="وش درجتك؟" hint="تفرق في مكان جلوسك ومسيرتك.">
                 <Options>
                   {data.colleges.degrees.map((d) => (
-                    <Option key={d.id} selected={degree === d.id} onClick={() => pick(setDegree, d.id, 5)}>
+                    <Option key={d.id} selected={degree === d.id} onClick={() => pick(setDegree, d.id, 4)}>
                       <span className="flex-1 text-lg font-semibold">{d.id}</span>
                       <span className="text-sm text-ink3">{d.level === "B" ? "البكالوريوس" : "الدراسات العليا"}</span>
                     </Option>

@@ -19,12 +19,10 @@ export default function GradWalk({
   stage,
   step = 0,
   female = false,
-  guest = false,
 }: {
   stage: "arrive" | "graduate";
   step?: number;
   female?: boolean;
-  guest?: boolean;
 }) {
   const reduce = useReducedMotion();
   const graduate = stage === "graduate";
@@ -92,11 +90,6 @@ export default function GradWalk({
         onAnimationComplete={onDone}
       >
         <g transform="translate(0 169)">
-          {guest && (
-            <g transform="translate(20 0) scale(0.72)">
-              <Casual walking={walking} female={false} shirt="#00573f" />
-            </g>
-          )}
           <motion.g animate={cheer && !reduce ? { y: [0, -12, 0, -6, 0] } : { y: 0 }} transition={{ duration: 0.8, ease: "easeOut" }}>
             {!dressed ? <Casual walking={walking} female={female} /> : female ? <Gown walking={walking} /> : <Bisht walking={walking} />}
           </motion.g>

@@ -1,0 +1,22 @@
+{
+  // Cloudflare Workers: the static export (out/) plus a tiny API for tester feedback.
+  // Deploy: `npm run build && npx wrangler deploy` (or connect the GitHub repo in
+  // Cloudflare > Workers & Pages with root directory "journey", build command "npm run build").
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kfupm-grad-journey",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  // KV namespace "grad-journey-feedback" (free plan: 100k reads and 1k writes a day, never billed)
+  "kv_namespaces": [{ "binding": "FEEDBACK", "id": "eb072493ba7044a1a889130417ad4f11" }],
+  "vars": {
+    // Code the team types on /feedback to read the notes. Not a real secret; change it any time.
+    "TEAM_KEY": "kfupm57"
+  },
+  "observability": { "enabled": true }
+}
