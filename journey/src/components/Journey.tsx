@@ -30,9 +30,11 @@ interface Props {
   data: AppData;
   me: Me;
   onReset: () => void;
+  /** secure-login variant: "edit my data" becomes "log out". */
+  secure?: boolean;
 }
 
-export default function Journey({ data, me, onReset }: Props) {
+export default function Journey({ data, me, onReset, secure }: Props) {
   const stations = data.stations.stations;
   const now = useNow(30_000);
   const offset = useOffset();
@@ -335,6 +337,7 @@ export default function Journey({ data, me, onReset }: Props) {
         data={data}
         me={me}
         onReset={onReset}
+        secure={secure}
         onOpenTime={() => { setMenuOpen(false); setTimeOpen(true); }}
         onOpenSocial={(which) => { setMenuOpen(false); setSocial(which); }}
       />

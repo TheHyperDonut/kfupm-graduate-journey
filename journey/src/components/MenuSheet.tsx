@@ -16,11 +16,12 @@ interface Props {
   data: AppData;
   me: Me;
   onReset: () => void;
+  secure?: boolean;
   onOpenTime: () => void;
   onOpenSocial: (which: "studio" | "cup") => void;
 }
 
-export default function MenuSheet({ open, onClose, data, me, onReset, onOpenTime, onOpenSocial }: Props) {
+export default function MenuSheet({ open, onClose, data, me, onReset, secure, onOpenTime, onOpenSocial }: Props) {
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const events = personalEvents(data, me);
@@ -121,8 +122,8 @@ export default function MenuSheet({ open, onClose, data, me, onReset, onOpenTime
           }}
           className="flex w-full items-center gap-3 py-3 text-start text-sm font-medium text-petrol hover:bg-sunk"
         >
-          <Icon name="edit" size={18} />
-          <span className="flex-1">عدّل بياناتي</span>
+          <Icon name={secure ? "exit" : "edit"} size={18} />
+          <span className="flex-1">{secure ? "تسجيل الخروج" : "عدّل بياناتي"}</span>
           <Icon name="next" size={16} weight="bold" className="text-ink3" />
         </button>
       </section>
