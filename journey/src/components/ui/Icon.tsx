@@ -9,6 +9,7 @@ import {
   type Icon as PhosphorIcon, type IconWeight,
 } from "@phosphor-icons/react";
 import type { IconName } from "@/lib/icons";
+import { useLang } from "@/lib/i18n";
 
 // One icon family for the whole product (the guideline asks for filled icons in brand colours).
 const MAP: Record<IconName, PhosphorIcon> = {
@@ -36,6 +37,8 @@ export default function Icon({
   className?: string;
   color?: string;
 }) {
-  const C = MAP[name];
+  // "next"/"prev" point the reading direction: left in Arabic, right in English
+  const ltr = useLang() === "en";
+  const C = ltr && name === "next" ? CaretRight : ltr && name === "prev" ? CaretLeft : MAP[name];
   return <C size={size} weight={weight} className={className} color={color} aria-hidden focusable={false} />;
 }

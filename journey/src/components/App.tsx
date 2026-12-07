@@ -6,6 +6,7 @@ import { loadData } from "@/lib/data";
 import { buildMe } from "@/lib/personalize";
 import { load, remove, save } from "@/lib/storage";
 import { activeFlags } from "@/lib/flags";
+import { applyDocumentLang, t, useLang } from "@/lib/i18n";
 import { useResident } from "@/lib/resident";
 import { parseRiyadh } from "@/lib/time";
 import type { AppData, Profile } from "@/lib/types";
@@ -46,9 +47,14 @@ export default function App() {
   }, []);
 
   const resident = useResident(); // can change on the transport page without a new onboarding
+  const lang = useLang();
+  // getLang(), not lang: on the first pass lang is still the Arabic hydration value
+  useEffect(() => applyDocumentLang(), [lang]);
   const me = useMemo(
     () => (data && profile ? buildMe(data, { ...profile, resident: resident ?? profile.resident }) : null),
-    [data, profile, resident],
+    // lang: names, gates and rooms in `me` follow the language
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, profile, resident, lang],
   );
 
   const finishOnboarding = (p: Profile) => {
@@ -65,23 +71,24 @@ export default function App() {
   };
 
   return (
-    <main className="relative min-h-dvh overflow-x-clip">
+    // key: switching language re-renders every screen in the new language and direction
+    <main key={lang} className="relative min-h-dvh overflow-x-clip">
       <AnimatePresence mode="wait">
         {stage === "loading" && (
           <motion.div key="loading" className="grid min-h-dvh place-items-center" exit={{ opacity: 0 }}>
             <div className="flex flex-col items-center gap-4">
               <div className="h-10 w-10 animate-spin rounded-full border-2 border-line border-t-green" />
-              <p className="text-ink3 text-sm">لحظات ونجهّز رحلتك</p>
+              <p className="text-ink3 text-sm">{t("app.loading")}</p>
             </div>
           </motion.div>
         )}
         {stage === "error" && (
           <motion.div key="error" className="grid min-h-dvh place-items-center p-6 text-center">
             <div className={`${card} max-w-sm p-6`}>
-              <p className="mb-2 text-lg font-semibold text-petrol">ما قدرنا نحمّل البيانات</p>
+              <p className="mb-2 text-lg font-semibold text-petrol">{t("app.loadError")}</p>
               <p className="text-ink3 mb-4 text-sm">{error}</p>
               <button className={btnPrimary} onClick={() => location.reload()}>
-                جرّب مرة ثانية
+                {t("app.retry")}
               </button>
             </div>
           </motion.div>

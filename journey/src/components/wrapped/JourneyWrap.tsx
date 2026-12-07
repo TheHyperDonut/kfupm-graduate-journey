@@ -10,6 +10,7 @@ import { ownerKey } from "@/lib/ticketing";
 import Icon from "../ui/Icon";
 import { btn } from "../ui/styles";
 import FamilyMessageSlide from "./FamilyMessageSlide";
+import { t } from "@/lib/i18n";
 
 interface Props {
   open: boolean;
@@ -74,14 +75,14 @@ export default function JourneyWrap({ open, onClose, me, done, total }: Props) {
           exit={{ opacity: 0 }}
           role="dialog"
           aria-modal
-          aria-label="ملخص رحلتك"
+          aria-label={t("w.aria")}
         >
           <div className="brand-stripe" />
           <div className="mx-auto flex w-full max-w-md items-center gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
             {[0, 1].map((n) => (
               <span key={n} className={`h-1 flex-1 rounded-sm ${n <= i ? "bg-white" : "bg-white/25"}`} />
             ))}
-            <button onClick={onClose} className="grid h-10 w-10 place-items-center rounded-md hover:bg-white/10" aria-label="إغلاق">
+            <button onClick={onClose} className="grid h-10 w-10 place-items-center rounded-md hover:bg-white/10" aria-label={t("common.close")}>
               <Icon name="close" weight="bold" />
             </button>
           </div>
@@ -104,12 +105,12 @@ export default function JourneyWrap({ open, onClose, me, done, total }: Props) {
           <div className="mx-auto w-full max-w-md px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {i < last ? (
               <button onClick={next} className={`${btn} h-12 w-full bg-white text-base text-petrol hover:bg-sky`}>
-                كمّل
+                {t("w.continue")}
                 <Icon name="next" weight="bold" size={18} />
               </button>
             ) : (
               <button onClick={onClose} className={`${btn} h-12 w-full bg-green text-base text-white hover:bg-forest`}>
-                ارجع لرحلتي
+                {t("w.back")}
               </button>
             )}
           </div>
@@ -121,14 +122,14 @@ export default function JourneyWrap({ open, onClose, me, done, total }: Props) {
 
 function Summary({ me, done, total }: { me: Me; done: number; total: number }) {
   const facts = [
-    { k: "المحطات اللي خلّصتها", v: `${done} من ${total}` },
-    { k: "منطقتك", v: me.zone, ltr: true },
-    { k: "دورك في المسيرة", v: `${me.marchPosition} من ${me.marchTotal}` },
+    { k: t("w.stations"), v: t("of", { a: done, b: total }) },
+    { k: t("w.zone"), v: me.zone, ltr: true },
+    { k: t("w.march"), v: t("of", { a: me.marchPosition, b: me.marchTotal }) },
   ];
   return (
     <div className="mx-auto max-w-md">
-      <p className="mb-1 text-sm font-semibold text-gold">ملخص رحلتك</p>
-      <h2 className="mb-2 text-[32px] font-bold leading-tight">خلّصت رحلتك يا {me.firstName}</h2>
+      <p className="mb-1 text-sm font-semibold text-gold">{t("w.kicker")}</p>
+      <h2 className="mb-2 text-[32px] font-bold leading-tight">{t("w.title", { name: me.firstName })}</h2>
       <p className="mb-6 flex items-center gap-2 text-white/80">
         <span className="pennant h-5 w-2 shrink-0" style={{ background: me.college.color }} aria-hidden />
         {me.college.name} · {me.profile.degree}
@@ -143,7 +144,7 @@ function Summary({ me, done, total }: { me: Me; done: number; total: number }) {
           </div>
         ))}
       </dl>
-      <p className="mt-6 text-white/70">فيه شي ينتظرك في الصفحة الجاية.</p>
+      <p className="mt-6 text-white/70">{t("w.teaser")}</p>
     </div>
   );
 }
