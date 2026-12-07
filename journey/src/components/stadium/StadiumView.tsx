@@ -18,6 +18,8 @@ import {
   type Layout,
 } from "@/lib/stadium";
 import type { Pt } from "@/lib/types";
+import { riyadhDateTime } from "@/lib/time";
+import { DAY, NIGHT } from "./theme";
 import type { VisualProps } from "../visuals/StationVisual";
 import Icon from "../ui/Icon";
 import Stadium2D from "./Stadium2D";
@@ -53,7 +55,7 @@ const MODE_COPY: Record<StadiumMode, { title: string; hint: string }> = {
   exit: { title: "طريق الطلعة", hint: "من مقعدك لمخرجك" },
 };
 
-export default function StadiumView({ data, me, mode }: VisualProps & { mode: StadiumMode }) {
+export default function StadiumView({ data, me, mode, now }: VisualProps & { mode: StadiumMode }) {
   const layout = useMemo(() => {
     let l = layoutCache.get(data);
     if (!l) {
@@ -141,6 +143,13 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
     if (myPos < certAt - 5 && gotCert) setGotCert(false);
   }, [mode, myPos, certAt, gotCert]);
 
+  // The ceremony starts at 8 pm: from an hour before sunset on the day, show the stadium at night.
+  const meta = data.stations.meta;
+  const start = riyadhDateTime(meta.ceremony.date, meta.ceremony.start);
+  const autoNight = +now > +start - 3 * 3600_000 && +now < +start + 8 * 3600_000;
+  const [nightPick, setNightPick] = useState<boolean | null>(null);
+  const night = nightPick ?? autoNight;
+
   const scene: SceneSpec = {
     st: data.stadium,
     mode,
@@ -153,6 +162,11 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
     showCampus: mode === "arrival" || mode === "exit",
     gatheringId: me.gatheringId,
     exitName: me.exit,
+    palette: night ? NIGHT : DAY,
+    certAt,
+    myOffset: mode === "march" && meMarcher ? meMarcher.offset : 0,
+    myName: me.graduate?.name ?? me.profile.name,
+    myCollege: me.college.name,
   };
 
   const copy = MODE_COPY[mode];
@@ -163,12 +177,20 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
 
   return (
     <div className="space-y-3">
-      <div className="relative overflow-hidden rounded-md border border-line bg-[#e9ede8]">
+      <div className="relative overflow-hidden rounded-md border border-line" style={{ background: scene.palette.sky }}>
         <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-3">
           <div className="rounded-md border border-line bg-card/95 px-3 py-2">
             <p className="text-sm font-semibold text-petrol">{copy.title}</p>
             <p className="text-xs text-ink3">{copy.hint}</p>
           </div>
+          <div className="flex shrink-0 gap-1.5">
+          <button
+            onClick={() => setNightPick(!night)}
+            aria-pressed={night}
+            className={`rounded-md border px-3 py-1.5 text-xs font-semibold ${night ? "border-petrol bg-petrol text-white" : "border-line bg-card text-ink2 hover:bg-sunk"}`}
+          >
+            {night ? "ليل" : "نهار"}
+          </button>
           <div className="flex shrink-0 overflow-hidden rounded-md border border-line bg-card text-xs" role="tablist" aria-label="طريقة العرض">
             {(["3d", "2d"] as const).map((v) => (
               <button
@@ -181,6 +203,7 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
                 {v === "3d" ? "3D" : "2D"}
               </button>
             ))}
+          </div>
           </div>
         </div>
 

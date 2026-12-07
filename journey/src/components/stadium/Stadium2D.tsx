@@ -12,7 +12,7 @@ import { stadiumShapePath, type SceneSpec } from "./scene";
  */
 export default function Stadium2D({ scene }: { scene: SceneSpec }) {
   const st = scene.st;
-  const { layout, zone, seat, path, head, marchers, showCampus, mode } = scene;
+  const { layout, zone, seat, path, head, marchers, showCampus, mode, palette: pal } = scene;
 
   const base = showCampus ? { x: -130, y: -150, w: 330, h: 260 } : { x: -75, y: -58, w: 150, h: 116 };
   const [vb, setVb] = useState(base);
@@ -110,14 +110,14 @@ export default function Stadium2D({ scene }: { scene: SceneSpec }) {
         {showCampus && <Campus st={st} gatheringId={scene.gatheringId} />}
 
         {/* stands */}
-        <path d={stadiumShapePath(a, T.inner_radius + T.width + st.stands.depth)} fill="#d9dae4" stroke="#c4cad1" strokeWidth="0.6" />
+        <path d={stadiumShapePath(a, T.inner_radius + T.width + st.stands.depth)} fill={pal.standA} stroke={pal.dimSeat} strokeWidth="0.6" />
         {[...Array(st.stands.tiers)].map((_, i) => (
           <path key={i} d={stadiumShapePath(a, T.inner_radius + T.width + (st.stands.depth * (i + 1)) / (st.stands.tiers + 1))} fill="none" stroke="#c4cad1" strokeWidth="0.35" />
         ))}
         {/* track + field */}
-        <path d={stadiumShapePath(a, T.inner_radius + T.width)} fill="#b65a45" />
-        <path d={stadiumShapePath(a, T.inner_radius)} fill="#4f9a5c" />
-        <rect x={-st.field.w / 2} y={-st.field.h / 2} width={st.field.w} height={st.field.h} fill="#5aa566" stroke="rgba(255,255,255,.7)" strokeWidth="0.3" />
+        <path d={stadiumShapePath(a, T.inner_radius + T.width)} fill={pal.track} />
+        <path d={stadiumShapePath(a, T.inner_radius)} fill={pal.infield} />
+        <rect x={-st.field.w / 2} y={-st.field.h / 2} width={st.field.w} height={st.field.h} fill={pal.pitch} stroke="rgba(255,255,255,.7)" strokeWidth="0.3" />
 
         {/* stage + VIP */}
         <rect x={st.stage.x0} y={-st.stage.y1} width={st.stage.x1 - st.stage.x0} height={st.stage.y1 - st.stage.y0} rx="1.5" fill="#003e51" />
