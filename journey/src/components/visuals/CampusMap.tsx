@@ -3,10 +3,11 @@
 import { forMe } from "@/lib/personalize";
 import Icon from "../ui/Icon";
 import type { VisualProps } from "./StationVisual";
+import { t, tr } from "@/lib/i18n";
 
 const to12h = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "ص" : "م"}`;
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${t(h < 12 ? "v.am" : "v.pm")}`;
 };
 
 /**
@@ -15,9 +16,10 @@ const to12h = (hhmm: string) => {
  * The view box is fitted to the drawn items so nothing is clipped, and every
  * label sits inside or right under its own shape so nothing overlaps.
  */
-export default function CampusMap({ data, me, station }: VisualProps & { mode: "parking" }) {
+export default function CampusMap({ data, me, station, parking }: VisualProps & { mode: "parking"; parking?: string }) {
   const st = data.stadium;
-  const raw = forMe<{ parking?: string }>(station, me)?.parking ?? "";
+  // "P71 note…": the lot id, then what it is. The transport variant passes its own.
+  const raw = parking ?? forMe<{ parking?: string }>(station, me)?.parking ?? "";
   const [lot, ...rest] = raw.split(" ");
   const lotNote = rest.join(" ");
   const onMap = st.parking.some((p) => p.id === lot);
@@ -45,22 +47,22 @@ export default function CampusMap({ data, me, station }: VisualProps & { mode: "
           {lot || "P"}
         </span>
         <div className="min-w-0">
-          <p className="text-xs text-ink3">موقفك</p>
-          <p className="font-semibold leading-snug text-petrol">{lotNote || raw}</p>
-          {!onMap && lot && <p className="mt-0.5 text-sm text-ink2">بعيد عن الاستاد؟ اركب الباص.</p>}
+          <p className="text-xs text-ink3">{t("v.map.lot")}</p>
+          <p className="font-semibold leading-snug text-petrol">{tr(lotNote || raw)}</p>
+          {!onMap && lot && <p className="mt-0.5 text-sm text-ink2">{t("v.map.far")}</p>}
         </div>
       </div>
 
       {/* 2. map */}
       <div className="overflow-hidden rounded-md border border-line bg-[#eef1ec]" data-no-swipe>
-        <svg viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} className="block h-auto w-full" role="img" aria-label="خريطة المواقف القريبة من الاستاد">
+        <svg viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} className="block h-auto w-full" role="img" aria-label={t("v.map.aria")}>
           <path d={`M ${x0} 40 C -120 60, -60 110, 0 105 S 160 90, ${x1} 40`} stroke="#ffffff" strokeWidth="9" fill="none" />
           <path d={`M 120 ${y0} C 120 -60, 90 20, 120 ${y1}`} stroke="#ffffff" strokeWidth="9" fill="none" />
 
           <ellipse cx="0" cy="0" rx="108" ry="68" fill="#d9dae4" />
           <ellipse cx="0" cy="0" rx="85" ry="46" fill="#b65a45" />
           <ellipse cx="0" cy="0" rx="74" ry="36" fill="#4f9a5c" />
-          <text x="0" y="7" fill="#fff" fontSize="22" textAnchor="middle" fontWeight="700">الاستاد</text>
+          <text x="0" y="7" fill="#fff" fontSize="22" textAnchor="middle" fontWeight="700">{t("v.map.stadium")}</text>
 
           {st.parking.map((p) => (
             <g key={p.id}>
@@ -78,7 +80,7 @@ export default function CampusMap({ data, me, station }: VisualProps & { mode: "
                 <rect x={b.x - b.w / 2} y={-b.y - b.h / 2} width={b.w} height={b.h} rx="3" fill={mine ? "#dac961" : "#c4cad1"} />
                 {mine ? (
                   <text x={b.x} y={-b.y + b.h / 2 + 22} fontSize="20" textAnchor="middle" fill="#003e51" fontWeight={700}>
-                    تجمّعك · {b.label}
+                    {t("v.map.gather", { place: tr(b.label) })}
                   </text>
                 ) : (
                   <text x={b.x} y={-b.y + 7} fontSize="19" textAnchor="middle" fill="#3f4a50" fontWeight={600}>
@@ -104,22 +106,22 @@ export default function CampusMap({ data, me, station }: VisualProps & { mode: "
       <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-ink2">
         <li className="flex items-center gap-1.5">
           <span className="h-3.5 w-3.5 rounded-sm border-2 border-petrol bg-white" />
-          أقرب المواقف
+          {t("v.map.nearest")}
         </li>
         <li className="flex items-center gap-1.5">
           <span className="h-3.5 w-3.5 rounded-full bg-green" />
-          بوابة الخريجين (3)
+          {t("v.map.gate")}
         </li>
         <li className="flex items-center gap-1.5">
           <span className="h-3.5 w-3.5 rounded-sm bg-gold" />
-          تجمّعك قبل {to12h(gather.deadline)}
+          {t("v.map.gatherBy", { time: to12h(gather.deadline) })}
         </li>
       </ul>
 
       {sim && (
         <a href={sim} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-md border border-line bg-card p-3 text-sm font-semibold text-green hover:bg-mist">
           <Icon name="traffic" size={18} />
-          شوف زحمة يوم الحفل
+          {t("v.map.traffic")}
           <Icon name="external" size={16} />
         </a>
       )}

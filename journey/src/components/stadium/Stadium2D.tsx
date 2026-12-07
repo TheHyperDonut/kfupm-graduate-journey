@@ -5,6 +5,7 @@ import { pointAt, polyLength } from "@/lib/stadium";
 import type { Pt, StadiumFile } from "@/lib/types";
 import Icon from "../ui/Icon";
 import { stadiumShapePath, type SceneSpec } from "./scene";
+import { t } from "@/lib/i18n";
 
 /**
  * Lightweight top-down SVG stadium: the required 2D minimum and the fallback
@@ -98,7 +99,7 @@ export default function Stadium2D({ scene }: { scene: SceneSpec }) {
         }}
         onDoubleClick={() => setVb(base)}
         role="img"
-        aria-label="مخطط الاستاد ثنائي الأبعاد"
+        aria-label={t("sd.2d")}
       >
         <defs>
           <radialGradient id="glow">
@@ -153,7 +154,7 @@ export default function Stadium2D({ scene }: { scene: SceneSpec }) {
         <path d={pathD(st.march_route)} fill="none" stroke="#003e51" strokeOpacity={mode === "march" ? 0.35 : 0.15} strokeWidth="2.4" strokeLinejoin="round" />
         <Point p={st.points.march_gate} label={st.points.march_gate.label} color="#aa8a00" />
         <Point p={st.points.march_start} label={st.points.march_start.label} color="#008540" />
-        {mode === "march" && <Point p={st.points.certificate} label="الشهادة" color="#dac961" />}
+        {mode === "march" && <Point p={st.points.certificate} label={t("sd.certShort")} color="#dac961" />}
 
         {/* personal path */}
         {path.length > 1 && mode !== "march" && (
@@ -183,7 +184,7 @@ export default function Stadium2D({ scene }: { scene: SceneSpec }) {
                 <circle cx={p.x} cy={-p.y} r="5" fill="url(#glow)" />
                 <circle cx={p.x} cy={-p.y} r="1.4" fill="#dac961" stroke="#003e51" strokeWidth="0.5" />
                 <text x={p.x} y={-p.y - 3} fontSize="2.6" fill="#003e51" textAnchor="middle" fontWeight="700" paintOrder="stroke" stroke="#fff" strokeWidth="0.8">
-                  أنت
+                  {t("sd.you")}
                 </text>
               </g>
             ) : (
@@ -192,7 +193,7 @@ export default function Stadium2D({ scene }: { scene: SceneSpec }) {
           })}
 
         {/* seat pin */}
-        {seat && (mode === "seat" || mode === "march") && (
+        {seat && (mode === "seat" || mode === "march" || mode === "gateSeat") && (
           <g transform={`translate(${seat.x} ${-seat.y})`}>
             <circle r="4" fill="url(#glow)">
               <animate attributeName="r" values="3;5.5;3" dur="1.6s" repeatCount="indefinite" />
@@ -210,8 +211,8 @@ export default function Stadium2D({ scene }: { scene: SceneSpec }) {
       </svg>
 
       <div className="absolute bottom-16 left-3 flex flex-col gap-1.5">
-        <button onClick={() => zoom(0.75)} className="grid h-9 w-9 place-items-center rounded-md border border-line bg-card text-lg text-petrol" aria-label="تكبير">+</button>
-        <button onClick={() => zoom(1.33)} className="grid h-9 w-9 place-items-center rounded-md border border-line bg-card text-lg text-petrol" aria-label="تصغير">−</button>
+        <button onClick={() => zoom(0.75)} className="grid h-9 w-9 place-items-center rounded-md border border-line bg-card text-lg text-petrol" aria-label={t("sd.zoomIn")}>+</button>
+        <button onClick={() => zoom(1.33)} className="grid h-9 w-9 place-items-center rounded-md border border-line bg-card text-lg text-petrol" aria-label={t("sd.zoomOut")}>−</button>
         {zone && (
           <button
             onClick={() => {
@@ -222,7 +223,7 @@ export default function Stadium2D({ scene }: { scene: SceneSpec }) {
               setVb({ x: cx - w / 2, y: cy - h / 2, w, h });
             }}
             className="grid h-9 w-9 place-items-center rounded-md bg-petrol text-white"
-            aria-label="انتقل إلى مقعدي"
+            aria-label={t("sd.toSeat")}
           >
             <Icon name="target" size={18} />
           </button>

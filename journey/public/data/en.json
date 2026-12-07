@@ -1,0 +1,252 @@
+{
+  "_about": "English for the language switch (#20). values: data strings, Arabic to English. stations: English wording per station id. Anything missing falls back to Arabic.",
+  "meta": {
+    "note": "Demo content for the hackathon only, based on the Class 55 and 56 ceremony instructions. Dates are assumed.",
+    "venue": "University Sports Stadium (Building 36)"
+  },
+  "values": {
+    "P1 للطالبات الساكنات خارج الجامعة": "P1 for female students living off campus",
+    "P71 للطلاب الساكنين خارج الجامعة": "P71 for male students living off campus",
+    "آخر موعد لتأكيد الحضور": "Last day to confirm attendance",
+    "آخر موعد للتجمع": "Last gathering time",
+    "آخر يوم لاستلام الزي": "Last day of gown pickup",
+    "أرض الملعب، الاستاد الرياضي": "Stadium field",
+    "إلكتروني": "Online",
+    "البروفة": "Rehearsal",
+    "البروفة والوصول": "Rehearsal and arrival",
+    "البطاقة الجامعية": "University ID card",
+    "البوابة الجنوبية (4)": "South gate (4)",
+    "البوابة الشرقية (3)": "East gate (3)",
+    "البوابة الشمالية (2)": "North gate (2)",
+    "البوابة الغربية (1)": "West gate (1)",
+    "الثوب الأبيض، والغترة البيضاء أو الشماغ الأبيض مع العقال الأسود، وبشت التخرج الموزع من الجامعة، وحذاء رسمي.": "White thobe, white ghutra or white shmagh with a black agal, the graduation bisht handed out by the university, and formal shoes.",
+    "الحجاب الملون": "Coloured hijab",
+    "الرداء والقبعة والوشاح، وحجاب أسود يغطي الشعر بالكامل، مع عباءة سوداء أو تنورة طويلة فضفاضة أو بنطال أسود طويل فضفاض، وحذاء رسمي أسود.": "Gown, cap and sash, a black hijab covering all the hair, with a black abaya or a long loose skirt or long loose black trousers, and black formal shoes.",
+    "الشماغ الأحمر": "Red shmagh",
+    "الضيوف الأفراد": "Individual guests",
+    "الضيوف العوائل": "Family guests",
+    "الضيوف من ذوي الإعاقة": "Guests with disabilities",
+    "الكعب العالي": "High heels",
+    "الملابس القصيرة أو الضيقة أو الملونة تحت الرداء": "Short, tight or coloured clothes under the gown",
+    "المنصة، الطرف الغربي من الملعب": "The stage, west end of the field",
+    "بداية الحفل": "Ceremony starts",
+    "حمل حقيبة": "Carrying a bag",
+    "خريطة بوابات الاستاد (المخارج)": "Stadium gates map (exits)",
+    "خريطة بوابات الاستاد (المواقف 54 و59 و60)": "Stadium gates map (lots 54, 59 and 60)",
+    "خطة النقل والحافلات للدفعة 56": "Class 56 transport and bus plan",
+    "داخل الاستاد وبعده": "In the stadium and after",
+    "زي التخرج كاملًا": "Your full graduation dress",
+    "صورة مسار المسيرة، ومخطط اصطفاف الكليات": "March route image and college line-up plan",
+    "غطاء رأس غير معتمد": "Unapproved head cover",
+    "قبل الحفل": "Before the ceremony",
+    "مبنى 54، غرفة 004": "Building 54, room 004",
+    "مبنى 68، غرفة 1-002": "Building 68, room 1-002",
+    "محطة 303": "Station 303",
+    "مخرج الخريجات": "Female graduates' exit",
+    "مخرج الخريجين": "Male graduates' exit",
+    "مخطط تجليس V5": "Seating plan V5",
+    "معلومات حفل الدفعة 55 (مواعيد الاستلام) والدفعة 56 (التوزيع على دفعات)": "Class 55 ceremony info (pickup times) and class 56 (pickup in batches)",
+    "معلومات حفل الدفعة 56 (روابط تأكيد الحضور والاستبيانات)": "Class 56 ceremony info (attendance and survey links)",
+    "معلومات وتعليمات حفل الدفعة 56": "Class 56 ceremony info and instructions",
+    "معلومات وتعليمات حفل الدفعة 56، وخريطة بوابات الاستاد": "Class 56 ceremony instructions and the stadium gates map",
+    "معلومات وتعليمات حفلي الدفعتين 55 و56": "Class 55 and 56 ceremony info and instructions",
+    "من 5:00 مساءً خلف الاستاد: معرض الصور، والمعرض الثقافي، والمتاجر، والطعام، ومنطقة التصوير، والمسابقات والسحوبات.": "From 5:00 pm behind the stadium: photo exhibition, cultural exhibition, shops, food, a photo area, contests and prize draws.",
+    "من الأحد 4 أبريل إلى الخميس 8 أبريل 2027، من 8:30 صباحًا إلى 5:00 مساءً": "Sunday 4 April to Thursday 8 April 2027, 8:30 am to 5:00 pm",
+    "من الأحد 4 أبريل إلى الخميس 8 أبريل 2027، من 9:00 صباحًا إلى 4:00 مساءً": "Sunday 4 April to Thursday 8 April 2027, 9:00 am to 4:00 pm",
+    "مواقف مدارس الجامعة": "University schools parking",
+    "نهاية الحفل": "Ceremony ends",
+    "يبدأ استقبال الضيوف والفعاليات الساعة 5:00 مساءً.": "Guest reception and activities start at 5:00 pm.",
+    "يوم الحفل": "Ceremony day",
+    "الاستاد الرياضي بالجامعة (المبنى 36)": "University Sports Stadium (Building 36)",
+    "مبنى 54": "Building 54",
+    "مبنى 60": "Building 60",
+    "مواقف 54": "Lot 54",
+    "مواقف 59": "Lot 59",
+    "مواقف 60": "Lot 60",
+    "بكالوريوس": "Bachelor's",
+    "ماجستير": "Master's",
+    "دكتوراه": "PhD",
+    "الخريجون": "Male graduates",
+    "الخريجات بكالوريوس": "Female undergraduates",
+    "الخريجات دراسات عليا": "Female graduate students",
+    "يتقدم كل كلية حاملا علم: علم البكالوريوس وعلم الدراسات العليا": "Each college is led by two flag bearers: one for undergraduates, one for graduate studies",
+    "خريج من برّا السكن": "Male graduate, off campus",
+    "خريج ساكن بالجامعة": "Male graduate, on campus",
+    "خريجة من برّا السكن": "Female graduate, off campus",
+    "خريجة ساكنة بالجامعة": "Female graduate, on campus",
+    "مواقف الخريجين": "Graduates' lot",
+    "احتياطي لو امتلأ P71": "Overflow if P71 is full",
+    "مواقف سكنك. خل سيارتك مكانها": "Your housing lot. Leave your car there",
+    "مواقف سكن الطالبات. خلي سيارتك مكانها": "Female housing lot. Leave your car there",
+    "جنب P71، دقيقتين مشي": "next to P71, two minutes' walk",
+    "أقرب محطة للسكن، امشِ لها": "the stop nearest housing, walk there",
+    "الباص من داخل الموقف": "the bus leaves from inside the lot",
+    "أقرب محطة لسكن الطالبات": "the stop nearest female housing",
+    "باصات محطة 303": "Station 303 buses",
+    "باصات الطالبات": "Female students' buses",
+    "سكن": "Home",
+    "توزيع المواقف حسب السكن تجريبي لأغراض الهاكاثون، ومبني على خطة النقل للدفعة 56.": "Parking by residency is a hackathon assumption based on the class 56 transport plan.",
+    "توزيع البوابات على الفئات تجريبي لأغراض الهاكاثون، ومبني على خريطة بوابات الاستاد.": "The gate assignment is a hackathon assumption based on the stadium gates map.",
+    "الفيزياء": "Physics",
+    "الرياضيات": "Mathematics",
+    "الهندسة الكهربائية": "Electrical Engineering",
+    "إدارة المشاريع الهندسية": "Engineering Project Management",
+    "علوم الحاسب": "Computer Science",
+    "الهندسة الميكانيكية": "Mechanical Engineering",
+    "الكيمياء": "Chemistry",
+    "هندسة البرمجيات": "Software Engineering"
+  },
+  "stations": {
+    "graduation-status": {
+      "title": "Graduation status",
+      "question": "Is my name on the graduates list?",
+      "summary": "Check that your name is on the Class 57 list, and confirm you're coming.",
+      "steps": [
+        "Check your name, college and degree.",
+        "Confirm your attendance.",
+        "Fill in the size and guests survey."
+      ],
+      "rules": [],
+      "next_deadline": {
+        "label": "Last day to confirm attendance"
+      }
+    },
+    "gown-schedule": {
+      "title": "Gown day",
+      "question": "When do I pick up my gown?",
+      "summary": "Gowns are handed out over several days, and you have your own day.",
+      "steps": [
+        "See your pickup day.",
+        "Outside the Eastern Province? They'll contact you."
+      ]
+    },
+    "gown-pickup": {
+      "title": "Gown pickup",
+      "question": "Where do I pick up my gown?",
+      "summary": "Go to your pickup place on your day and check the size.",
+      "steps": [
+        "Go on your day.",
+        "Try the size before you leave.",
+        "Read the dress guide before the ceremony."
+      ],
+      "note": "Anyone not in the approved dress can't take part in the ceremony."
+    },
+    "invitations": {
+      "title": "Invitations",
+      "question": "Who do I invite, and how?",
+      "summary": "You have two invitations, a third opens after the rehearsal, and a fourth you can buy on Vibook. Each invitation is for one person.",
+      "steps": [
+        "Hand out your two invitations.",
+        "Attend the rehearsal to unlock the third.",
+        "Want a fourth? Buy it on Vibook."
+      ],
+      "rules": [
+        "No entry without an invitation.",
+        "No children at all, including babies.",
+        "University students who aren't graduating need an invitation."
+      ]
+    },
+    "rehearsal": {
+      "title": "Rehearsal",
+      "question": "When and where is the rehearsal?",
+      "summary": "The rehearsal is Wednesday 14 April at 8:30 pm. Attend it and get an extra invitation.",
+      "steps": [
+        "Be there on time.",
+        "Listen to the organisers and learn your place in the march."
+      ]
+    },
+    "parking": {
+      "title": "Parking",
+      "question": "Where do I park?",
+      "summary": "Security directs you to your lots. Closest to the stadium: 54, 59 and 60.",
+      "steps": [
+        "Follow the security signs.",
+        "Accessible parking with supporting documents.",
+        "Carts are available for older guests."
+      ]
+    },
+    "buses": {
+      "title": "Buses",
+      "question": "Where do I take the bus?",
+      "summary": "Buses run from the lots and Station 303 to the stadium.",
+      "steps": [
+        "Board at the stop nearest you.",
+        "Be there before 5 pm."
+      ]
+    },
+    "gate": {
+      "title": "Your way to the gate",
+      "question": "Where do I go in?",
+      "summary": "Arrive at 5 pm and enter through the east gate with your group.",
+      "steps": [
+        "Arrive at 5 pm.",
+        "Follow the organisers.",
+        "Enter through the east gate (3)."
+      ]
+    },
+    "seating": {
+      "title": "Seating",
+      "question": "Where do I sit?",
+      "summary": "Each college has its area in front of the stage, and your seat is set for you.",
+      "steps": [
+        "Your zone (seat_zone).",
+        "Sit in your seat (seat_row and seat_number)."
+      ]
+    },
+    "certificate": {
+      "title": "Certificate",
+      "question": "How do I reach the stage and get my certificate?",
+      "summary": "Your college walks to the stage in its turn; you take your certificate and go back to your seat.",
+      "steps": [
+        "Wait for your college's turn (college_order_in_march).",
+        "Walk with the march to the stage.",
+        "Take your certificate and go back to your seat."
+      ]
+    },
+    "after": {
+      "title": "After the ceremony",
+      "question": "Where do I exit, and what's next?",
+      "summary": "Each group leaves through its own exit, then you meet your family outside.",
+      "steps": [
+        "Leave through your exit after the ceremony.",
+        "Meet your family outside the stadium."
+      ]
+    },
+    "gown": {
+      "title": "Gown",
+      "question": "When and where do I pick up my gown?",
+      "summary": "You have a set day to pick up your gown, and a place by gender. Bring your ID and try the size before you leave.",
+      "steps": [
+        "See your pickup day.",
+        "Outside the Eastern Province? They'll contact you.",
+        "Go on your day.",
+        "Try the size before you leave.",
+        "Read the dress guide before the ceremony."
+      ],
+      "note": "Anyone not in the approved dress can't take part in the ceremony."
+    },
+    "gate-seat": {
+      "title": "Gate to seat",
+      "question": "Where do I go in, and where do I sit?",
+      "summary": "Arrive at 5 pm, enter through the east gate with your group, and walk to your seat in front of the stage.",
+      "steps": [
+        "Arrive at 5 pm.",
+        "Follow the organisers.",
+        "Enter through the east gate (3).",
+        "Your zone (seat_zone).",
+        "Sit in your seat (seat_row and seat_number)."
+      ]
+    },
+    "transport": {
+      "title": "Parking and buses",
+      "question": "Where do I park, and where do I catch the bus?",
+      "summary": "Your lots depend on your gender and whether you live on campus. We show your lot and the nearest bus stop to it.",
+      "steps": [
+        "Park in your lot only.",
+        "Walk to the nearest bus stop.",
+        "Be at the stadium before 5 pm."
+      ],
+      "note": "Parking by residency is a hackathon assumption based on the class 56 transport plan."
+    }
+  }
+}

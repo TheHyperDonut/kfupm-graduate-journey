@@ -11,6 +11,7 @@ import { myDistance, type SceneSpec } from "./scene";
 import type { Palette } from "./theme";
 import Icon from "../ui/Icon";
 import Label from "./Label";
+import { t, tr } from "@/lib/i18n";
 
 /* 2D plan (x east, y north) → 3D (x, up, z = -y) */
 const v3 = (p: Pt, h = 0) => new THREE.Vector3(p.x, h, -p.y);
@@ -50,6 +51,7 @@ const SHOTS: Record<SceneSpec["mode"], Shot> = {
   seat: { target: [8, 0, 0], half: 58, elev: 52, azim: 18 },
   march: { target: [4, 0, 0], half: 68, elev: 62, azim: 22 },
   exit: { target: [0, 0, 8], half: 120, elev: 60, azim: 30 },
+  gateSeat: { target: [70, 0, 60], half: 150, elev: 62, azim: 35 },
 };
 const FOV = 42;
 
@@ -88,7 +90,7 @@ export default function Stadium3D({ scene }: { scene: SceneSpec }) {
         {scene.showCampus && <Campus st={scene.st} gatheringId={scene.gatheringId} />}
         <RouteLines scene={scene} />
         {scene.mode === "march" ? <Marchers scene={scene} /> : <Walker scene={scene} />}
-        {scene.seat && (scene.mode === "seat" || scene.mode === "march") && <SeatBeacon seat={scene.seat} />}
+        {scene.seat && (scene.mode === "seat" || scene.mode === "march" || scene.mode === "gateSeat") && <SeatBeacon seat={scene.seat} />}
 
         <CameraRig scene={scene} focusSeat={focusSeat} following={following} />
       </Canvas>
@@ -99,7 +101,7 @@ export default function Stadium3D({ scene }: { scene: SceneSpec }) {
           className="absolute bottom-16 right-3 z-10 flex items-center gap-1.5 rounded-md bg-petrol px-3 py-2 text-xs font-semibold text-white hover:bg-[#0b5266]"
         >
           <Icon name={follow ? "map" : "walk"} size={16} />
-          {follow ? "شوف من فوق" : "امشِ معي"}
+          {t(follow ? "sd.top" : "sd.walk")}
         </button>
       )}
       {scene.seat && !following && (
@@ -108,11 +110,11 @@ export default function Stadium3D({ scene }: { scene: SceneSpec }) {
           className="absolute bottom-16 left-3 z-10 flex items-center gap-1.5 rounded-md bg-petrol px-3 py-2 text-xs font-semibold text-white hover:bg-[#0b5266]"
         >
           <Icon name="target" size={16} />
-          وديني لمقعدي
+          {t("sd.takeMe")}
         </button>
       )}
       <p data-march={scene.mode === "march"} className="pointer-events-none absolute bottom-16 right-3 z-10 hidden data-[march=true]:!hidden rounded-md border border-line bg-card/95 px-3 py-1.5 text-xs text-ink3 sm:block">
-        اسحب ولفّ · قرّب بأصبعين
+        {t("sd.drag")}
       </p>
     </div>
   );
@@ -399,7 +401,7 @@ function SeatBeacon({ seat }: { seat: Pt }) {
         <ringGeometry args={[0.9, 1.2, 32]} />
         <meshBasicMaterial color="#003e51" transparent toneMapped={false} />
       </mesh>
-      <Label text="مقعدك" position={[0, 11.5, 0]} bg="#dac961" fg="#003e51" size={0.038} />
+      <Label text={t("sd.seat")} position={[0, 11.5, 0]} bg="#dac961" fg="#003e51" size={0.038} />
     </group>
   );
 }
@@ -426,7 +428,7 @@ function Campus({ st, gatheringId }: { st: StadiumFile; gatheringId: string }) {
               <boxGeometry args={[b.w, 12, b.h]} />
               <meshStandardMaterial color={mine ? "#dac961" : "#c4cad1"} />
             </mesh>
-            <Label text={mine ? `تجمّعك: ${b.label}` : b.label} position={[0, 16, 0]} bg={mine ? "#dac961" : "#ffffff"} fg={mine ? "#003e51" : "#3f4a50"} size={0.034} />
+            <Label text={mine ? t("sd.gatherAt", { place: tr(b.label) }) : tr(b.label)} position={[0, 16, 0]} bg={mine ? "#dac961" : "#ffffff"} fg={mine ? "#003e51" : "#3f4a50"} size={0.034} />
           </group>
         );
       })}
@@ -463,9 +465,9 @@ function RouteLines({ scene }: { scene: SceneSpec }) {
         </>
       )}
       {scene.mode === "march" && (
-        <Label text="استلام الشهادة" position={v3(scene.st.points.certificate, 6)} bg="#dac961" fg="#003e51" size={0.034} />
+        <Label text={t("sd.certPoint")} position={v3(scene.st.points.certificate, 6)} bg="#dac961" fg="#003e51" size={0.034} />
       )}
-      {(scene.mode === "arrival" || scene.mode === "march") && <Label text={scene.st.points.march_start.label} position={v3(scene.st.points.march_start, 4)} bg="#008540" fg="#ffffff" size={0.03} />}
+      {(scene.mode === "arrival" || scene.mode === "march" || scene.mode === "gateSeat") && <Label text={scene.st.points.march_start.label} position={v3(scene.st.points.march_start, 4)} bg="#008540" fg="#ffffff" size={0.03} />}
     </group>
   );
 }
@@ -485,7 +487,7 @@ function Walker({ scene }: { scene: SceneSpec }) {
         <capsuleGeometry args={[0.7, 1.2, 6, 12]} />
         <meshStandardMaterial color="#dac961" />
       </mesh>
-      <Label text="أنت" position={[0, 5, 0]} bg="#003e51" fg="#ffffff" size={0.034} />
+      <Label text={t("sd.you")} position={[0, 5, 0]} bg="#003e51" fg="#ffffff" size={0.034} />
     </group>
   );
 }
@@ -535,7 +537,7 @@ function Marchers({ scene }: { scene: SceneSpec }) {
           <capsuleGeometry args={[0.8, 1.4, 6, 12]} />
           <meshStandardMaterial color="#dac961" />
         </mesh>
-        <Label text="أنت" position={[0, 5.5, 0]} bg="#003e51" fg="#ffffff" size={0.038} />
+        <Label text={t("sd.you")} position={[0, 5.5, 0]} bg="#003e51" fg="#ffffff" size={0.038} />
       </group>
     </group>
   );
@@ -605,18 +607,18 @@ function BigScreen({ scene, position }: { scene: SceneSpec; position: [number, n
       canvas.height,
       myTurn
         ? [
-            { text: "مبروك", size: 64, color: "#dac961" },
+            { text: t("sd.screen.congrats"), size: 64, color: "#dac961" },
             { text: myName, size: 112, color: "#ffffff" },
             { text: myCollege, size: 52, color: "#cfe3d8" },
           ]
         : [
-            { text: "حفل تخرج الدفعة 57", size: 88, color: "#ffffff" },
-            { text: "جامعة الملك فهد للبترول والمعادن", size: 50, color: "#cfe3d8" },
+            { text: t("sd.screen.title"), size: 88, color: "#ffffff" },
+            { text: t("sd.screen.uni"), size: 50, color: "#cfe3d8" },
           ],
     );
-    const t = new THREE.CanvasTexture(canvas);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
   }, [myTurn, myName, myCollege]);
   useEffect(() => () => tex.dispose(), [tex]);
   return (

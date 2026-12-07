@@ -1,3 +1,4 @@
+import { getLang, t, tr } from "./i18n";
 import type { AppData, College, Gender, Graduate, Level, MarchGroup, Profile, Station } from "./types";
 
 /**
@@ -49,11 +50,12 @@ export function forMe<T = Record<string, unknown>>(s: Station, me: Me): T | null
  * we can't fill so a raw field name is never shown.
  */
 export function fillTokens(text: string, me: Me, fmtDate: (iso: string) => string): string {
+  const en = getLang() === "en";
   const values: Record<string, string | undefined> = {
     seat_zone: me.zone,
-    seat_row: me.row ? `الصف ${me.row}` : undefined,
-    seat_number: me.seat ? `المقعد ${me.seat}` : undefined,
-    college_order_in_march: `دور كليتك: ${me.marchPosition} من ${me.marchTotal}`,
+    seat_row: me.row ? (en ? `row ${me.row}` : `الصف ${me.row}`) : undefined,
+    seat_number: me.seat ? (en ? `seat ${me.seat}` : `المقعد ${me.seat}`) : undefined,
+    college_order_in_march: `${t("d.turn")}: ${t("of", { a: me.marchPosition, b: me.marchTotal })}`,
     gown_pickup_date: me.gownDate ? fmtDate(me.gownDate) : undefined,
     gown_pickup_location: me.gownLocation,
     stadium_gate: me.gate,
@@ -63,7 +65,9 @@ export function fillTokens(text: string, me: Me, fmtDate: (iso: string) => strin
   };
   return text
     .replace(/\b[a-z]+(?:_[a-z]+)+\b/g, (k) => values[k] ?? "")
-    .replace(/\(\s*(?:و\s*)?\)/g, "")
+    .replace(/\(\s*(?:و\s*|and\s*)?\)/g, "")
+    .replace(/\(\s*and\s*/g, "(")
+    .replace(/\s*and\s*\)/g, ")")
     .replace(/\(\s*و\s*/g, "(")
     .replace(/\s*و\s*\)/g, ")")
     .replace(/\s{2,}/g, " ")
@@ -81,8 +85,8 @@ export function buildMe(data: AppData, profile: Profile): Me {
   const graduate = profile.graduate_id
     ? data.graduates.find((g) => g.graduate_id === profile.graduate_id)
     : undefined;
-  const college =
-    data.colleges.colleges.find((c) => c.code === profile.college_code) ?? data.colleges.colleges[0];
+  const found = data.colleges.colleges.find((c) => c.code === profile.college_code) ?? data.colleges.colleges[0];
+  const college = localCollege(found);
   const level = levelOf(profile.degree, data);
   const isFemale = profile.gender === "أنثى";
 
@@ -91,7 +95,10 @@ export function buildMe(data: AppData, profile: Profile): Me {
   );
   const order = marchGroup?.order ?? [];
   const idx = order.indexOf(college.code);
-  const byCode = (c?: string) => data.colleges.colleges.find((x) => x.code === c);
+  const byCode = (c?: string) => {
+    const x = data.colleges.colleges.find((y) => y.code === c);
+    return x && localCollege(x);
+  };
 
   const stationBlock = (id: string) => {
     const s = data.stations.stations.find((x) => x.id === id);
@@ -114,12 +121,18 @@ export function buildMe(data: AppData, profile: Profile): Me {
     marchTotal: order.length,
     marchBefore: byCode(order[idx - 1]),
     marchAfter: byCode(order[idx + 1]),
-    gate: graduate?.stadium_gate ?? stationBlock("gate").stadium_gate ?? "البوابة الشرقية (3)",
-    exit: graduate?.stadium_exit ?? stationBlock("after").exit ?? "",
-    gathering: graduate?.gathering_point ?? gather.label,
+    // display strings follow the chosen language (en.json); comparisons use ids, never these
+    gate: tr(graduate?.stadium_gate ?? stationBlock("gate").stadium_gate ?? "البوابة الشرقية (3)"),
+    exit: tr(graduate?.stadium_exit ?? stationBlock("after").exit ?? ""),
+    gathering: tr(graduate?.gathering_point ?? gather.label),
     gatheringId: gather.building,
     guestTickets: 2, // policy (#18): two invites for everyone; the record field is ignored
     gownDate: graduate?.gown_pickup_date,
-    gownLocation: graduate?.gown_pickup_location ?? stationBlock("gown-pickup").location,
+    gownLocation: tr(graduate?.gown_pickup_location ?? stationBlock("gown-pickup").location ?? "") || undefined,
   };
+}
+
+/** College with its English name in English mode (colleges.json carries `en`). */
+export function localCollege(c: College): College {
+  return getLang() === "en" ? { ...c, name: c.en, short: c.en } : c;
 }

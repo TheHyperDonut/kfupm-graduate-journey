@@ -9,6 +9,7 @@ import { load, save } from "@/lib/storage";
 import { formatDay, formatDayTime, parseRiyadh, relativeLabel, stationStatus } from "@/lib/time";
 import type { AppData, Station } from "@/lib/types";
 import StationVisual from "./visuals/StationVisual";
+import { t, tr } from "@/lib/i18n";
 import Icon from "./ui/Icon";
 import { btnPrimary, btnSecondary, card, sectionTitle } from "./ui/styles";
 
@@ -16,6 +17,8 @@ interface Props {
   data: AppData;
   me: Me;
   station: Station;
+  /** stations in the journey as shown (variants can merge some) */
+  total: number;
   now: Date;
 
   done: boolean;
@@ -24,11 +27,10 @@ interface Props {
 
 const fade = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { duration: 0.2 } } };
 
-export default function StationCard({ data, me, station: s, now, done, onToggleDone }: Props) {
+export default function StationCard({ data, me, station: s, total, now, done, onToggleDone }: Props) {
   const status = stationStatus(s, now);
   const fill = (t: string) => fillTokens(t, me, (iso) => formatDay(parseRiyadh(iso)));
   const details = stationDetails(s, me, data);
-  const total = data.stations.stations.length;
   const [checks, setChecks] = useState<boolean[]>(() => load<boolean[]>(`steps:${s.id}`, []));
   const [guestsOpen, setGuestsOpen] = useState(false);
 
@@ -45,9 +47,9 @@ export default function StationCard({ data, me, station: s, now, done, onToggleD
   // one time cue per screen: the header owns the ceremony countdown; here only plain text
   const statusInfo =
     status === "open"
-      ? { text: s.next_deadline ? "مفتوحة" : `مفتوحة · تسكّر ${relativeLabel(parseRiyadh(s.closes_at), now)}`, dot: "bg-green", cls: "text-forest" }
+      ? { text: s.next_deadline ? t("st.openNow") : t("st.open", { when: relativeLabel(parseRiyadh(s.closes_at), now) }), dot: "bg-green", cls: "text-forest" }
       : status === "closed"
-        ? { text: "خلصت", dot: "bg-line2", cls: "text-ink3" }
+        ? { text: t("st.closed"), dot: "bg-line2", cls: "text-ink3" }
         : null;
 
   const deadline = s.next_deadline ? parseRiyadh(s.next_deadline.at) : null;
@@ -59,7 +61,7 @@ export default function StationCard({ data, me, station: s, now, done, onToggleD
         <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
           <span className="chamfer chamfer-sm grid h-8 w-8 place-items-center bg-petrol text-sm font-bold text-white">{s.order}</span>
           <span className="text-ink3">
-            {s.phase} · المحطة {s.order} من {total}
+            {t("st.position", { phase: s.phase, n: s.order, total })}
           </span>
           {statusInfo && (
             <span className={`ms-auto inline-flex items-center gap-1.5 font-medium ${statusInfo.cls}`}>
@@ -93,7 +95,7 @@ export default function StationCard({ data, me, station: s, now, done, onToggleD
 
           {s.steps.length > 0 && (
             <section>
-              <h3 className={sectionTitle}>وش تسوي؟</h3>
+              <h3 className={sectionTitle}>{t("st.todo")}</h3>
               <ul className="divide-y divide-line rounded-md border border-line">
                 {s.steps.map((step, i) => (
                   <li key={i}>
@@ -115,7 +117,7 @@ export default function StationCard({ data, me, station: s, now, done, onToggleD
 
           {s.bring.length > 0 && (
             <section>
-              <h3 className={sectionTitle}>وش تجيب معك؟</h3>
+              <h3 className={sectionTitle}>{t("st.bring")}</h3>
               <ul className="space-y-1.5">
                 {s.bring.map((b) => (
                   <li key={b} className="flex items-center gap-2">
@@ -129,7 +131,7 @@ export default function StationCard({ data, me, station: s, now, done, onToggleD
 
           {s.rules && s.rules.length > 0 && (
             <section>
-              <h3 className={sectionTitle}>انتبه</h3>
+              <h3 className={sectionTitle}>{t("st.rules")}</h3>
               <ul className="space-y-1.5 text-sm">
                 {s.rules.map((r) => (
                   <li key={r} className="flex gap-2">
@@ -146,7 +148,7 @@ export default function StationCard({ data, me, station: s, now, done, onToggleD
         <div className="space-y-6">
           {details.length > 0 && (
             <section>
-              <h3 className={sectionTitle}>لك أنت</h3>
+              <h3 className={sectionTitle}>{t("st.forYou")}</h3>
               <dl className="divide-y divide-line rounded-md border border-line">
                 {details.map((d) => (
                   <DetailRow key={d.label} d={d} />
@@ -166,7 +168,7 @@ export default function StationCard({ data, me, station: s, now, done, onToggleD
             <section className="rounded-md border border-line">
               <button onClick={() => setGuestsOpen((o) => !o)} className="flex w-full items-center gap-2 px-3 py-3 text-sm font-semibold text-petrol" aria-expanded={guestsOpen}>
                 <Icon name="family" size={18} />
-                <span className="flex-1 text-start">لضيوفك</span>
+                <span className="flex-1 text-start">{t("st.guests")}</span>
                 <motion.span animate={{ rotate: guestsOpen ? 180 : 0 }} className="text-ink3">
                   <Icon name="caretDown" weight="bold" size={16} />
                 </motion.span>
@@ -175,15 +177,15 @@ export default function StationCard({ data, me, station: s, now, done, onToggleD
                 {guestsOpen && (
                   <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} transition={{ duration: 0.18 }} className="overflow-hidden">
                     <div className="space-y-2 border-t border-line px-3 py-3 text-sm">
-                      {guests.arrival && <p className="text-ink2">{guests.arrival}</p>}
+                      {guests.arrival && <p className="text-ink2">{tr(guests.arrival)}</p>}
                       {guests.stadium_gates &&
                         Object.entries(guests.stadium_gates).map(([who, gate]) => (
                           <p key={who} className="flex justify-between gap-2">
-                            <span className="text-ink3">{who}</span>
-                            <span className="font-medium">{gate}</span>
+                            <span className="text-ink3">{tr(who)}</span>
+                            <span className="font-medium">{tr(gate)}</span>
                           </p>
                         ))}
-                      {guests.activities && <p className="text-ink3">{guests.activities}</p>}
+                      {guests.activities && <p className="text-ink3">{tr(guests.activities)}</p>}
                     </div>
                   </motion.div>
                 )}
@@ -193,7 +195,7 @@ export default function StationCard({ data, me, station: s, now, done, onToggleD
 
           {s.next_deadline && deadline && (
             <section className="border-t-2 border-petrol pt-3">
-              <p className="text-xs text-ink3">الموعد الجاي</p>
+              <p className="text-xs text-ink3">{t("st.nextDeadline")}</p>
               <p className="font-semibold text-petrol">{s.next_deadline.label}</p>
               <p className="text-sm text-ink2">
                 {formatDayTime(deadline)} · {relativeLabel(deadline, now)}
@@ -215,15 +217,15 @@ export default function StationCard({ data, me, station: s, now, done, onToggleD
       </div>
 
       <footer className="flex flex-col gap-3 border-t border-line bg-sunk px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-        <p className="text-xs text-ink3">المصدر: {s.source}</p>
+        <p className="text-xs text-ink3">{t("st.source", { source: s.source })}</p>
         <button onClick={onToggleDone} className={done ? btnSecondary : btnPrimary} aria-pressed={done}>
           {done ? (
             <>
               <Icon name="checkCircle" size={18} className="text-green" />
-              خلّصتها
+              {t("st.isDone")}
             </>
           ) : (
-            "خلّصت هالمحطة"
+            t("st.markDone")
           )}
         </button>
       </footer>
@@ -274,7 +276,7 @@ function Locked({ station: s, now }: { station: Station; now: Date }) {
       <span className="chamfer mx-auto mb-3 grid h-14 w-14 place-items-center bg-petrol text-white">
         <Icon name="lock" size={26} />
       </span>
-      <p className="text-lg font-bold text-petrol">تنفتح {formatDayTime(opens)}</p>
+      <p className="text-lg font-bold text-petrol">{t("st.unlocks", { when: formatDayTime(opens) })}</p>
       <p className="text-sm font-medium text-ink3">{relativeLabel(opens, now)}</p>
       <p className="mx-auto mt-3 max-w-sm text-sm text-ink2">{s.summary}</p>
     </div>

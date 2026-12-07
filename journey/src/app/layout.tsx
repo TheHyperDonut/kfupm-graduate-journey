@@ -24,7 +24,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
+      <head>
+        {/* apply the saved language before first paint, so English pages never flash RTL */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("gj57:lang")==='"en"'){document.documentElement.lang="en";document.documentElement.dir="ltr"}}catch(e){}`,
+          }}
+        />
+      </head>
       <body className={`${plex.variable} antialiased`}>
         {children}
         <FeedbackButton />

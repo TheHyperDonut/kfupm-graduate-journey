@@ -2,6 +2,8 @@
  * Cloudflare Worker in front of the static site.
  * - Everything except /api/* is served straight from the static export (journey/out).
  * - /api/feedback stores tester feedback in Workers KV so the team can read it at /feedback.
+ * - /api/messages stores a guest's message to the graduate (written on /ticket, shown at the
+ *   end of the journey). Same KV namespace, "msg:" prefix.
  */
 
 interface KV {
@@ -40,6 +42,37 @@ const worker = {
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
 
     if (url.pathname === "/api/health") return json({ ok: true, feedback: !!env.FEEDBACK });
+
+    if (url.pathname === "/api/messages") {
+      const kv = env.FEEDBACK;
+      if (!kv) return json({ error: "storage is not configured" }, 503);
+      const owner = clip(req.method === "GET" ? url.searchParams.get("owner") : undefined, 80);
+
+      if (req.method === "POST") {
+        let body: Record<string, unknown>;
+        try {
+          body = (await req.json()) as Record<string, unknown>;
+        } catch {
+          return json({ error: "bad json" }, 400);
+        }
+        const o = clip(body.owner, 80);
+        const text = clip(body.text, 280);
+        const from = clip(body.from, 60) || "ضيف";
+        const id = (clip(body.id, 40) || crypto.randomUUID().slice(0, 12)).replace(/[^\w-]/g, "");
+        if (!o || !text) return json({ error: "empty" }, 400);
+        const item = { id, owner: o, from, text, at: new Date().toISOString() };
+        await kv.put(`msg:${o}:${id}`, JSON.stringify(item));
+        return json({ ok: true, id });
+      }
+
+      if (req.method === "GET") {
+        if (!owner) return json({ error: "owner required" }, 400);
+        const page = await kv.list({ prefix: `msg:${owner}:`, limit: 50 });
+        const items = (await Promise.all(page.keys.map((k) => kv.get(k.name)))).filter(Boolean).map((v) => JSON.parse(v as string));
+        return json({ items });
+      }
+      return json({ error: "method not allowed" }, 405);
+    }
 
     if (url.pathname.startsWith("/api/feedback")) {
       const kv = env.FEEDBACK;

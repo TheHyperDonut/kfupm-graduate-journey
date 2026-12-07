@@ -1,4 +1,5 @@
-import type { AppData, CollegesFile, Graduate, StadiumFile, Station, StationsFile } from "./types";
+import { setEnglishData, type EnglishData } from "./i18n";
+import type { AppData, CollegesFile, Graduate, StadiumFile, Station, StationsFile, TransportFile } from "./types";
 
 /**
  * Single entry point for all content. Everything the site shows comes from
@@ -18,7 +19,7 @@ async function getJson<T>(file: string): Promise<T> {
 }
 
 /** Optional Saudi-dialect wording layered over stations.json (voice.json). */
-type Voice = { stations?: Record<string, Partial<Station>> };
+type Voice = { stations?: Record<string, Partial<Station>>; variants?: Record<string, Partial<Station>> };
 
 export function loadData(): Promise<AppData> {
   cache ??= Promise.all([
@@ -27,11 +28,14 @@ export function loadData(): Promise<AppData> {
     getJson<CollegesFile>("colleges.json"),
     getJson<StadiumFile>("stadium.json"),
     getJson<Voice>("voice.json").catch(() => ({}) as Voice),
+    getJson<TransportFile>("transport.json").catch(() => undefined),
+    getJson<EnglishData>("en.json").catch(() => undefined),
   ])
-    .then(([stations, graduates, colleges, stadium, voice]) => {
+    .then(([stations, graduates, colleges, stadium, voice, transport, en]) => {
+      setEnglishData(en); // English wording for the language switch
       stations.stations = stations.stations.map((s) => ({ ...s, ...(voice.stations?.[s.id] ?? {}) }));
       stations.stations.sort((a, b) => a.order - b.order);
-      return { stations, graduates, colleges, stadium };
+      return { stations, graduates, colleges, stadium, transport, variantCopy: voice.variants };
     })
     .catch((e) => {
       cache = null; // allow a retry

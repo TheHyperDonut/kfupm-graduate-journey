@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { t } from "@/lib/i18n";
 
 /**
  * Original flat illustration (not a logo) of the KFUPM campus: the ribbed water tower
@@ -67,7 +68,7 @@ export default function GradWalk2D({
       viewBox="0 0 360 200"
       className="h-auto w-full"
       role="img"
-      aria-label={graduate ? "خريج يمر خلف برج الجامعة ويطلع لابس زي التخرج" : "طالب يمشي نحو برج الجامعة"}
+      aria-label={t(graduate ? "gw.grad" : "gw.walk")}
     >
       <rect width="360" height="200" fill="#e7eef0" />
       <Arcade />

@@ -41,7 +41,8 @@ export interface TicketProvider {
   revoke(me: Me, ticketId: string): Promise<GuestTicket>;
 }
 
-const ownerKey = (me: Me) => me.graduate?.graduate_id ?? `${me.profile.college_code}-${me.profile.name}`;
+/** Stable id of the graduate who owns the tickets (also keys their family messages). */
+export const ownerKey = (me: Me) => me.graduate?.graduate_id ?? `${me.profile.college_code}-${me.profile.name}`;
 
 /** Short, readable, deterministic code per graduate + ticket. */
 function code(owner: string, n: number) {
@@ -105,13 +106,14 @@ export interface TicketView {
   d: string; // date label
   v: string; // venue
   b?: boolean; // rehearsal bonus
+  o?: string; // owner key, so the guest's message reaches the right graduate
 }
 
 const b64 = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64 = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
 
 export function ticketUrl(t: GuestTicket, me: Me, venue: string, date: string) {
-  const view: TicketView = { c: t.qr, n: t.guestName ?? "", g: me.graduate?.name ?? me.profile.name, d: date, v: venue, b: t.kind === "bonus" || undefined };
+  const view: TicketView = { c: t.qr, n: t.guestName ?? "", g: me.graduate?.name ?? me.profile.name, d: date, v: venue, b: t.kind === "bonus" || undefined, o: ownerKey(me) };
   const base = typeof window === "undefined" ? "" : window.location.origin;
   return `${base}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/ticket/?t=${b64(JSON.stringify(view))}`;
 }
