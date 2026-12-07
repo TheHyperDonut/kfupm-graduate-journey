@@ -9,7 +9,6 @@ import { load, save } from "@/lib/storage";
 import { formatDay, formatDayTime, parseRiyadh, relativeLabel, stationStatus } from "@/lib/time";
 import type { AppData, Station } from "@/lib/types";
 import StationVisual from "./visuals/StationVisual";
-import Countdown from "./ui/Countdown";
 import Icon from "./ui/Icon";
 import { btnPrimary, btnSecondary, card, sectionTitle } from "./ui/styles";
 
@@ -18,14 +17,14 @@ interface Props {
   me: Me;
   station: Station;
   now: Date;
-  isToday: boolean;
+
   done: boolean;
   onToggleDone: () => void;
 }
 
 const fade = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { duration: 0.2 } } };
 
-export default function StationCard({ data, me, station: s, now, isToday, done, onToggleDone }: Props) {
+export default function StationCard({ data, me, station: s, now, done, onToggleDone }: Props) {
   const status = stationStatus(s, now);
   const fill = (t: string) => fillTokens(t, me, (iso) => formatDay(parseRiyadh(iso)));
   const details = stationDetails(s, me, data);
@@ -43,12 +42,13 @@ export default function StationCard({ data, me, station: s, now, isToday, done, 
     if (all && !done) setTimeout(onToggleDone, 250);
   };
 
+  // one time cue per screen: the header owns the ceremony countdown; here only plain text
   const statusInfo =
     status === "open"
-      ? { text: `مفتوحة · تسكّر ${relativeLabel(parseRiyadh(s.closes_at), now)}`, dot: "bg-green", cls: "text-forest" }
-      : status === "upcoming"
-        ? { text: `تفتح ${relativeLabel(parseRiyadh(s.opens_at), now)}`, dot: "bg-petrol", cls: "text-petrol" }
-        : { text: "خلصت", dot: "bg-line2", cls: "text-ink3" };
+      ? { text: s.next_deadline ? "مفتوحة" : `مفتوحة · تسكّر ${relativeLabel(parseRiyadh(s.closes_at), now)}`, dot: "bg-green", cls: "text-forest" }
+      : status === "closed"
+        ? { text: "خلصت", dot: "bg-line2", cls: "text-ink3" }
+        : null;
 
   const deadline = s.next_deadline ? parseRiyadh(s.next_deadline.at) : null;
   const guests = s.guests as { arrival?: string; stadium_gates?: Record<string, string>; activities?: string } | undefined;
@@ -61,11 +61,12 @@ export default function StationCard({ data, me, station: s, now, isToday, done, 
           <span className="text-ink3">
             {s.phase} · المحطة {s.order} من {total}
           </span>
-          {isToday && <span className="rounded-sm bg-gold px-1.5 py-0.5 font-semibold text-petrol">محطة اليوم</span>}
-          <span className={`ms-auto inline-flex items-center gap-1.5 font-medium ${statusInfo.cls}`}>
-            <span className={`h-2 w-2 rounded-full ${statusInfo.dot}`} />
-            {statusInfo.text}
-          </span>
+          {statusInfo && (
+            <span className={`ms-auto inline-flex items-center gap-1.5 font-medium ${statusInfo.cls}`}>
+              <span className={`h-2 w-2 rounded-full ${statusInfo.dot}`} />
+              {statusInfo.text}
+            </span>
+          )}
         </div>
         <h2 className="text-[26px] font-bold leading-snug text-petrol sm:text-[32px]">{s.question}</h2>
         <p className="mt-1 text-sm text-ink3">{s.title}</p>
@@ -194,8 +195,9 @@ export default function StationCard({ data, me, station: s, now, isToday, done, 
             <section className="border-t-2 border-petrol pt-3">
               <p className="text-xs text-ink3">الموعد الجاي</p>
               <p className="font-semibold text-petrol">{s.next_deadline.label}</p>
-              <p className="mb-3 text-sm text-ink2">{formatDayTime(deadline)}</p>
-              <Countdown target={deadline} now={now} />
+              <p className="text-sm text-ink2">
+                {formatDayTime(deadline)} · {relativeLabel(deadline, now)}
+              </p>
             </section>
           )}
 
@@ -273,10 +275,8 @@ function Locked({ station: s, now }: { station: Station; now: Date }) {
         <Icon name="lock" size={26} />
       </span>
       <p className="text-lg font-bold text-petrol">تنفتح {formatDayTime(opens)}</p>
-      <p className="mx-auto mt-1 max-w-sm text-sm text-ink2">{s.summary}</p>
-      <div className="mt-4 flex justify-center">
-        <Countdown target={opens} now={now} />
-      </div>
+      <p className="text-sm font-medium text-ink3">{relativeLabel(opens, now)}</p>
+      <p className="mx-auto mt-3 max-w-sm text-sm text-ink2">{s.summary}</p>
     </div>
   );
 }
