@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { celebrateGrand } from "@/lib/celebrate";
 import type { Me } from "@/lib/personalize";
 import { formatDate, riyadhDateTime } from "@/lib/time";
@@ -17,10 +17,17 @@ export default function Welcome({ data, me, onContinue }: { data: AppData; me: M
   const meta = data.stations.meta;
   const ceremony = riyadhDateTime(meta.ceremony.date, meta.ceremony.start);
 
-  useEffect(() => {
-    const t = setTimeout(celebrateGrand, 3100); // when they step out dressed
-    return () => clearTimeout(t);
+  // confetti the moment they step out dressed; the timer is a backstop if the scene is slow to load
+  const fired = useRef(false);
+  const celebrate = useCallback(() => {
+    if (fired.current) return;
+    fired.current = true;
+    celebrateGrand();
   }, []);
+  useEffect(() => {
+    const t = setTimeout(celebrate, 7000);
+    return () => clearTimeout(t);
+  }, [celebrate]);
 
   const facts = [
     { k: "الكلية", v: me.college.name, color: me.college.color },
@@ -39,7 +46,7 @@ export default function Welcome({ data, me, onContinue }: { data: AppData; me: M
         className="mx-auto max-w-xl px-5 pb-10 pt-6"
       >
         <div className={`${card} mb-6 overflow-hidden`}>
-          <GradWalk stage="graduate" female={me.isFemale} color={me.college.color} />
+          <GradWalk stage="graduate" female={me.isFemale} color={me.college.color} onDone={celebrate} />
         </div>
         <div className="mb-1 flex items-center gap-2 text-sm font-medium text-green">
           <Icon name="sealCheck" size={20} />
