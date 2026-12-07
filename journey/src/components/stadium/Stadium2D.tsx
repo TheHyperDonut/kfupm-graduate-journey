@@ -192,7 +192,7 @@ export default function Stadium2D({ scene }: { scene: SceneSpec }) {
           })}
 
         {/* seat pin */}
-        {seat && (mode === "seat" || mode === "march") && (
+        {seat && (mode === "seat" || mode === "march" || mode === "gateSeat") && (
           <g transform={`translate(${seat.x} ${-seat.y})`}>
             <circle r="4" fill="url(#glow)">
               <animate attributeName="r" values="3;5.5;3" dur="1.6s" repeatCount="indefinite" />

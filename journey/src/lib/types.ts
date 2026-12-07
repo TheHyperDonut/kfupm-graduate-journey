@@ -153,6 +153,8 @@ export interface AppData {
   colleges: CollegesFile;
   stadium: StadiumFile;
   transport?: TransportFile;
+  /** voice.json "variants": wording for stations that variants create (merged stations). */
+  variantCopy?: Record<string, Partial<Station>>;
 }
 
 /** What the graduate tells us once, plus the matched record if any. */
