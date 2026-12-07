@@ -1,6 +1,7 @@
 import type { Layout, Marcher, Zone } from "@/lib/stadium";
 import type { Pt, StadiumFile } from "@/lib/types";
 import type { StadiumMode } from "./StadiumView";
+import type { Palette } from "./theme";
 
 /** Everything a stadium renderer (2D or 3D) needs for one frame. */
 export interface SceneSpec {
@@ -24,7 +25,17 @@ export interface SceneSpec {
   accentName: string;
   /** The graduate's own marcher is at the stage. */
   celebrate: boolean;
+  palette: Palette;
+  /** Metres along `path` where certificates are handed out (march mode). */
+  certAt: number;
+  /** How far behind the head of the procession the graduate walks (march mode). */
+  myOffset: number;
+  myName: string;
+  myCollege: string;
 }
+
+/** The graduate's own distance along the march route. */
+export const myDistance = (s: SceneSpec) => s.head - s.myOffset;
 
 /** Track outline ("stadium" shape) as SVG path, centred at 0,0, y up → we flip in the renderer. */
 export function stadiumShapePath(halfStraight: number, r: number): string {

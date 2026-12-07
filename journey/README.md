@@ -21,6 +21,14 @@ npm run build
 
 المتطلبات: Node.js 20 أو أحدث.
 
+### النسخة المنشورة
+
+- الموقع: https://kfupm-grad-journey.kfupmtm.workers.dev
+- ملاحظات المجرّبين: https://kfupm-grad-journey.kfupmtm.workers.dev/feedback/ (يطلب رمز الفريق)
+- النشر: Cloudflare Workers (خطة مجانية). الملفات الثابتة من `out/`، و`worker/index.ts` يستقبل الملاحظات ويحفظها في Workers KV.
+- لنشر نسخة جديدة: `npm run deploy` (أوقف `npm run dev` قبلها). أول مرة: `npx wrangler login`.
+- دليل المجرّبين غير التقنيين: [TESTERS.md](TESTERS.md).
+
 ### روابط مفيدة للتجربة والتحكيم
 
 | الرابط | ماذا يعرض |
@@ -32,7 +40,7 @@ npm run build
 | `/?date=2027-04-15T20:30` | أثناء الحفل: محاكاة المسيرة |
 | `/scan` | ماسح البوابة: كاميرا تقرأ QR الضيف وتسجّل وصوله (يحتاج https أو localhost) |
 | `/admin` | لوحة الفريق للعرض فقط (رمز الفريق `NEXT_PUBLIC_TEAM_CODE`، الافتراضي للتجربة `kfupm57`) |
-| `/?ff=secure-login` | تسجيل دخول بالرقم الجامعي ورمز لمرة واحدة (تجريبي) بدل قائمة الأسماء. `?ff=off` يرجعه للوضع العادي |
+| `/?ff=secure-login` | تسجيل دخول بالرقم الجامعي ورمز لمرة واحدة (تجريبي) بدل قائمة الأسماء. `?ff=-secure-login` يرجعه للوضع العادي |
 
 التواريخ بتوقيت الرياض. ويمكن تغيير التاريخ من داخل الموقع أيضًا عبر زر **تغيير التاريخ**.
 
@@ -44,6 +52,8 @@ npm run build
 - **يسأل مرة واحدة** عن الجنس والكلية والدرجة العلمية، ثم يختار الخريج اسمه من البيانات (أو يكتبه إن لم يجده)، ويُحفظ ذلك على جهازه.
 - **يعرض ما يخصه فقط**: موقع الاستلام ومواعيده حسب الجنس، ويوم استلام زيه، وعدد تذاكر ضيوفه، ونقطة تجمعه، وبوابته، ومنطقة جلوسه وصفه ومقعده، ودور كليته في المسيرة، ومخرجه.
 - **تفتح الرحلة على محطة اليوم** بتوقيت الرياض، وهي المحطة المفتوحة الأقرب إغلاقًا. ومعها **أداة لتغيير التاريخ** (شريط زمني ونقاط سريعة ورابط `?date=`).
+- **المحطة ما تنفتح قبل وقتها**: المحطات القادمة مقفلة وتعرض موعد فتحها مع عدّ تنازلي، فما تقدر تعدّل فيها قبل الموعد.
+- **رسمة الدخول**: الطالب يمشي نحو برج الجامعة ويمر خلفه، ويطلع بثوب أبيض وبشت وشماغ أبيض وعقال (حسب ضوابط الزي) أو بروب وحجاب وقبعة للخريجات.
 - **كل محطة توضح**: ماذا تفعل الآن (قائمة مهام قابلة للتأشير)، وماذا تحضر، والموعد التالي مع عدّ تنازلي، وحالة المحطة (مفتوحة، تفتح بعد…، انتهت).
 
 ### الاستاد والمسيرة (Three.js)
@@ -56,7 +66,7 @@ npm run build
 - في محطة الدعوات يوزّع الخريج تذاكره على ضيوفه بالاسم والجوال، وكل ضيف يطلع له **رمز QR** ورقم تذكرة، وتنرسل له على واتساب بضغطة.
 - تذكرة البروفة الإضافية تنفتح بعد ما يحضر الخريج البروفة.
 - **تكامل Vibook التجريبي**: التذاكر تنصدر بشعار [Vibook](https://vibook.app/uni/kfupm) ورموزها (`VB-XXXX-XXXX`)، مع خطوة إصدار، وصفحة تذكرة للضيف (`/ticket`) بهوية Vibook يفتحها من رابط الواتساب أو بمسح الرمز. كل شي يصير في المتصفح بدون خادم.
-- التذاكر خلف واجهة واحدة (`src/lib/ticketing.ts`). لما تعطينا Vibook صلاحية API للمنظمين، نضبط `NEXT_PUBLIC_VIBOOK_PROXY_URL` على الوسيط (`integrations/vibook-proxy`, Cloudflare Worker) وتصير التذاكر حقيقية بدون أي تغيير في الواجهة.
+- Vibook هنا محاكاة كاملة للعرض، بدون أي اتصال بخوادم Vibook. التذاكر خلف واجهة واحدة (`src/lib/ticketing.ts`)، فاستبدالها بمزود حقيقي لاحقًا ما يغيّر أي شاشة.
 
 ### الدخول والحركة
 - **ترحيب متحرك**: طالب يمشي خطوة نحو بوابة الجامعة مع كل جواب، وبعد الدخول يعبر البوابة ويلبس الروب وتنزل عليه قبعة التخرج.
@@ -126,7 +136,6 @@ src/
 |---|---|
 | `NEXT_PUBLIC_DATA_URL` | مصدر البيانات (الافتراضي: `/data`) |
 | `NEXT_PUBLIC_BASE_PATH` | عند النشر في مسار فرعي، مثل `/graduate-journey` |
-| `NEXT_PUBLIC_VIBOOK_PROXY_URL` | رابط وسيط Vibook. لو موجود، تصدر التذاكر عبر Vibook بدل الوضع المحلي |
 | `NEXT_PUBLIC_VIBOOK_EVENT_URL` | صفحة الحفل على Vibook (الافتراضي: صفحة الجامعة) |
 | `NEXT_PUBLIC_TRAFFIC_SIM_URL` | رابط محاكاة حركة السير يوم الحفل، ويظهر في محطة المواقف |
 
@@ -151,5 +160,5 @@ Next.js 15 (App Router، تصدير ثابت) · React 19 · TypeScript · Tailw
 <details>
 <summary>English summary</summary>
 
-A working prototype of the KFUPM Batch 57 **guided graduate journey**: one page that walks a graduate through 11 stations, from graduation status to after the ceremony. It asks gender, college and degree once, shows only what applies to that graduate, opens on today's station (Riyadh time) and includes a date tool, plus `?date=` deep links. A Three.js stadium built from seating plan V5 renders 2,986 instanced seats with the graduate's zone and seat highlighted. It shows the arrival route, the route to the seat, a live procession simulation with "you" marked, and the exit route. A 2D SVG fallback is chosen automatically on weak devices. The UI follows the KFUPM Identity Guideline v3 (official palette and college colours, octagon-cropped corners, one typeface, filled icons, no emoji). Guests get named QR tickets through a provider adapter that targets Vibook (vibook.app), the ticketing platform KFUPM clubs already use; the demo simulates Vibook end to end (branded issuing, VB- codes, a Vibook-style guest ticket page at /ticket opened from the WhatsApp link or QR) and switches to real tickets once `NEXT_PUBLIC_VIBOOK_PROXY_URL` points at the included Cloudflare Worker proxy. Onboarding shows an animated student walking through the campus gate and getting capped; all copy is in Saudi dialect via `voice.json`. Extras: celebration moments with synthesized sound, a shareable family invitation card, `.ics` calendar export with reminders, and a ceremony-day mode. All content comes from `public/data/*.json`; point `NEXT_PUBLIC_DATA_URL` at a real API to go live. Run it with `npm install && npm run dev`, or build a static site into `out/` with `npm run build`.
+A working prototype of the KFUPM Batch 57 **guided graduate journey**: one page that walks a graduate through 11 stations, from graduation status to after the ceremony. It asks gender, college and degree once, shows only what applies to that graduate, opens on today's station (Riyadh time) and includes a date tool, plus `?date=` deep links. A Three.js stadium built from seating plan V5 renders 2,986 instanced seats with the graduate's zone and seat highlighted. It shows the arrival route, the route to the seat, a live procession simulation with "you" marked, and the exit route. A 2D SVG fallback is chosen automatically on weak devices. The UI follows the KFUPM Identity Guideline v3 (official palette and college colours, octagon-cropped corners, one typeface, filled icons, no emoji). Guests get named QR tickets through a provider adapter that targets Vibook (vibook.app), the ticketing platform KFUPM clubs already use; the demo simulates Vibook end to end (branded issuing, VB- codes, a Vibook-style guest ticket page at /ticket opened from the WhatsApp link or QR) with no calls to Vibook; the provider interface lets a real one replace it later. Onboarding shows an animated student walking through the campus gate and getting capped; all copy is in Saudi dialect via `voice.json`. Extras: celebration moments with synthesized sound, a shareable family invitation card, `.ics` calendar export with reminders, and a ceremony-day mode. All content comes from `public/data/*.json`; point `NEXT_PUBLIC_DATA_URL` at a real API to go live. Run it with `npm install && npm run dev`, or build a static site into `out/` with `npm run build`.
 </details>

@@ -54,6 +54,8 @@ export interface Station {
   links: { label: string; url: string }[];
   note?: string;
   source: string;
+  /** Set by the variant layer (lib/mergeStations.ts) on a station that stands for several. */
+  merged_from?: string[];
 }
 
 export interface StationsFile {
@@ -182,6 +184,19 @@ export interface InvitesFile {
   guest: Record<"male" | "female", GuestRouteData>;
 }
 
+export interface TransportGroup {
+  label: string;
+  lots: { id: string; label: string }[];
+  stop: { name: string; from: string; line: string };
+}
+
+/** transport.json: lots and nearest bus stop by gender and campus residency (merged-transport variant). */
+export interface TransportFile {
+  note: string;
+  station: Pick<Station, "title" | "question" | "summary" | "steps">;
+  groups: Record<"male-commuter" | "male-resident" | "female-commuter" | "female-resident", TransportGroup>;
+}
+
 export interface AppData {
   stations: StationsFile;
   graduates: Graduate[];
@@ -190,6 +205,9 @@ export interface AppData {
   help: HelpFile;
   finale: FinaleFile;
   invites: InvitesFile;
+  transport?: TransportFile;
+  /** voice.json "variants": wording for stations that variants create (merged stations). */
+  variantCopy?: Record<string, Partial<Station>>;
 }
 
 /** What the graduate tells us once, plus the matched record if any. */
@@ -201,4 +219,6 @@ export interface Profile {
   graduate_id?: string;
   /** Signed in with student ID + one-time code (the secure-login variant). */
   verified?: boolean;
+  /** Lives in campus housing (asked only with the merged-transport variant). */
+  resident?: boolean;
 }

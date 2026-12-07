@@ -7,4 +7,19 @@ export type IconName =
   | "edit" | "car" | "traffic" | "gift" | "target" | "cube" | "map" | "certificate" | "sealCheck"
   | "next" | "prev" | "countdown" | "exit" | "signpost" | "lock" | "unlock" | "help" | "phone"
   | "mail" | "download" | "replay" | "confetti" | "heart" | "eye" | "user" | "trophy"
-  | "camera" | "qr" | "chart" | "shield" | "gauge";
+  | "camera" | "qr" | "chart" | "shield" | "gauge" | "person" | "wheelchair" | "chat";
+
+/** One picture per station, shown in the progress rail instead of its number. */
+export const STATION_ICON: Record<string, IconName> = {
+  "graduation-status": "sealCheck",
+  "gown-schedule": "calendarCheck",
+  "gown-pickup": "shirt",
+  invitations: "ticket",
+  rehearsal: "flag",
+  parking: "car",
+  buses: "bus",
+  gate: "door",
+  seating: "seat",
+  certificate: "certificate",
+  after: "cap",
+};

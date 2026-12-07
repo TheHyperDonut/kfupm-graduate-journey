@@ -3,7 +3,9 @@
 import { motion } from "framer-motion";
 import { useEffect, useRef } from "react";
 import type { Station } from "@/lib/types";
+import { STATION_ICON } from "@/lib/icons";
 import Icon from "./ui/Icon";
+import { t } from "@/lib/i18n";
 
 interface Props {
   stations: Station[];
@@ -36,7 +38,7 @@ export default function ProgressRail({ stations, index, todayIdx, done, unlocked
   };
 
   return (
-    <nav aria-label="محطات الرحلة" className="mb-4 lg:sticky lg:top-20 lg:mb-0 lg:self-start">
+    <nav aria-label={t("j.rail")} className="mb-4 lg:sticky lg:top-20 lg:mb-0 lg:self-start">
       {/* phone / tablet: horizontal steps */}
       <div ref={ref} className="no-scrollbar -mx-4 flex snap-x items-start overflow-x-auto px-4 pb-1 lg:hidden">
         {stations.map((s, i) => {
@@ -47,7 +49,7 @@ export default function ProgressRail({ stations, index, todayIdx, done, unlocked
             <div key={s.id} className="flex snap-center items-start" data-i={i}>
               {i > 0 && <div className={`mt-[19px] h-px w-3 shrink-0 ${linkDone ? "bg-green" : "border-t border-dashed border-line2"}`} />}
               <button onClick={() => onSelect(i)} className="flex w-[62px] shrink-0 flex-col items-center gap-1" aria-current={active ? "step" : undefined} aria-label={label(i)}>
-                <Dot n={s.order} state={st} active={active} />
+                <Dot n={s.order} id={s.id} state={st} active={active} />
                 <span
                   className={`line-clamp-2 text-center text-xs leading-tight ${
                     active ? "font-semibold text-petrol" : st === "locked" ? "text-ink3/70" : "text-ink3"
@@ -55,7 +57,7 @@ export default function ProgressRail({ stations, index, todayIdx, done, unlocked
                 >
                   {s.title}
                 </span>
-                {i === todayIdx && <span className="rounded-sm bg-gold px-1 text-xs font-semibold text-petrol">اليوم</span>}
+                {i === todayIdx && <span className="rounded-sm bg-gold px-1 text-xs font-semibold text-petrol">{t("common.today")}</span>}
               </button>
             </div>
           );
@@ -78,7 +80,7 @@ export default function ProgressRail({ stations, index, todayIdx, done, unlocked
                   aria-label={label(i)}
                   className={`flex w-full items-center gap-3 px-4 py-2.5 text-start transition-colors ${i === index ? "bg-mist" : "hover:bg-sunk"}`}
                 >
-                  <Dot n={s.order} state={st} active={i === index} small />
+                  <Dot n={s.order} id={s.id} state={st} active={i === index} small />
                   <span className="min-w-0 flex-1">
                     <span
                       className={`block truncate text-sm ${
@@ -88,7 +90,7 @@ export default function ProgressRail({ stations, index, todayIdx, done, unlocked
                       {s.title}
                     </span>
                   </span>
-                  {i === todayIdx && <span className="shrink-0 rounded-sm bg-gold px-1.5 py-0.5 text-xs font-semibold text-petrol">اليوم</span>}
+                  {i === todayIdx && <span className="shrink-0 rounded-sm bg-gold px-1.5 py-0.5 text-xs font-semibold text-petrol">{t("common.today")}</span>}
                   {st === "current" && i !== todayIdx && <span className="shrink-0 text-xs font-semibold text-green">دورك</span>}
                 </button>
               );
@@ -101,18 +103,18 @@ export default function ProgressRail({ stations, index, todayIdx, done, unlocked
   );
 }
 
-function Dot({ n, state, active, small }: { n: number; state: State; active: boolean; small?: boolean }) {
+function Dot({ n, id, state, active, small }: { n: number; id: string; state: State; active: boolean; small?: boolean }) {
   const size = small ? "h-7 w-7 text-xs" : "h-[34px] w-[34px] text-sm";
+  const pic = STATION_ICON[id];
   const tone = {
     done: "bg-green text-white",
     current: "bg-petrol text-white",
     open: "bg-sky text-petrol",
     locked: "bg-sunk text-ink3",
   }[state];
-  const iconSize = small ? 14 : 16;
   return (
     // octagon frame marks the station on screen (a ring would be clipped by the chamfer)
-    <span className={`chamfer chamfer-sm grid shrink-0 place-items-center p-[2px] transition-colors ${active ? "bg-green" : state === "locked" ? "bg-line" : "bg-transparent"}`}>
+    <span className={`chamfer chamfer-sm relative grid shrink-0 place-items-center p-[2px] transition-colors ${active ? "bg-green" : state === "locked" ? "bg-line" : "bg-transparent"}`}>
       <motion.span
         key={state}
         initial={state === "done" || state === "current" ? { scale: 0.6 } : false}
@@ -120,7 +122,7 @@ function Dot({ n, state, active, small }: { n: number; state: State; active: boo
         transition={{ type: "spring", stiffness: 420, damping: 18 }}
         className={`chamfer chamfer-sm grid ${size} place-items-center font-bold ${tone}`}
       >
-        {state === "done" ? <Icon name="check" weight="bold" size={iconSize} /> : state === "locked" ? <Icon name="lock" size={iconSize} /> : n}
+        {state === "done" ? <Icon name="check" weight="bold" size={small ? 14 : 16} /> : state === "locked" ? <Icon name="lock" size={small ? 14 : 16} /> : pic ? <Icon name={pic} size={small ? 15 : 18} /> : n}
       </motion.span>
     </span>
   );

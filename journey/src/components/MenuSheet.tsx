@@ -7,6 +7,7 @@ import { renderShareCard, shareOrDownload } from "@/lib/shareCard";
 import { formatDayTime } from "@/lib/time";
 import type { AppData } from "@/lib/types";
 import Icon from "./ui/Icon";
+import { metaText, t, tr, useLang } from "@/lib/i18n";
 import Sheet from "./ui/Sheet";
 import { btnPrimary, btnSecondary, sectionTitle } from "./ui/styles";
 
@@ -19,9 +20,11 @@ interface Props {
   secure?: boolean;
   onOpenTime: () => void;
   onOpenSocial: (which: "studio" | "cup") => void;
+  onToggleLang: () => void;
 }
 
-export default function MenuSheet({ open, onClose, data, me, onReset, secure, onOpenTime, onOpenSocial }: Props) {
+export default function MenuSheet({ open, onClose, data, me, onReset, secure, onOpenTime, onOpenSocial, onToggleLang }: Props) {
+  const lang = useLang();
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const events = personalEvents(data, me);
@@ -41,12 +44,12 @@ export default function MenuSheet({ open, onClose, data, me, onReset, secure, on
   const share = async () => {
     setBusy(true);
     const blob = await renderShareCard(data, me);
-    await shareOrDownload(blob, "دعوة حفل التخرج", `يسعدني تشرفوني في حفل تخرجي في ${data.stations.meta.ceremony.venue}`);
+    await shareOrDownload(blob, t("menu.shareTitle"), t("menu.shareText", { venue: tr(data.stations.meta.ceremony.venue) }));
     setBusy(false);
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="رحلتي">
+    <Sheet open={open} onClose={onClose} title={t("menu.title")}>
       <section className="mb-6">
         <h3 className={`${sectionTitle} flex items-center gap-2`}>
           <Icon name="family" size={18} className="text-green" />
@@ -77,23 +80,23 @@ export default function MenuSheet({ open, onClose, data, me, onReset, secure, on
       <section className="mb-6">
         <h3 className={`${sectionTitle} flex items-center gap-2`}>
           <Icon name="family" size={18} className="text-green" />
-          بطاقة دعوة لعائلتك
+          {t("menu.card")}
         </h3>
-        <p className="mb-3 text-sm text-ink3">فيها الموعد والمكان وبوابة العوائل.</p>
+        <p className="mb-3 text-sm text-ink3">{t("menu.cardHint")}</p>
         {preview && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview} alt="بطاقة دعوة العائلة" className="mb-3 w-full rounded-md border border-line" />
+          <img src={preview} alt={t("menu.cardAlt")} className="mb-3 w-full rounded-md border border-line" />
         )}
         <button disabled={busy} onClick={share} className={`${btnPrimary} w-full`}>
           <Icon name="share" size={18} />
-          {busy ? "لحظة…" : "شارك البطاقة"}
+          {busy ? t("common.wait") : t("menu.share")}
         </button>
       </section>
 
       <section className="mb-6">
         <h3 className={`${sectionTitle} flex items-center gap-2`}>
           <Icon name="calendar" size={18} className="text-green" />
-          مواعيدك في التقويم
+          {t("menu.calendar")}
         </h3>
         <ul className="mb-3 divide-y divide-line rounded-md border border-line text-sm">
           {events.map((e) => (
@@ -105,14 +108,21 @@ export default function MenuSheet({ open, onClose, data, me, onReset, secure, on
         </ul>
         <button onClick={() => downloadIcs(events)} className={`${btnSecondary} w-full`}>
           <Icon name="calendarCheck" size={18} />
-          أضفها لتقويمك مع تذكير
+          {t("menu.addCal")}
         </button>
       </section>
 
       <section className="divide-y divide-line border-y border-line">
+        <button onClick={onToggleLang} className="flex w-full items-center gap-3 py-3 text-start text-sm font-medium text-petrol hover:bg-sunk">
+          <Icon name="chat" size={18} />
+          <span className="flex-1">{t("lang.label")}</span>
+          <span className="rounded-md border border-line2 px-2 py-0.5 text-xs font-semibold" lang={lang === "en" ? "ar" : "en"}>
+            {t("lang.switch")}
+          </span>
+        </button>
         <button onClick={onOpenTime} className="flex w-full items-center gap-3 py-3 text-start text-sm font-medium text-petrol hover:bg-sunk">
           <Icon name="clock" size={18} />
-          <span className="flex-1">غيّر التاريخ</span>
+          <span className="flex-1">{t("j.changeDate")}</span>
           <Icon name="next" size={16} weight="bold" className="text-ink3" />
         </button>
         <button
@@ -123,11 +133,11 @@ export default function MenuSheet({ open, onClose, data, me, onReset, secure, on
           className="flex w-full items-center gap-3 py-3 text-start text-sm font-medium text-petrol hover:bg-sunk"
         >
           <Icon name={secure ? "exit" : "edit"} size={18} />
-          <span className="flex-1">{secure ? "تسجيل الخروج" : "عدّل بياناتي"}</span>
+          <span className="flex-1">{secure ? "تسجيل الخروج" : t("menu.edit")}</span>
           <Icon name="next" size={16} weight="bold" className="text-ink3" />
         </button>
       </section>
-      <p className="mt-4 text-center text-xs text-ink3">{data.stations.meta.note}</p>
+      <p className="mt-4 text-center text-xs text-ink3">{metaText("note", data.stations.meta.note)}</p>
     </Sheet>
   );
 }

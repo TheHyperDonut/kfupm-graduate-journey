@@ -67,7 +67,18 @@ body {
   color: var(--ink);
   font-family: var(--font-plex), Arial, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   overscroll-behavior-y: none;
+}
+
+/* iOS Safari zooms the page into any field under 16px; keep touch fields at 16px */
+@media (pointer: coarse) {
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
 }
 
 body {

@@ -3,6 +3,7 @@
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import VibookMark from "@/components/ui/VibookMark";
+import { MESSAGE_MAX, sendFamilyMessage } from "@/lib/familyMessage";
 import { qrValue, readTicketView, type TicketView } from "@/lib/ticketing";
 
 /**
@@ -67,6 +68,8 @@ export default function TicketPage() {
           </article>
         )}
 
+        {view?.o && <MessageBox owner={view.o} guest={view.n} graduate={view.g} />}
+
         <p className="mt-4 text-center text-xs text-[#595959]">
           نسخة تجريبية من تكامل Vibook لهاكاثون رحلة الخريج.
         </p>
@@ -81,5 +84,71 @@ function Item({ label, value }: { label: string; value: string }) {
       <dt className="text-xs text-[#595959]">{label}</dt>
       <dd className="mt-0.5 font-semibold">{value}</dd>
     </div>
+  );
+}
+
+/**
+ * The guest writes a few words to the graduate. It stays hidden until the
+ * graduate finishes the last station, then shows as the final slide of their wrap-up.
+ */
+function MessageBox({ owner, guest, graduate }: { owner: string; guest: string; graduate: string }) {
+  const [from, setFrom] = useState(guest);
+  const [text, setText] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const first = graduate.trim().split(/\s+/)[0] || graduate;
+
+  if (state === "sent") {
+    return (
+      <section className="mt-4 rounded-2xl border border-[#e6e6e6] bg-white p-5 text-center">
+        <p className="text-lg font-bold">وصلت رسالتك</p>
+        <p className="mt-1 text-sm text-[#595959]">
+          بتنفتح لـ{first} بعد آخر محطة في رحلة التخرج.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <form
+      className="mt-4 space-y-3 rounded-2xl border border-[#e6e6e6] bg-white p-5"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!text.trim()) return;
+        setState("sending");
+        await sendFamilyMessage(owner, from || guest, text);
+        setState("sent");
+      }}
+    >
+      <div>
+        <h2 className="text-lg font-bold">اكتب كلمة لـ{first}</h2>
+        <p className="text-sm text-[#595959]">تنفتح بعد آخر محطة في رحلة التخرج. خلها مفاجأة.</p>
+      </div>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value.slice(0, MESSAGE_MAX))}
+        rows={4}
+        placeholder="مبروك، فخورين فيك…"
+        className="w-full resize-none rounded-xl border border-[#cfcfcf] p-3 outline-none focus:border-[#0a0a0a]"
+        aria-label="رسالتك"
+      />
+      <div className="flex items-center gap-2">
+        <input
+          value={from}
+          onChange={(e) => setFrom(e.target.value)}
+          placeholder="اسمك"
+          className="h-11 min-w-0 flex-1 rounded-xl border border-[#cfcfcf] px-3 outline-none focus:border-[#0a0a0a]"
+          aria-label="اسمك"
+        />
+        <span className="tnum text-xs text-[#595959]" dir="ltr">
+          {text.length}/{MESSAGE_MAX}
+        </span>
+      </div>
+      <button
+        disabled={!text.trim() || state === "sending"}
+        className="h-12 w-full rounded-xl bg-[#0a0a0a] font-semibold text-white disabled:opacity-40"
+      >
+        {state === "sending" ? "لحظة…" : "أرسل الرسالة"}
+      </button>
+    </form>
   );
 }

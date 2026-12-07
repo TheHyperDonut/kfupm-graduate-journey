@@ -3,24 +3,26 @@ import type { Gender, InvitesFile } from "./types";
 import { load, save } from "./storage";
 
 /**
- * Guest ticketing behind one interface, so the provider can change without
- * touching the UI.
- *
- * - "vibook" demo (default): the full Vibook flow simulated in the browser
- *   for the hackathon. Vibook-style ticket codes, issuing delay, a branded
- *   guest ticket page (/ticket) and a QR that opens it. Nothing leaves the device.
- * - "vibook" live: Vibook (vibook.app), the Saudi ticketing platform already used
- *   by KFUPM clubs. Organisers create the ceremony as a private event there,
- *   and Vibook issues the QR tickets and scans them at the gate with its staff
- *   app. Vibook has no public API yet, so the browser calls a small proxy
- *   (NEXT_PUBLIC_VIBOOK_PROXY_URL, see integrations/vibook-proxy) that holds
- *   the organiser credentials Vibook issues (info@vibook.app).
+ * Guest ticketing, faked end to end for the hackathon demo.
+ * It looks and behaves like Vibook (vibook.app, the ticketing platform KFUPM
+ * clubs already use): VB- ticket codes, an issuing delay, a branded guest
+ * ticket page (/ticket) and a QR that opens it. Nothing leaves the device and
+ * no Vibook API is needed. The UI talks only to `TicketProvider`, so a real
+ * provider could replace `demo` later without touching any screen.
  */
 export type TicketStatus = "free" | "sent";
 
+/**
+ * Invitation policy (tester feedback, #18): two invites for everyone, a third
+ * once rehearsal attendance is confirmed, and a fourth bought on Vibook.
+ * Payment stays on Vibook; this site only hands off to it.
+ */
+export const INVITES = { base: 2, rehearsal: 1, vibook: 1 } as const;
+
 export interface GuestTicket {
   id: string;
-  kind: "guest" | "bonus";
+  /** guest: free invite · bonus: unlocked by the rehearsal · vibook: bought on Vibook (handoff only) */
+  kind: "guest" | "bonus" | "vibook";
   status: TicketStatus;
   guestName?: string;
   guestPhone?: string;
@@ -42,7 +44,8 @@ export interface TicketProvider {
   revoke(me: Me, ticketId: string): Promise<GuestTicket>;
 }
 
-const ownerKey = (me: Me) => me.graduate?.graduate_id ?? `${me.profile.college_code}-${me.profile.name}`;
+/** Stable id of the graduate who owns the tickets (also keys their family messages). */
+export const ownerKey = (me: Me) => me.graduate?.graduate_id ?? `${me.profile.college_code}-${me.profile.name}`;
 
 /** Short, readable, deterministic code per graduate + ticket. */
 function code(owner: string, n: number) {
@@ -60,10 +63,10 @@ const demo: TicketProvider = {
   async list(me, rehearsalDone) {
     const owner = ownerKey(me);
     const saved = load<Record<string, Partial<GuestTicket>>>(`tickets:${owner}`, {});
-    const n = me.guestTickets;
-    return Array.from({ length: n + 1 }, (_, i) => {
+    const n = INVITES.base;
+    const issued = Array.from({ length: n + INVITES.rehearsal }, (_, i) => {
       const id = `${owner}-${i + 1}`;
-      const bonus = i === n;
+      const bonus = i >= n;
       const c = code(owner, i + 1);
       return {
         id,
@@ -74,6 +77,9 @@ const demo: TicketProvider = {
         ...saved[id],
       } as GuestTicket;
     });
+    // The fourth is never issued here: it is a handoff to Vibook, which sells and issues it.
+    const bought: GuestTicket = { id: `${owner}-vibook`, kind: "vibook", status: "free", qr: "" };
+    return [...issued, bought];
   },
   async send(me, ticketId, guest) {
     const owner = ownerKey(me);
@@ -102,26 +108,7 @@ const demo: TicketProvider = {
   },
 };
 
-const PROXY = process.env.NEXT_PUBLIC_VIBOOK_PROXY_URL;
-
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${PROXY}${path}`, { ...init, headers: { "content-type": "application/json", ...init?.headers } });
-  if (!res.ok) throw new Error(`vibook ${res.status}`);
-  return res.json() as Promise<T>;
-}
-
-/** Contract of OUR proxy (integrations/vibook-proxy), not Vibook's own paths. */
-const live: TicketProvider = {
-  id: "vibook",
-  demo: false,
-  list: (me) => call<GuestTicket[]>(`/tickets?owner=${encodeURIComponent(ownerKey(me))}`),
-  send: (me, ticketId, guest) =>
-    call<GuestTicket>(`/tickets/${encodeURIComponent(ticketId)}/send`, { method: "POST", body: JSON.stringify({ owner: ownerKey(me), ...guest }) }),
-  revoke: (me, ticketId) =>
-    call<GuestTicket>(`/tickets/${encodeURIComponent(ticketId)}/cancel`, { method: "POST", body: JSON.stringify({ owner: ownerKey(me) }) }),
-};
-
-export const ticketing: TicketProvider = PROXY ? live : demo;
+export const ticketing: TicketProvider = demo;
 
 /**
  * What the guest ticket page (/ticket) and the gate scanner (/scan) read.
@@ -140,6 +127,7 @@ export interface TicketView {
   p?: string; // parking
   f?: 1; // female guest: dedicated route
   b?: 1; // rehearsal bonus
+  o?: string; // owner key, so the guest's message reaches the right graduate
 }
 
 /** Everything the QR needs besides the ticket itself. */
@@ -172,6 +160,7 @@ export function ticketView(t: GuestTicket, me: Me, ctx: InviteCtx): TicketView {
     p: r.parking,
     f: r.female ? 1 : undefined,
     b: t.kind === "bonus" ? 1 : undefined,
+    o: ownerKey(me),
   };
 }
 
@@ -190,7 +179,7 @@ export function ticketUrl(t: GuestTicket, me: Me, ctx: InviteCtx) {
  * venue text, which the gate does not need. Keeps the code coarse enough to scan.
  */
 export function qrValue(view: TicketView, pageUrl: string) {
-  const lean = { c: view.c, n: view.n, g: view.g, gt: view.gt, z: view.z, p: view.p, f: view.f, b: view.b };
+  const lean = { c: view.c, n: view.n, g: view.g, gt: view.gt, z: view.z, p: view.p, f: view.f, b: view.b, o: view.o };
   return `${pageUrl}?t=${b64(JSON.stringify(lean))}`;
 }
 

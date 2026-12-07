@@ -2,11 +2,12 @@
 
 import { useMemo } from "react";
 import { sfx } from "@/lib/sound";
-import { formatDayTime, parseRiyadh, riyadhDateTime } from "@/lib/time";
+import { formatDay, formatDayTime, parseRiyadh, riyadhDateTime } from "@/lib/time";
 import type { AppData } from "@/lib/types";
 import { isSimulated, setSimulatedTime } from "@/lib/useNow";
 import Icon from "./ui/Icon";
 import Sheet from "./ui/Sheet";
+import { t } from "@/lib/i18n";
 import { btnPrimary } from "./ui/styles";
 
 const HOUR = 3_600_000;
@@ -38,12 +39,12 @@ export default function TimeMachine({ open, onClose, data, now, previewAll, onPr
   const presets = useMemo(() => {
     const ceremonyDay = meta.ceremony.date;
     return [
-      { label: "التحقق من التخرج", at: parseRiyadh(stations[0].opens_at) },
-      { label: "استلام الزي", at: parseRiyadh(stations.find((s) => s.id === "gown-pickup")?.opens_at ?? stations[0].opens_at) },
-      { label: "يوم البروفة", at: riyadhDateTime(meta.rehearsal.date, "18:00") },
-      { label: "يوم الحفل · الوصول", at: riyadhDateTime(ceremonyDay, "15:30") },
-      { label: "أثناء الحفل", at: riyadhDateTime(ceremonyDay, "20:30") },
-      { label: "بعد الحفل", at: riyadhDateTime(ceremonyDay, "22:15") },
+      { label: t("tm.p.verify"), at: parseRiyadh(stations[0].opens_at) },
+      { label: t("tm.p.gown"), at: parseRiyadh(stations.find((s) => s.id === "gown-pickup")?.opens_at ?? stations[0].opens_at) },
+      { label: t("tm.p.rehearsal"), at: riyadhDateTime(meta.rehearsal.date, "18:00") },
+      { label: t("tm.p.arrival"), at: riyadhDateTime(ceremonyDay, "15:30") },
+      { label: t("tm.p.during"), at: riyadhDateTime(ceremonyDay, "20:30") },
+      { label: t("tm.p.after"), at: riyadhDateTime(ceremonyDay, "22:15") },
     ];
   }, [stations, meta]);
 
@@ -51,11 +52,11 @@ export default function TimeMachine({ open, onClose, data, now, previewAll, onPr
   const pct = ((value - min) / (max - min)) * 100;
 
   return (
-    <Sheet open={open} onClose={onClose} title="غيّر التاريخ">
-      <p className="mb-4 text-sm text-ink3">شوف رحلتك في أي يوم.</p>
+    <Sheet open={open} onClose={onClose} title={t("j.changeDate")}>
+      <p className="mb-4 text-sm text-ink3">{t("tm.hint")}</p>
 
       <div className="mb-5 border-s-0 border-t-2 border-petrol bg-sunk px-4 py-3">
-        <p className="text-xs text-ink3">{isSimulated() ? "التاريخ اللي تشوفه" : "الآن"}</p>
+        <p className="text-xs text-ink3">{isSimulated() ? t("tm.viewing") : t("tm.now")}</p>
         <p className="text-lg font-bold text-petrol">{formatDayTime(now)}</p>
       </div>
 
@@ -69,12 +70,12 @@ export default function TimeMachine({ open, onClose, data, now, previewAll, onPr
           value={value}
           style={{ ["--p" as string]: `${pct}%` }}
           onChange={(e) => setSimulatedTime(new Date(Number(e.target.value)))}
-          aria-label="اختر التاريخ"
+          aria-label={t("tm.pick")}
           dir="rtl"
         />
         <div className="mt-2 flex text-ink3 justify-between text-xs">
-          <span>{formatDayTime(new Date(min)).split("،")[0]}</span>
-          <span>{formatDayTime(new Date(max)).split("،")[0]}</span>
+          <span>{formatDay(new Date(min))}</span>
+          <span>{formatDay(new Date(max))}</span>
         </div>
       </div>
 
@@ -100,7 +101,7 @@ export default function TimeMachine({ open, onClose, data, now, previewAll, onPr
         }}
         className={`${btnPrimary} w-full`}
       >
-        ارجع لليوم
+        {t("tm.reset")}
       </button>
 
       <label className="mt-5 flex cursor-pointer items-center gap-3 border-t border-line pt-4">

@@ -6,7 +6,7 @@ import { checkCode, findByStudentId, issueCode, MAX_TRIES, profileFor, type OneT
 import { sfx } from "@/lib/sound";
 import type { AppData, Profile } from "@/lib/types";
 import AppBar from "./ui/AppBar";
-import CampusWalk from "./ui/CampusWalk";
+import GradWalk from "./ui/GradWalk";
 import Icon from "./ui/Icon";
 import { btnPrimary, card } from "./ui/styles";
 
@@ -58,7 +58,7 @@ export default function SecureLogin({ data, onDone }: { data: AppData; onDone: (
       <AppBar batch={meta.batch} />
       <div className="mx-auto max-w-xl px-5 pb-10 pt-6">
         <div className={`${card} mb-6 overflow-hidden`}>
-          <CampusWalk step={0} female={false} />
+          <GradWalk stage="arrive" step={0} />
         </div>
 
         <h1 className="mb-2 text-[28px] font-bold leading-tight text-petrol">سجّل دخولك</h1>

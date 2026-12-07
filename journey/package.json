@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "deploy": "npm run build && wrangler deploy",
     "copy:traffic": "node -e \"const fs=require('fs');const s='../simulation/app/dist/index.html';if(fs.existsSync(s)){fs.mkdirSync('public/traffic',{recursive:true});fs.copyFileSync(s,'public/traffic/index.html')}\"",
     "predev": "npm run copy:traffic",
     "prebuild": "npm run copy:traffic"
@@ -36,6 +37,7 @@
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.171.1"
   }
 }

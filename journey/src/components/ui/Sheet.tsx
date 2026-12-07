@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect } from "react";
 import Icon from "./Icon";
 import { iconBtn } from "./styles";
+import { t } from "@/lib/i18n";
 
 /** Bottom sheet on phones, centred dialog on wide screens. */
 export default function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
@@ -28,7 +29,7 @@ export default function Sheet({ open, onClose, title, children }: { open: boolea
           >
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-card px-5 py-3">
               <h2 className="text-lg font-bold text-petrol">{title}</h2>
-              <button onClick={onClose} className={`${iconBtn} text-ink3 hover:bg-sunk`} aria-label="إغلاق">
+              <button onClick={onClose} className={`${iconBtn} text-ink3 hover:bg-sunk`} aria-label={t("common.close")}>
                 <Icon name="close" weight="bold" />
               </button>
             </div>

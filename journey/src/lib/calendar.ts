@@ -1,6 +1,7 @@
 import type { AppData } from "./types";
 import type { Me } from "./personalize";
 import { parseRiyadh, riyadhDateTime } from "./time";
+import { t, tr } from "./i18n";
 
 export interface CalEvent {
   uid: string;
@@ -19,18 +20,18 @@ export function personalEvents(data: AppData, me: Me): CalEvent[] {
   const gownStation = data.stations.stations.find((s) => s.id === "gown-pickup");
   if (me.gownDate) {
     const s = riyadhDateTime(me.gownDate, me.isFemale ? "09:00" : "08:30");
-    ev.push({ uid: "gown", title: "استلام زي التخرج", start: s, end: h(s, 1), location: me.gownLocation, description: "جيب بطاقتك الجامعية." });
+    ev.push({ uid: "gown", title: t("cal.gown"), start: s, end: h(s, 1), location: me.gownLocation, description: t("cal.gownDesc") });
   } else if (gownStation) {
     const s = parseRiyadh(gownStation.opens_at);
-    ev.push({ uid: "gown", title: "بداية استلام زي التخرج", start: s, end: h(s, 1), location: me.gownLocation });
+    ev.push({ uid: "gown", title: t("cal.gownStart"), start: s, end: h(s, 1), location: me.gownLocation });
   }
   const r0 = riyadhDateTime(m.rehearsal.date, m.rehearsal.start);
   const r1 = riyadhDateTime(m.rehearsal.date, m.rehearsal.end);
-  ev.push({ uid: "rehearsal", title: "بروفة حفل التخرج", start: r0, end: r1, location: m.ceremony.venue, description: "احضرها وخذ دعوة زيادة." });
+  ev.push({ uid: "rehearsal", title: t("cal.rehearsal"), start: r0, end: r1, location: tr(m.ceremony.venue), description: t("cal.rehearsalDesc") });
   const g = riyadhDateTime(m.ceremony.date, data.stadium.gathering[me.profile.gender].deadline);
-  ev.push({ uid: "gather", title: `التجمع في ${me.gathering}`, start: h(g, -0.5), end: g, location: me.gathering, description: `وبعدها ادخل من ${me.gate}. لا تنسى الروب.` });
+  ev.push({ uid: "gather", title: t("cal.gather", { place: me.gathering }), start: h(g, -0.5), end: g, location: me.gathering, description: t("cal.gatherDesc", { gate: me.gate }) });
   const c = riyadhDateTime(m.ceremony.date, m.ceremony.start);
-  ev.push({ uid: "ceremony", title: `حفل تخرج الدفعة ${m.batch}`, start: c, end: h(c, 2.5), location: m.ceremony.venue, description: `منطقة جلوسك: ${me.zone}` });
+  ev.push({ uid: "ceremony", title: t("cal.ceremony", { batch: m.batch }), start: c, end: h(c, 2.5), location: tr(m.ceremony.venue), description: t("cal.ceremonyDesc", { zone: me.zone }) });
   return ev;
 }
 

@@ -9,9 +9,11 @@ import { buzz } from "@/lib/haptics";
 import { pointAt, polyLength } from "@/lib/stadium";
 import { sfx } from "@/lib/sound";
 import type { Pt, StadiumFile } from "@/lib/types";
-import type { SceneSpec } from "./scene";
+import { myDistance, type SceneSpec } from "./scene";
+import type { Palette } from "./theme";
 import Icon from "../ui/Icon";
 import Label from "./Label";
+import { t, tr } from "@/lib/i18n";
 
 /* 2D plan (x east, y north) → 3D (x, up, z = -y) */
 const v3 = (p: Pt, h = 0) => new THREE.Vector3(p.x, h, -p.y);
@@ -51,6 +53,7 @@ const SHOTS: Record<SceneSpec["mode"], Shot> = {
   seat: { target: [8, 0, 0], half: 58, elev: 52, azim: 18 },
   march: { target: [4, 0, 0], half: 68, elev: 62, azim: 22 },
   exit: { target: [0, 0, 8], half: 120, elev: 60, azim: 30 },
+  gateSeat: { target: [70, 0, 60], half: 150, elev: 62, azim: 35 },
 };
 const FOV = 42;
 /** Follow-cam walking speed in metres per second (a brisk walk, sped up for the demo). */
@@ -91,35 +94,47 @@ export default function Stadium3D({ scene }: { scene: SceneSpec }) {
     buzz([60, 40, 120]);
   };
 
+  const [follow, setFollow] = useState(true);
+  const p = scene.palette;
+  const following = scene.mode === "march" && follow;
   return (
     <div className="relative h-full w-full">
       <Canvas
         dpr={[1, 1.75]}
         camera={{ position: [180, 160, 120], fov: FOV, near: 0.5, far: 2500 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
-        onCreated={({ gl }) => gl.setClearColor("#e9ede8")}
       >
-        <fog attach="fog" args={["#e9ede8", 320, 1150]} />
-        <hemisphereLight args={["#ffffff", "#9aa59a", 0.9]} />
-        <directionalLight position={[60, 140, 40]} intensity={1.6} />
+        <color attach="background" args={[p.sky]} />
+        <fog attach="fog" args={[p.sky, 320, 1150]} />
+        <hemisphereLight args={p.hemi} />
+        <directionalLight position={[60, 140, 40]} intensity={p.sun} />
 
-        <Ground />
-        <Stands st={scene.st} />
-        <TrackAndField st={scene.st} />
-        <Floodlights st={scene.st} />
-        <Stage st={scene.st} accent={scene.accent} accentName={scene.accentName} celebrate={scene.celebrate} />
-        <Screens st={scene.st} />
+        <Ground p={p} />
+        <Stands st={scene.st} p={p} />
+        <TrackAndField st={scene.st} p={p} />
+        <Floodlights st={scene.st} night={p.night} />
+        <Stage scene={scene} />
+        <Screens st={scene.st} p={p} />
         <Seats scene={scene} />
         {(scene.showCampus || guide) && <Campus st={scene.st} gatheringId={scene.gatheringId} />}
         <RouteLines scene={scene} guiding={!!guide} />
         {scene.mode === "march" ? <Marchers scene={scene} /> : !guide && <Walker scene={scene} />}
         {scene.mode === "march" && <Flags scene={scene} />}
         {guide && <GuideWalker scene={scene} dist={dist} walking={walking} />}
-        {scene.seat && (scene.mode === "seat" || scene.mode === "march" || guide) && <SeatBeacon seat={scene.seat} />}
+        {scene.seat && (scene.mode === "seat" || scene.mode === "march" || scene.mode === "gateSeat" || guide) && <SeatBeacon seat={scene.seat} />}
 
-        <CameraRig scene={scene} focusSeat={focusSeat} guide={guide} dist={dist} onProgress={setPct} onArrive={arrive} onCancel={() => setGuide(null)} />
+        <CameraRig scene={scene} focusSeat={focusSeat} following={following} guide={guide} dist={dist} onProgress={setPct} onArrive={arrive} onCancel={() => setGuide(null)} />
       </Canvas>
 
+      {scene.mode === "march" && (
+        <button
+          onClick={() => setFollow((f) => !f)}
+          className="absolute bottom-16 right-3 z-10 flex items-center gap-1.5 rounded-md bg-petrol px-3 py-2 text-xs font-semibold text-white hover:bg-[#0b5266]"
+        >
+          <Icon name={follow ? "map" : "walk"} size={16} />
+          {t(follow ? "sd.top" : "sd.walk")}
+        </button>
+      )}
       {canGuide && !guide && (
         <button
           onClick={startGuide}
@@ -129,13 +144,13 @@ export default function Stadium3D({ scene }: { scene: SceneSpec }) {
           وصّلني لمقعدي
         </button>
       )}
-      {!canGuide && scene.seat && (
+      {!canGuide && scene.seat && !following && (
         <button
           onClick={() => setFocusSeat((n) => n + 1)}
           className="absolute bottom-16 left-3 z-10 flex items-center gap-1.5 rounded-md bg-petrol px-3 py-2 text-xs font-semibold text-white hover:bg-[#0b5266]"
         >
           <Icon name="target" size={16} />
-          وديني لمقعدي
+          {t("sd.takeMe")}
         </button>
       )}
       {guide && (
@@ -172,8 +187,8 @@ export default function Stadium3D({ scene }: { scene: SceneSpec }) {
           )}
         </div>
       )}
-      <p className="pointer-events-none absolute bottom-16 right-3 z-10 hidden rounded-md border border-line bg-card/95 px-3 py-1.5 text-xs text-ink3 sm:block">
-        اسحب ولفّ · قرّب بأصبعين
+      <p data-march={scene.mode === "march"} className="pointer-events-none absolute bottom-16 right-3 z-10 hidden data-[march=true]:!hidden rounded-md border border-line bg-card/95 px-3 py-1.5 text-xs text-ink3 sm:block">
+        {t("sd.drag")}
       </p>
     </div>
   );
@@ -184,6 +199,7 @@ export default function Stadium3D({ scene }: { scene: SceneSpec }) {
 function CameraRig({
   scene,
   focusSeat,
+  following,
   guide,
   dist,
   onProgress,
@@ -192,6 +208,7 @@ function CameraRig({
 }: {
   scene: SceneSpec;
   focusSeat: number;
+  following: boolean;
   guide: GuideState | null;
   dist: React.MutableRefObject<number>;
   onProgress: (pct: number) => void;
@@ -223,7 +240,7 @@ function CameraRig({
       controls.current.target.copy(target);
     }
     goal.current = { pos, target };
-  }, [scene.mode, scene.zone, aspect, camera]);
+  }, [scene.mode, scene.zone, aspect, camera, following]);
 
   useEffect(() => {
     if (!focusSeat || !scene.seat) return;
@@ -248,9 +265,35 @@ function CameraRig({
     goal.current = { pos: shotPosition({ target: [0, 0, 0], half: 14, elev: 38, azim: 25 }, s, aspect), target: s };
   }, [guide?.phase, guide?.run, scene.seat, aspect]);
 
+  const marchLen = useMemo(() => polyLength(scene.path), [scene.path]);
+  const chase = useMemo(() => ({ pos: new THREE.Vector3(), target: new THREE.Vector3(), dir: new THREE.Vector3() }), []);
+
   useFrame((_, dt) => {
     const c = controls.current;
     if (!c) return;
+    if (following) {
+      // ride just behind and above the graduate, looking along the route
+      const d = Math.max(0, Math.min(myDistance(scene), marchLen));
+      const here = pointAt(scene.path, d);
+      const ahead = pointAt(scene.path, Math.min(marchLen, d + 8));
+      const dir = chase.dir.set(ahead.x - here.x, 0, -(ahead.y - here.y));
+      if (dir.lengthSq() < 1e-4) dir.set(Math.cos(here.angle), 0, -Math.sin(here.angle));
+      dir.normalize();
+      if (Math.abs(d - scene.certAt) < 22) {
+        // at the stage: swing round to face the big screen showing their name
+        chase.pos.copy(v3(here)).add(new THREE.Vector3(18, 9, 0));
+        chase.target.set(scene.st.stage.x0, 6, 0);
+      } else {
+        chase.pos.copy(v3(here)).addScaledVector(dir, -12).add(new THREE.Vector3(0, 24, 0));
+        chase.target.copy(v3(here)).addScaledVector(dir, 14);
+      }
+      const k = 1 - Math.pow(0.05, dt);
+      camera.position.lerp(chase.pos, k);
+      c.target.lerp(chase.target, k);
+      c.update();
+      goal.current = null;
+      return;
+    }
 
     if (guide?.phase === "walking" && len > 0) {
       dist.current = Math.min(len, dist.current + GUIDE_SPEED * dt);
@@ -288,6 +331,7 @@ function CameraRig({
   return (
     <OrbitControls
       ref={controls}
+      enabled={!following}
       enableDamping
       dampingFactor={0.08}
       maxPolarAngle={Math.PI / 2.15}
@@ -303,16 +347,16 @@ function CameraRig({
 
 /* ---------------- static scenery ---------------- */
 
-function Ground() {
+function Ground({ p }: { p: Palette }) {
   return (
     <mesh rotation-x={-Math.PI / 2} position-y={-0.05}>
       <planeGeometry args={[1400, 1400]} />
-      <meshStandardMaterial color="#e2e7df" roughness={1} />
+      <meshStandardMaterial color={p.ground} roughness={1} />
     </mesh>
   );
 }
 
-function Stands({ st }: { st: StadiumFile }) {
+function Stands({ st, p }: { st: StadiumFile; p: Palette }) {
   const geos = useMemo(() => {
     const a = st.track.straight / 2;
     const r0 = st.track.inner_radius + st.track.width + 1.5;
@@ -327,14 +371,14 @@ function Stands({ st }: { st: StadiumFile }) {
     <group rotation-x={-Math.PI / 2}>
       {geos.map((g, i) => (
         <mesh key={i} geometry={g}>
-          <meshStandardMaterial color={i % 2 ? "#d9dae4" : "#cdd0da"} roughness={0.9} />
+          <meshStandardMaterial color={i % 2 ? p.standA : p.standB} roughness={0.9} />
         </mesh>
       ))}
     </group>
   );
 }
 
-function TrackAndField({ st }: { st: StadiumFile }) {
+function TrackAndField({ st, p }: { st: StadiumFile; p: Palette }) {
   const { track, ringGeo, fieldGeo } = useMemo(() => {
     const a = st.track.straight / 2;
     return {
@@ -371,21 +415,21 @@ function TrackAndField({ st }: { st: StadiumFile }) {
         <Line key={i} points={pts} color="#ffffff" lineWidth={1} transparent opacity={0.5} />
       ))}
       <mesh geometry={ringGeo} rotation-x={-Math.PI / 2} position-y={0.02}>
-        <meshStandardMaterial color="#b65a45" roughness={0.95} />
+        <meshStandardMaterial color={p.track} roughness={0.95} />
       </mesh>
       <mesh geometry={fieldGeo} rotation-x={-Math.PI / 2} position-y={0.01}>
-        <meshStandardMaterial color="#4f9a5c" roughness={1} />
+        <meshStandardMaterial color={p.infield} roughness={1} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={0.03}>
         <planeGeometry args={[st.field.w, st.field.h]} />
-        <meshStandardMaterial map={stripes} roughness={1} />
+        {p.night ? <meshStandardMaterial color={p.pitch} roughness={1} /> : <meshStandardMaterial map={stripes} roughness={1} />}
       </mesh>
     </group>
   );
 }
 
 /** Four floodlight towers outside the stands, angled in toward the pitch. */
-function Floodlights({ st }: { st: StadiumFile }) {
+function Floodlights({ st, night }: { st: StadiumFile; night: boolean }) {
   const a = st.track.straight / 2;
   const R = st.track.inner_radius + st.track.width + 1.5 + st.stands.depth + 6;
   const spots = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => ({ x: sx * (a + R * 0.707), z: sz * R * 0.707 })));
@@ -403,15 +447,22 @@ function Floodlights({ st }: { st: StadiumFile }) {
           </mesh>
           <mesh position={[0, 27, 0.75]}>
             <planeGeometry args={[6.2, 2.7]} />
-            <meshBasicMaterial color="#f6f2e9" toneMapped={false} />
+            <meshBasicMaterial color={night ? "#fff6d8" : "#f6f2e9"} toneMapped={false} />
           </mesh>
         </group>
       ))}
+      {night && (
+        <>
+          <directionalLight position={[-60, 80, -50]} intensity={0.9} color="#fff3d6" />
+          <directionalLight position={[60, 80, 50]} intensity={0.9} color="#fff3d6" />
+        </>
+      )}
     </group>
   );
 }
 
-function Stage({ st, accent, accentName, celebrate }: { st: StadiumFile; accent: string; accentName: string; celebrate: boolean }) {
+function Stage({ scene }: { scene: SceneSpec }) {
+  const { st, accent, accentName, celebrate } = scene;
   const s = st.stage;
   const w = s.x1 - s.x0;
   const d = s.y1 - s.y0;
@@ -428,12 +479,13 @@ function Stage({ st, accent, accentName, celebrate }: { st: StadiumFile; accent:
         <boxGeometry args={[1, 12, d + 6]} />
         <meshStandardMaterial color="#0b3442" />
       </mesh>
-      {[-10, 0, 10].map((z, i) => (
+      {[-10, 10].map((z) => (
         <mesh key={z} position={[s.x0 + 1.1, 7.5, z]} rotation-y={Math.PI / 2}>
-          <planeGeometry args={[i === 1 ? 11 : 8, i === 1 ? 6.5 : 5]} />
-          <meshBasicMaterial color={celebrate ? accent : i === 1 ? "#008540" : "#00573f"} toneMapped={false} />
+          <planeGeometry args={[7, 4.5]} />
+          <meshBasicMaterial color={celebrate ? accent : "#00573f"} toneMapped={false} />
         </mesh>
       ))}
+      <BigScreen scene={scene} position={[s.x0 + 1.12, 7.8, 0]} />
       {/* pylons */}
       {[-(d / 2 + 3.5), d / 2 + 3.5].map((z) => (
         <mesh key={z} position={[s.x0 + 2, 8, z]}>
@@ -441,7 +493,7 @@ function Stage({ st, accent, accentName, celebrate }: { st: StadiumFile; accent:
           <meshStandardMaterial color="#dac961" />
         </mesh>
       ))}
-      <Label text={celebrate ? `مبروك ${accentName}` : s.label} position={[cx, 16, 0]} bg={celebrate ? "#dac961" : "#003e51"} fg={celebrate ? "#003e51" : "#ffffff"} size={celebrate ? 0.04 : 0.032} />
+      <Label text={celebrate ? `مبروك ${accentName}` : tr(s.label)} position={[cx, 16, 0]} bg={celebrate ? "#dac961" : "#003e51"} fg={celebrate ? "#003e51" : "#ffffff"} size={celebrate ? 0.04 : 0.032} />
       {/* VIP block */}
       <mesh position={[(v.x0 + v.x1) / 2, 0.4, 0]}>
         <boxGeometry args={[v.x1 - v.x0, 0.8, v.y1 - v.y0]} />
@@ -451,7 +503,7 @@ function Stage({ st, accent, accentName, celebrate }: { st: StadiumFile; accent:
   );
 }
 
-function Screens({ st }: { st: StadiumFile }) {
+function Screens({ st, p }: { st: StadiumFile; p: Palette }) {
   return (
     <group>
       {st.screens.xs.flatMap((x) =>
@@ -463,7 +515,7 @@ function Screens({ st }: { st: StadiumFile }) {
             </mesh>
             <mesh position-y={4.6} rotation-y={y > 0 ? 0 : Math.PI}>
               <planeGeometry args={[4, 2.4]} />
-              <meshBasicMaterial color="#21272a" toneMapped={false} side={THREE.DoubleSide} />
+              <meshBasicMaterial color={p.screen} toneMapped={false} side={THREE.DoubleSide} />
             </mesh>
           </group>
         )),
@@ -484,7 +536,7 @@ function Seats({ scene }: { scene: SceneSpec }) {
     if (!m) return;
     const o = new THREE.Object3D();
     const c = new THREE.Color();
-    const dim = new THREE.Color("#c4cad1");
+    const dim = new THREE.Color(scene.palette.dimSeat);
     layout.seats.forEach((s, i) => {
       o.position.set(s.x, 0.35, -s.y);
       o.updateMatrix();
@@ -496,7 +548,7 @@ function Seats({ scene }: { scene: SceneSpec }) {
     });
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
-  }, [layout, zone]);
+  }, [layout, zone, scene.palette]);
 
   return (
     <group>
@@ -550,7 +602,7 @@ function SeatBeacon({ seat }: { seat: Pt }) {
         <ringGeometry args={[0.9, 1.2, 32]} />
         <meshBasicMaterial color="#003e51" transparent toneMapped={false} />
       </mesh>
-      <Label text="مقعدك" position={[0, 11.5, 0]} bg="#dac961" fg="#003e51" size={0.038} />
+      <Label text={t("sd.seat")} position={[0, 11.5, 0]} bg="#dac961" fg="#003e51" size={0.038} />
     </group>
   );
 }
@@ -577,7 +629,7 @@ function Campus({ st, gatheringId }: { st: StadiumFile; gatheringId: string }) {
               <boxGeometry args={[b.w, 12, b.h]} />
               <meshStandardMaterial color={mine ? "#dac961" : "#c4cad1"} />
             </mesh>
-            <Label text={mine ? `تجمّعك: ${b.label}` : b.label} position={[0, 16, 0]} bg={mine ? "#dac961" : "#ffffff"} fg={mine ? "#003e51" : "#3f4a50"} size={0.034} />
+            <Label text={mine ? t("sd.gatherAt", { place: tr(b.label) }) : tr(b.label)} position={[0, 16, 0]} bg={mine ? "#dac961" : "#ffffff"} fg={mine ? "#003e51" : "#3f4a50"} size={0.034} />
           </group>
         );
       })}
@@ -627,9 +679,9 @@ function RouteLines({ scene, guiding }: { scene: SceneSpec; guiding: boolean }) 
         </>
       )}
       {scene.mode === "march" && (
-        <Label text="استلام الشهادة" position={v3(scene.st.points.certificate, 6)} bg="#dac961" fg="#003e51" size={0.034} />
+        <Label text={t("sd.certPoint")} position={v3(scene.st.points.certificate, 6)} bg="#dac961" fg="#003e51" size={0.034} />
       )}
-      {(scene.mode === "arrival" || scene.mode === "march") && <Label text={scene.st.points.march_start.label} position={v3(scene.st.points.march_start, 4)} bg="#008540" fg="#ffffff" size={0.03} />}
+      {(scene.mode === "arrival" || scene.mode === "march" || scene.mode === "gateSeat") && <Label text={scene.st.points.march_start.label} position={v3(scene.st.points.march_start, 4)} bg="#008540" fg="#ffffff" size={0.03} />}
     </group>
   );
 }
@@ -649,7 +701,7 @@ function Walker({ scene }: { scene: SceneSpec }) {
         <capsuleGeometry args={[0.7, 1.2, 6, 12]} />
         <meshStandardMaterial color="#dac961" />
       </mesh>
-      <Label text="أنت" position={[0, 5, 0]} bg="#003e51" fg="#ffffff" size={0.034} />
+      <Label text={t("sd.you")} position={[0, 5, 0]} bg="#003e51" fg="#ffffff" size={0.034} />
     </group>
   );
 }
@@ -699,7 +751,7 @@ function Marchers({ scene }: { scene: SceneSpec }) {
           <capsuleGeometry args={[0.8, 1.4, 6, 12]} />
           <meshStandardMaterial color="#dac961" />
         </mesh>
-        <Label text="أنت" position={[0, 5.5, 0]} bg="#003e51" fg="#ffffff" size={0.038} />
+        <Label text={t("sd.you")} position={[0, 5.5, 0]} bg="#003e51" fg="#ffffff" size={0.038} />
       </group>
     </group>
   );
@@ -763,5 +815,64 @@ function Flags({ scene }: { scene: SceneSpec }) {
         </group>
       ))}
     </group>
+  );
+}
+
+/* ---------------- big screen ---------------- */
+
+function drawScreen(ctx: CanvasRenderingContext2D, W: number, H: number, lines: { text: string; size: number; color: string }[]) {
+  ctx.fillStyle = "#003e51";
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#008540";
+  ctx.fillRect(0, H - 14, W, 14);
+  const font = getComputedStyle(document.body).fontFamily || "sans-serif";
+  ctx.direction = "rtl";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const total = lines.reduce((a, l) => a + l.size * 1.3, 0);
+  let y = (H - total) / 2;
+  for (const l of lines) {
+    ctx.font = `700 ${l.size}px ${font}`;
+    ctx.fillStyle = l.color;
+    y += l.size * 0.65;
+    ctx.fillText(l.text, W / 2, y, W - 60);
+    y += l.size * 0.65;
+  }
+}
+
+/** Centre screen behind the stage: the batch title, then the graduate's name on their turn. */
+function BigScreen({ scene, position }: { scene: SceneSpec; position: [number, number, number] }) {
+  const d = myDistance(scene);
+  const myTurn = scene.mode === "march" && d > scene.certAt - 30 && d < scene.certAt + 25;
+  const { myName, myCollege } = scene;
+  const tex = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1024;
+    canvas.height = 600;
+    drawScreen(
+      canvas.getContext("2d")!,
+      canvas.width,
+      canvas.height,
+      myTurn
+        ? [
+            { text: t("sd.screen.congrats"), size: 64, color: "#dac961" },
+            { text: myName, size: 112, color: "#ffffff" },
+            { text: myCollege, size: 52, color: "#cfe3d8" },
+          ]
+        : [
+            { text: t("sd.screen.title"), size: 88, color: "#ffffff" },
+            { text: t("sd.screen.uni"), size: 50, color: "#cfe3d8" },
+          ],
+    );
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }, [myTurn, myName, myCollege]);
+  useEffect(() => () => tex.dispose(), [tex]);
+  return (
+    <mesh position={position} rotation-y={Math.PI / 2}>
+      <planeGeometry args={[12, 7]} />
+      <meshBasicMaterial map={tex} toneMapped={false} />
+    </mesh>
   );
 }

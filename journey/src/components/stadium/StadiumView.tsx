@@ -21,17 +21,20 @@ import {
   type Layout,
 } from "@/lib/stadium";
 import type { Pt } from "@/lib/types";
+import { riyadhDateTime } from "@/lib/time";
+import { DAY, NIGHT } from "./theme";
 import type { VisualProps } from "../visuals/StationVisual";
 import Icon from "../ui/Icon";
 import Stadium2D from "./Stadium2D";
 import type { SceneSpec } from "./scene";
+import { t, tr, type StringKey } from "@/lib/i18n";
 
 const Stadium3D = dynamic(() => import("./Stadium3D"), {
   ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-sm text-ink3">لحظات ونجهّز الاستاد</div>,
+  loading: () => <div className="grid h-full place-items-center text-sm text-ink3">{t("sd.loading")}</div>,
 });
 
-export type StadiumMode = "arrival" | "seat" | "march" | "exit";
+export type StadiumMode = "arrival" | "seat" | "march" | "exit" | "gateSeat";
 
 const layoutCache = new WeakMap<object, Layout>();
 
@@ -49,14 +52,15 @@ function canUse3D(): boolean {
   }
 }
 
-const MODE_COPY: Record<StadiumMode, { title: string; hint: string }> = {
-  arrival: { title: "طريقك للاستاد", hint: "من التجمع للبوابة الشرقية" },
-  seat: { title: "مقعدك", hint: "قرّب ولفّ لين تلقى كليتك" },
-  march: { title: "محاكاة المسيرة", hint: "العلامة الذهبية هي أنت" },
-  exit: { title: "طريق الطلعة", hint: "من مقعدك لمخرجك" },
+const MODE_COPY: Record<StadiumMode, { title: StringKey; hint: StringKey }> = {
+  arrival: { title: "sd.arrival", hint: "sd.arrival.h" },
+  seat: { title: "sd.seat", hint: "sd.seat.h" },
+  march: { title: "sd.march", hint: "sd.march.h" },
+  exit: { title: "sd.exit", hint: "sd.exit.h" },
+  gateSeat: { title: "sd.gateSeat", hint: "sd.gateSeat.h" },
 };
 
-export default function StadiumView({ data, me, mode }: VisualProps & { mode: StadiumMode }) {
+export default function StadiumView({ data, me, mode, now }: VisualProps & { mode: StadiumMode }) {
   const layout = useMemo(() => {
     let l = layoutCache.get(data);
     if (!l) {
@@ -80,7 +84,7 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
   };
 
   const path: Pt[] = useMemo(() => {
-    if (mode === "arrival") return arrivalPath(data, me, seat);
+    if (mode === "arrival" || mode === "gateSeat") return arrivalPath(data, me, seat);
     if (mode === "seat") return seat ? seatPath(data, seat) : [];
     if (mode === "exit") return exitPath(data, me, seat);
     return data.stadium.march_route;
@@ -96,7 +100,7 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
   const routeLen = useMemo(() => polyLength(path), [path]);
   const tailLen = marchers.length ? marchers[marchers.length - 1].offset : 0;
   const total = mode === "march" ? routeLen + tailLen : routeLen;
-  const speed = mode === "march" ? 9 : mode === "arrival" ? 45 : 20; // metres per second (sped up)
+  const speed = mode === "march" ? 9 : mode === "arrival" || mode === "gateSeat" ? 45 : 20; // metres per second (sped up)
   const meMarcher = marchers.find((m) => m.isMe);
   const certAt = useMemo(() => {
     // distance along the route where the certificate point sits
@@ -155,6 +159,13 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
     if (myPos < certAt - 5 && gotCert) setGotCert(false);
   }, [mode, myPos, certAt, gotCert]);
 
+  // The ceremony starts at 8 pm: from an hour before sunset on the day, show the stadium at night.
+  const meta = data.stations.meta;
+  const start = riyadhDateTime(meta.ceremony.date, meta.ceremony.start);
+  const autoNight = +now > +start - 3 * 3600_000 && +now < +start + 8 * 3600_000;
+  const [nightPick, setNightPick] = useState<boolean | null>(null);
+  const night = nightPick ?? autoNight;
+
   const scene: SceneSpec = {
     st: data.stadium,
     mode,
@@ -164,7 +175,7 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
     path,
     head,
     marchers,
-    showCampus: mode === "arrival" || mode === "exit",
+    showCampus: mode === "arrival" || mode === "exit" || mode === "gateSeat",
     gatheringId: me.gatheringId,
     exitName: me.exit,
     guidePath: guide,
@@ -172,6 +183,11 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
     accent: me.college.color,
     accentName: me.college.short,
     celebrate: mode === "march" && !!meMarcher && myPos >= certAt && myPos < certAt + 60,
+    palette: night ? NIGHT : DAY,
+    certAt,
+    myOffset: mode === "march" && meMarcher ? meMarcher.offset : 0,
+    myName: me.graduate?.name ?? me.profile.name,
+    myCollege: me.college.name,
   };
 
   const copy = MODE_COPY[mode];
@@ -182,13 +198,21 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
 
   return (
     <div className="space-y-3">
-      <div className="relative overflow-hidden rounded-md border border-line bg-[#e9ede8]">
+      <div className="relative overflow-hidden rounded-md border border-line" style={{ background: scene.palette.sky }}>
         <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-3">
           <div className="rounded-md border border-line bg-card/95 px-3 py-2">
-            <p className="text-sm font-semibold text-petrol">{copy.title}</p>
-            <p className="text-xs text-ink3">{copy.hint}</p>
+            <p className="text-sm font-semibold text-petrol">{t(copy.title)}</p>
+            <p className="text-xs text-ink3">{t(copy.hint)}</p>
           </div>
-          <div className="flex shrink-0 overflow-hidden rounded-md border border-line bg-card text-xs" role="tablist" aria-label="طريقة العرض">
+          <div className="flex shrink-0 gap-1.5">
+          <button
+            onClick={() => setNightPick(!night)}
+            aria-pressed={night}
+            className={`rounded-md border px-3 py-1.5 text-xs font-semibold ${night ? "border-petrol bg-petrol text-white" : "border-line bg-card text-ink2 hover:bg-sunk"}`}
+          >
+            {t(night ? "sd.night" : "sd.day")}
+          </button>
+          <div className="flex shrink-0 overflow-hidden rounded-md border border-line bg-card text-xs" role="tablist" aria-label={t("sd.view")}>
             {(["3d", "2d"] as const).map((v) => (
               <button
                 key={v}
@@ -200,6 +224,7 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
                 {v === "3d" ? "3D" : "2D"}
               </button>
             ))}
+          </div>
           </div>
         </div>
 
@@ -217,7 +242,7 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
               className="absolute inset-x-0 bottom-16 z-10 mx-auto flex w-fit items-center gap-2 rounded-md bg-petrol px-4 py-2 text-sm font-semibold text-white"
             >
               <Icon name="certificate" size={18} className="text-gold" />
-              هنا تاخذ شهادتك
+              {t("sd.cert")}
             </motion.div>
           )}
         </AnimatePresence>
@@ -229,7 +254,7 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
               setPlaying((p) => !p);
             }}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-green text-white hover:bg-forest"
-            aria-label={playing ? "إيقاف" : "تشغيل"}
+            aria-label={t(playing ? "sd.pause" : "sd.play")}
           >
             <Icon name={playing ? "pause" : "play"} size={18} />
           </button>
@@ -245,14 +270,14 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
               setPlaying(false);
               scrub(Number(e.target.value));
             }}
-            aria-label="تقدم المحاكاة"
+            aria-label={t("sd.progress")}
             dir="rtl"
           />
         </div>
       </div>
 
       {mode === "march" && me.marchGroup && <MarchOrder data={data} me={me} />}
-      {mode === "seat" && <Legend layout={layout} myZone={me.zone} />}
+      {(mode === "seat" || mode === "gateSeat") && <Legend layout={layout} myZone={me.zone} />}
     </div>
   );
 }
@@ -261,7 +286,7 @@ function MarchOrder({ data, me }: Pick<VisualProps, "data" | "me">) {
   const g = me.marchGroup!;
   return (
     <div className="rounded-md border border-line p-4">
-      <p className="text-[13px] font-semibold text-petrol">ترتيب {g.id} في المسيرة</p>
+      <p className="text-[13px] font-semibold text-petrol">{t("sd.order", { group: tr(g.id) })}</p>
       <p className="mb-3 text-xs text-ink3">{g.flag}</p>
       <ol className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
         {g.order.map((code, i) => {
@@ -278,7 +303,7 @@ function MarchOrder({ data, me }: Pick<VisualProps, "data" | "me">) {
             >
               <span className="tnum text-lg font-bold text-petrol">{i + 1}</span>
               <span className="text-xs font-medium leading-snug">{c.short}</span>
-              {mine && <span className="mt-1 text-xs font-semibold text-forest">كليتك</span>}
+              {mine && <span className="mt-1 text-xs font-semibold text-forest">{t("sd.yourCollege")}</span>}
             </motion.li>
           );
         })}

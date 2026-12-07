@@ -6,9 +6,11 @@ import {
   Crosshair, Cube, Door, FlagPennant, GraduationCap, Hash, IdentificationCard, Info, LetterCircleP, List,
   MapPin, MapTrifold, Pause, PencilSimple, PersonSimpleWalk, Play, Prohibit, SealCheck, ShareNetwork, SignOut,
   Signpost, SoccerBall, LockSimple, LockSimpleOpen, Lifebuoy, Phone, EnvelopeSimple, DownloadSimple, ArrowCounterClockwise, Confetti, Heart, Eye, UserCircle, Trophy, SpeakerHigh, SpeakerSlash, Star, Ticket, TrafficSignal, UsersThree, WarningCircle, X, Gift, Camera, QrCode, ChartBar, ShieldCheck, Gauge,
+  User, Wheelchair, ChatCircleText,
   type Icon as PhosphorIcon, type IconWeight,
 } from "@phosphor-icons/react";
 import type { IconName } from "@/lib/icons";
+import { useLang } from "@/lib/i18n";
 
 // One icon family for the whole product (the guideline asks for filled icons in brand colours).
 const MAP: Record<IconName, PhosphorIcon> = {
@@ -23,6 +25,7 @@ const MAP: Record<IconName, PhosphorIcon> = {
   lock: LockSimple, unlock: LockSimpleOpen, help: Lifebuoy, phone: Phone, mail: EnvelopeSimple, download: DownloadSimple,
   replay: ArrowCounterClockwise, confetti: Confetti, heart: Heart, eye: Eye, user: UserCircle, trophy: Trophy,
   camera: Camera, qr: QrCode, chart: ChartBar, shield: ShieldCheck, gauge: Gauge,
+  person: User, wheelchair: Wheelchair, chat: ChatCircleText,
 };
 
 export default function Icon({
@@ -38,6 +41,8 @@ export default function Icon({
   className?: string;
   color?: string;
 }) {
-  const C = MAP[name];
+  // "next"/"prev" point the reading direction: left in Arabic, right in English
+  const ltr = useLang() === "en";
+  const C = ltr && name === "next" ? CaretRight : ltr && name === "prev" ? CaretLeft : MAP[name];
   return <C size={size} weight={weight} className={className} color={color} aria-hidden focusable={false} />;
 }

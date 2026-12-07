@@ -1,29 +1,78 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { load, save } from "./storage";
+
 /**
- * Feature flags for variants judges and the team can switch on from the URL:
- *   /?ff=secure-login            turn a flag on (several: ?ff=a,b)
- *   /?ff=off                     turn them all off
- * Kept in sessionStorage so a reload or an in-app navigation stays in the variant.
+ * Hot-swappable variants. Big changes suggested by testers ship behind a flag so the
+ * team can flip between the old and new version on the live site and compare.
+ *
+ * Add a flag: put an entry here, then branch on `useFlag("my-flag")` in the component.
+ * Turn it on:  /?ff=my-flag   off: /?ff=-my-flag   or the toggles on /flags/.
+ * The choice is remembered on that phone, and every feedback note records the active flags.
  */
-export type Flag = "secure-login";
+export const FLAGS: Record<string, { label: string; description: string; issue?: number }> = {
+  "merged-stations": {
+    label: "محطات مدموجة",
+    description: "موعد الروب واستلامه بمحطة وحدة، والبوابة مع المقعد بخريطة وحدة",
+    issue: 16,
+  },
+  "merged-transport": {
+    label: "المواقف والباصات بصفحة وحدة",
+    description: "موقفك حسب جنسك وسكنك، وأقرب محطة باص منه",
+    issue: 17,
+  },
+  "secure-login": {
+    label: "دخول بالرقم الجامعي",
+    description: "بدل قائمة الأسماء: الرقم الجامعي ورمز لمرة وحدة",
+    issue: 12,
+  },
+};
 
-const KEY = "gj57:ff";
+export type FlagName = keyof typeof FLAGS;
 
-export function readFlags(): Set<string> {
-  const flags = new Set<string>();
-  try {
-    const stored = window.sessionStorage.getItem(KEY);
-    if (stored) stored.split(",").forEach((f) => f && flags.add(f));
-    const q = new URLSearchParams(window.location.search).get("ff");
-    if (q) {
-      if (q === "off") flags.clear();
-      else q.split(",").forEach((f) => f.trim() && flags.add(f.trim()));
-      window.sessionStorage.setItem(KEY, [...flags].join(","));
+const KEY = "flags";
+const listeners = new Set<() => void>();
+let state: Record<string, boolean> | null = null;
+const EMPTY: Record<string, boolean> = {};
+
+function read(): Record<string, boolean> {
+  if (state) return state;
+  state = { ...load<Record<string, boolean>>(KEY, {}) };
+  // ?ff=a,b,-c turns a and b on and c off, and remembers it
+  const q = new URLSearchParams(window.location.search).get("ff");
+  if (q) {
+    for (const raw of q.split(",")) {
+      const name = raw.trim().replace(/^-/, "");
+      if (name) state[name] = !raw.trim().startsWith("-");
     }
-  } catch {
-    /* storage blocked: the URL still works for this load */
-    new URLSearchParams(window.location.search).get("ff")?.split(",").forEach((f) => flags.add(f.trim()));
+    save(KEY, state);
   }
-  return flags;
+  return state;
 }
 
-export const hasFlag = (f: Flag) => readFlags().has(f);
+export function setFlag(name: string, on: boolean) {
+  state = { ...read(), [name]: on };
+  save(KEY, state);
+  listeners.forEach((l) => l());
+}
+
+export function activeFlags(): string[] {
+  if (typeof window === "undefined") return [];
+  return Object.entries(read())
+    .filter(([k, v]) => v && k in FLAGS)
+    .map(([k]) => k);
+}
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+export function useFlags(): Record<string, boolean> {
+  return useSyncExternalStore(subscribe, read, () => EMPTY);
+}
+
+export function useFlag(name: FlagName): boolean {
+  return !!useFlags()[name as string];
+}

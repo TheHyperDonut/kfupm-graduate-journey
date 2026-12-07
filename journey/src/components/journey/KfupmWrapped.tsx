@@ -3,13 +3,16 @@
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { celebrateFinale } from "@/lib/celebrate";
+import { familyMessages, type FamilyMessage } from "@/lib/familyMessage";
 import type { Me } from "@/lib/personalize";
 import { shareOrDownload } from "@/lib/shareCard";
 import { sfx } from "@/lib/sound";
+import { ownerKey } from "@/lib/ticketing";
 import type { AppData } from "@/lib/types";
 import { num, renderWrappedCard, wrappedFacts, type WrappedFacts } from "@/lib/wrapped";
 import Icon from "../ui/Icon";
 import { btn } from "../ui/styles";
+import FamilyMessageSlide from "../wrapped/FamilyMessageSlide";
 
 interface Props {
   open: boolean;
@@ -19,12 +22,13 @@ interface Props {
   doneCount: number;
 }
 
-const SLIDES = 4;
-const DURATION = [7, 7, 9]; // seconds per slide before it moves on; the last one stays
-const BG = ["#003e51", "#f6f2e9", "#00573f", "#003e51"];
+const SLIDES = 5;
+const DURATION = [7, 7, 9, 14]; // seconds per slide before it moves on; the last one stays
+const BG = ["#003e51", "#f6f2e9", "#00573f", "#003e51", "#003e51"];
 
 /**
- * "ملخص رحلتك في البترول": a four-slide story shown after the final station.
+ * "ملخص رحلتك في البترول": a five-slide story shown after the final station. The fourth
+ * slide is the family's message from their ticket page, hidden until now.
  * Tap the left half (forward in RTL) or swipe to move; it plays on its own and
  * stops on the last slide, where the graduate can save or share their card.
  */
@@ -36,6 +40,7 @@ export default function KfupmWrapped({ open, onClose, data, me, doneCount }: Pro
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
   const finaleShown = useRef(false);
+  const [messages, setMessages] = useState<FamilyMessage[] | null>(null);
 
   const go = useCallback(
     (n: number) => {
@@ -53,13 +58,15 @@ export default function KfupmWrapped({ open, onClose, data, me, doneCount }: Pro
     setI(0);
     setSaved(null);
     finaleShown.current = false;
+    setMessages(null);
+    familyMessages(ownerKey(me)).then(setMessages, () => setMessages([]));
     const t = setTimeout(celebrateFinale, 250);
     document.body.style.overflow = "hidden";
     return () => {
       clearTimeout(t);
       document.body.style.overflow = "";
     };
-  }, [open]);
+  }, [open, me]);
 
   // the closing slide gets its own confetti, once
   useEffect(() => {
@@ -176,7 +183,8 @@ export default function KfupmWrapped({ open, onClose, data, me, doneCount }: Pro
                   {i === 0 && <SlideHello f={f} />}
                   {i === 1 && <SlideNumbers f={f} />}
                   {i === 2 && <SlideBatch f={f} />}
-                  {i === 3 && <SlideClosing f={f} busy={busy} saved={saved} onSave={save} onReplay={() => go(0)} onClose={onClose} />}
+                  {i === 3 && <div className="my-auto"><FamilyMessageSlide messages={messages} firstName={me.firstName} /></div>}
+                  {i === 4 && <SlideClosing f={f} busy={busy} saved={saved} onSave={save} onReplay={() => go(0)} onClose={onClose} />}
                 </motion.div>
               </AnimatePresence>
             </motion.div>
