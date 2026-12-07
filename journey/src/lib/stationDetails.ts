@@ -66,7 +66,7 @@ function personalFacts(s: Station, me: Me, data: AppData): Detail[] {
         ...(me.gownDate ? [{ icon: "calendar" as const, label: "يومك", value: formatDay(parseRiyadh(me.gownDate)) }] : []),
       ];
     case "invitations":
-      return [{ icon: "ticket" as const, label: "تذاكر ضيوفك", value: `${me.guestTickets} + 1 زيادة لو حضرت البروفة`, tone: "key" }];
+      return [{ icon: "ticket" as const, label: "دعواتك", value: ["دعوتين لك من الحين", "الثالثة تنفتح بعد البروفة", "الرابعة تشتريها من Vibook"], tone: "key" }];
     case "rehearsal":
       return [
         { icon: "clock" as const, label: "الموعد", value: `${formatDayTime(riyadhDateTime(meta.rehearsal.date, meta.rehearsal.start))} حتى ${formatTime(riyadhDateTime(meta.rehearsal.date, meta.rehearsal.end))}`, tone: "key" },

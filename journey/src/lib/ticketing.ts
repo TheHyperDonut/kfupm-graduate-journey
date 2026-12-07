@@ -11,9 +11,17 @@ import { load, save } from "./storage";
  */
 export type TicketStatus = "free" | "sent";
 
+/**
+ * Invitation policy (tester feedback, #18): two invites for everyone, a third
+ * once rehearsal attendance is confirmed, and a fourth bought on Vibook.
+ * Payment stays on Vibook; this site only hands off to it.
+ */
+export const INVITES = { base: 2, rehearsal: 1, vibook: 1 } as const;
+
 export interface GuestTicket {
   id: string;
-  kind: "guest" | "bonus";
+  /** guest: free invite · bonus: unlocked by the rehearsal · vibook: bought on Vibook (handoff only) */
+  kind: "guest" | "bonus" | "vibook";
   status: TicketStatus;
   guestName?: string;
   guestPhone?: string;
@@ -51,10 +59,10 @@ const demo: TicketProvider = {
   async list(me, rehearsalDone) {
     const owner = ownerKey(me);
     const saved = load<Record<string, Partial<GuestTicket>>>(`tickets:${owner}`, {});
-    const n = me.guestTickets;
-    return Array.from({ length: n + 1 }, (_, i) => {
+    const n = INVITES.base;
+    const issued = Array.from({ length: n + INVITES.rehearsal }, (_, i) => {
       const id = `${owner}-${i + 1}`;
-      const bonus = i === n;
+      const bonus = i >= n;
       const c = code(owner, i + 1);
       return {
         id,
@@ -65,6 +73,9 @@ const demo: TicketProvider = {
         ...saved[id],
       } as GuestTicket;
     });
+    // The fourth is never issued here: it is a handoff to Vibook, which sells and issues it.
+    const bought: GuestTicket = { id: `${owner}-vibook`, kind: "vibook", status: "free", qr: "" };
+    return [...issued, bought];
   },
   async send(me, ticketId, guest) {
     const owner = ownerKey(me);

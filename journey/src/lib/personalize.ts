@@ -118,7 +118,7 @@ export function buildMe(data: AppData, profile: Profile): Me {
     exit: graduate?.stadium_exit ?? stationBlock("after").exit ?? "",
     gathering: graduate?.gathering_point ?? gather.label,
     gatheringId: gather.building,
-    guestTickets: graduate?.guest_tickets ?? 2,
+    guestTickets: 2, // policy (#18): two invites for everyone; the record field is ignored
     gownDate: graduate?.gown_pickup_date,
     gownLocation: graduate?.gown_pickup_location ?? stationBlock("gown-pickup").location,
   };

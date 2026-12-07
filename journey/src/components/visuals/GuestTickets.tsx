@@ -7,6 +7,7 @@ import { load } from "@/lib/storage";
 import { ticketUrl, ticketing, whatsappLink, type GuestTicket } from "@/lib/ticketing";
 import { formatDate, riyadhDateTime } from "@/lib/time";
 import Icon from "../ui/Icon";
+import Sheet from "../ui/Sheet";
 import { btn } from "../ui/styles";
 import VibookMark from "../ui/VibookMark";
 import type { VisualProps } from "./StationVisual";
@@ -14,10 +15,14 @@ import type { VisualProps } from "./StationVisual";
 /** Vibook page for the ceremony; until organisers publish it, KFUPM's Vibook hub. */
 const VIBOOK_URL = process.env.NEXT_PUBLIC_VIBOOK_EVENT_URL ?? "https://vibook.app/uni/kfupm";
 
-/** Invitations station: assign each guest ticket to a person, get a QR, send it on WhatsApp. */
+/**
+ * Invitations station: two invites to hand out, a third after the rehearsal,
+ * and a fourth bought on Vibook. Each issued ticket gets a QR and goes out on WhatsApp.
+ */
 export default function GuestTickets({ data, me }: VisualProps) {
   const [tickets, setTickets] = useState<GuestTicket[] | null>(null);
   const [error, setError] = useState(false);
+  const [buying, setBuying] = useState(false);
   const meta = data.stations.meta;
   const date = formatDate(riyadhDateTime(meta.ceremony.date, meta.ceremony.start));
 
@@ -30,7 +35,7 @@ export default function GuestTickets({ data, me }: VisualProps) {
 
   const replace = (t: GuestTicket) => setTickets((all) => all?.map((x) => (x.id === t.id ? t : x)) ?? null);
   const sent = tickets?.filter((t) => t.status === "sent").length ?? 0;
-  const usable = tickets?.filter((t) => !t.locked).length ?? 0;
+  const usable = tickets?.filter((t) => !t.locked && t.kind !== "vibook").length ?? 0;
 
   return (
     <div className="rounded-md border border-line bg-sunk p-3 sm:p-4" data-no-swipe>
@@ -49,9 +54,13 @@ export default function GuestTickets({ data, me }: VisualProps) {
       {!tickets && !error && <p className="p-3 text-sm text-ink3">لحظة…</p>}
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {tickets?.map((t, i) => (
+        {tickets?.map((t, i) =>
+          t.kind === "vibook" ? (
+            <BuyCard key={t.id} onOpen={() => setBuying(true)} />
+          ) : (
           <Ticket key={t.id} t={t} n={i + 1} onChange={replace} link={(x) => whatsappLink(x, me, meta.ceremony.venue, date)} view={(x) => ticketUrl(x, me, meta.ceremony.venue, date)} send={(g) => ticketing.send(me, t.id, g)} revoke={() => ticketing.revoke(me, t.id)} />
-        ))}
+          ),
+        )}
       </div>
       <a
         href={VIBOOK_URL}
@@ -63,6 +72,71 @@ export default function GuestTickets({ data, me }: VisualProps) {
         <VibookMark size={18} />
         <Icon name="external" size={16} />
       </a>
+
+      <Sheet open={buying} onClose={() => setBuying(false)} title="الدعوة الرابعة">
+        <VibookHandoff date={date} venue={meta.ceremony.venue} />
+      </Sheet>
+    </div>
+  );
+}
+
+/** Fourth invite: not issued here. A card that opens the Vibook handoff. */
+function BuyCard({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button onClick={onOpen} className="flex items-center gap-3 rounded-lg border border-black/10 bg-white p-4 text-start hover:bg-[#f6f6f6]">
+      <Icon name="ticket" size={24} className="shrink-0 text-[#0a0a0a]" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-[#0a0a0a]">الدعوة الرابعة</span>
+        <span className="block text-sm text-[#595959]">تشتريها من Vibook</span>
+      </span>
+      <Icon name="next" size={16} weight="bold" className="text-[#595959]" />
+    </button>
+  );
+}
+
+/**
+ * Handoff to Vibook for the paid fourth invite. Nothing is paid or collected
+ * on this site: Vibook sells the ticket, takes payment and issues the QR.
+ */
+function VibookHandoff({ date, venue }: { date: string; venue: string }) {
+  return (
+    <div className="pb-2 text-[#0a0a0a]">
+      <div className="mb-4 flex flex-col items-center gap-2 rounded-lg border border-black/10 bg-[#f6f6f6] px-4 py-6 text-center">
+        <VibookMark size={44} />
+        <p className="mt-2 text-lg font-bold">اشترِ من Vibook</p>
+        <p className="text-sm text-[#595959]">
+          حفل تخرج الدفعة 57 · {date}
+          <br />
+          {venue}
+        </p>
+      </div>
+      <ol className="mb-4 space-y-2 text-sm text-ink2">
+        <li className="flex gap-2">
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-sm bg-[#0a0a0a] text-xs font-bold text-white">1</span>
+          تفتح صفحة الحفل في Vibook.
+        </li>
+        <li className="flex gap-2">
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-sm bg-[#0a0a0a] text-xs font-bold text-white">2</span>
+          تدفع هناك بحسابك في Vibook.
+        </li>
+        <li className="flex gap-2">
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-sm bg-[#0a0a0a] text-xs font-bold text-white">3</span>
+          توصل التذكرة لضيفك من Vibook برمز QR.
+        </li>
+      </ol>
+      <a
+        href={VIBOOK_URL}
+        target="_blank"
+        rel="noreferrer"
+        className={`${btn} h-12 w-full bg-[#0a0a0a] text-base text-white hover:bg-black`}
+      >
+        كمّل في Vibook
+        <Icon name="external" size={18} />
+      </a>
+      <p className="mt-3 text-center text-xs text-[#595959]">
+        الدفع كله عند Vibook. ما ندخل أي بيانات دفع هنا.
+      </p>
+      <p className="mt-1 text-center text-xs text-ink3">لكل خريج دعوتين، وثالثة بعد البروفة، ورابعة من Vibook.</p>
     </div>
   );
 }
