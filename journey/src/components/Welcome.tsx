@@ -18,7 +18,7 @@ export default function Welcome({ data, me, onContinue }: { data: AppData; me: M
   const ceremony = riyadhDateTime(meta.ceremony.date, meta.ceremony.start);
 
   useEffect(() => {
-    const t = setTimeout(celebrateGrand, 2700); // when the cap lands
+    const t = setTimeout(celebrateGrand, 3100); // when they step out dressed
     return () => clearTimeout(t);
   }, []);
 

@@ -133,34 +133,3 @@ export function RehearsalVisual({ data }: VisualProps) {
     </Frame>
   );
 }
-
-/* 7 · buses: a shuttle loops from your pickup point to the stadium */
-export function BusVisual({ station, me }: VisualProps) {
-  const block = (me.isFemale ? station.female : station.male) as { pickup?: string } | null;
-  return (
-    <Frame>
-      <svg viewBox="0 0 360 160" className="h-full w-full max-w-lg">
-        <path id="busroute" d="M40 110 C 110 30, 200 150, 320 60" fill="none" stroke="#ffffff" strokeWidth="16" strokeLinecap="round" />
-        <path d="M40 110 C 110 30, 200 150, 320 60" fill="none" stroke="var(--line-2)" strokeWidth="1" strokeDasharray="0" />
-        <path d="M40 110 C 110 30, 200 150, 320 60" fill="none" stroke="var(--green)" strokeWidth="2.5" strokeDasharray="6 8">
-          <animate attributeName="stroke-dashoffset" from="0" to="-56" dur="1.4s" repeatCount="indefinite" />
-        </path>
-        <circle cx="40" cy="110" r="8" fill="var(--card)" stroke="var(--green)" strokeWidth="3" />
-        <rect x="309" y="49" width="22" height="22" rx="3" fill="var(--petrol)" />
-        <text x="40" y="140" textAnchor="middle" fill="var(--ink)" fontSize="12" fontWeight="600">{block?.pickup ?? "محطتك"}</text>
-        <text x="320" y="36" textAnchor="middle" fill="var(--petrol)" fontSize="12" fontWeight="700">الاستاد</text>
-        <g>
-          <animateMotion dur="6s" repeatCount="indefinite" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1">
-            <mpath href="#busroute" />
-          </animateMotion>
-          <rect x="-16" y="-9" width="32" height="18" rx="4" fill="var(--petrol)" />
-          <rect x="-12" y="-6" width="7" height="6" rx="1" fill="#cfe0e6" />
-          <rect x="-3" y="-6" width="7" height="6" rx="1" fill="#cfe0e6" />
-          <rect x="6" y="-6" width="6" height="6" rx="1" fill="#cfe0e6" />
-          <circle cx="-9" cy="9" r="3" fill="var(--gray-dark)" />
-          <circle cx="9" cy="9" r="3" fill="var(--gray-dark)" />
-        </g>
-      </svg>
-    </Frame>
-  );
-}

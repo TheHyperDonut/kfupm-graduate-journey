@@ -35,7 +35,7 @@ export default function ProgressRail({ stations, index, todayIdx, done, now, onS
             <div key={s.id} className="flex snap-center items-start" data-i={i}>
               {i > 0 && <div className={`mt-[17px] h-px w-3 shrink-0 ${isDone || done.includes(stations[i - 1].id) ? "bg-green" : "bg-line2"}`} />}
               <button onClick={() => onSelect(i)} className="flex w-[60px] shrink-0 flex-col items-center gap-1" aria-current={active ? "step" : undefined} aria-label={`${s.order}. ${s.title}`}>
-                <Dot n={s.order} active={active} done={isDone} closed={stationStatus(s, now) === "closed"} />
+                <Dot n={s.order} active={active} done={isDone} closed={stationStatus(s, now) === "closed"} locked={stationStatus(s, now) === "upcoming"} />
                 <span className={`line-clamp-2 text-center text-xs leading-tight ${active ? "font-semibold text-petrol" : "text-ink3"}`}>{s.title}</span>
                 {i === todayIdx && <span className="rounded-sm bg-gold px-1 text-xs font-semibold text-petrol">اليوم</span>}
               </button>
@@ -57,7 +57,7 @@ export default function ProgressRail({ stations, index, todayIdx, done, now, onS
                   aria-current={i === index ? "step" : undefined}
                   className={`flex w-full items-center gap-3 px-4 py-2.5 text-start transition-colors ${i === index ? "bg-mist" : "hover:bg-sunk"}`}
                 >
-                  <Dot n={s.order} active={i === index} done={done.includes(s.id)} closed={stationStatus(s, now) === "closed"} small />
+                  <Dot n={s.order} active={i === index} done={done.includes(s.id)} closed={stationStatus(s, now) === "closed"} locked={stationStatus(s, now) === "upcoming"} small />
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate text-sm ${i === index ? "font-semibold text-forest" : "font-medium"}`}>{s.title}</span>
                   </span>
@@ -72,7 +72,7 @@ export default function ProgressRail({ stations, index, todayIdx, done, now, onS
   );
 }
 
-function Dot({ n, active, done, closed, small }: { n: number; active: boolean; done: boolean; closed: boolean; small?: boolean }) {
+function Dot({ n, active, done, closed, locked, small }: { n: number; active: boolean; done: boolean; closed: boolean; locked?: boolean; small?: boolean }) {
   const size = small ? "h-7 w-7 text-xs" : "h-[34px] w-[34px] text-sm";
   const tone = done
     ? "bg-green text-white"
@@ -83,7 +83,7 @@ function Dot({ n, active, done, closed, small }: { n: number; active: boolean; d
         : "bg-sky text-petrol";
   return (
     <span className={`chamfer chamfer-sm grid ${size} shrink-0 place-items-center font-bold transition-colors ${tone}`}>
-      {done ? <Icon name="check" weight="bold" size={small ? 14 : 16} /> : n}
+      {done ? <Icon name="check" weight="bold" size={small ? 14 : 16} /> : locked && !active ? <Icon name="lock" size={small ? 13 : 15} /> : n}
     </span>
   );
 }
