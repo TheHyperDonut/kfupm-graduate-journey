@@ -39,7 +39,7 @@ export default function Welcome({ data, me, onContinue }: { data: AppData; me: M
         className="mx-auto max-w-xl px-5 pb-10 pt-6"
       >
         <div className={`${card} mb-6 overflow-hidden`}>
-          <GradWalk stage="graduate" female={me.isFemale} />
+          <GradWalk stage="graduate" female={me.isFemale} color={me.college.color} />
         </div>
         <div className="mb-1 flex items-center gap-2 text-sm font-medium text-green">
           <Icon name="sealCheck" size={20} />
