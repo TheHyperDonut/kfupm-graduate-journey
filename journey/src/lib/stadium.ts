@@ -175,6 +175,11 @@ export function arrivalPath(data: AppData, me: Me, seat?: Pt): Pt[] {
   return pts;
 }
 
+/** Gate 3 → procession start → seat: what the "وصّلني لمقعدي" follow-cam walks. */
+export function guidePath(data: AppData, seat: Pt): Pt[] {
+  return [...data.stadium.entry_path, ...seatPath(data, seat).slice(1)];
+}
+
 /** Seat → march start → full procession loop past the stage → back to seat. */
 export function marchPath(data: AppData, seat?: Pt): Pt[] {
   const route = data.stadium.march_route;

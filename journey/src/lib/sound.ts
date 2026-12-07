@@ -48,6 +48,19 @@ export const sfx = {
     [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.16, 0.9, 0.05, "sine"));
     [262, 392].forEach((f) => tone(f, 1.1, 1.8, 0.04, "sine"));
   },
+  /** Marching cadence: a soft drum, alternating low and lower. */
+  beat: (n: number) => tone(n % 2 ? 96 : 128, 0, 0.16, 0.09, "triangle"),
+  /** Short brass-like fanfare for the moment at the certificate stage. */
+  fanfare: () => {
+    [392, 523, 659].forEach((f, i) => tone(f, i * 0.12, 0.3, 0.04, "sawtooth"));
+    tone(784, 0.38, 0.8, 0.05, "sawtooth");
+    tone(523, 0.38, 0.8, 0.04, "sine");
+  },
+  /** Two soft notes: you reached your seat. */
+  arrive: () => {
+    tone(880, 0, 0.16, 0.06);
+    tone(1319, 0.11, 0.32, 0.06);
+  },
   grand: () => {
     [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.11, 0.6, 0.08, "triangle"));
     [523, 659, 784].forEach((f) => tone(f, 0.75, 1.2, 0.06, "sine"));

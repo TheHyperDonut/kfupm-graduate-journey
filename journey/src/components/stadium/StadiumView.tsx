@@ -4,12 +4,15 @@ import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { celebrateStep } from "@/lib/celebrate";
+import { buzz } from "@/lib/haptics";
+import { sfx } from "@/lib/sound";
 import { load, save } from "@/lib/storage";
 import {
   arrivalPath,
   computeLayout,
   exitPath,
   findZone,
+  guidePath,
   marchStream,
   mySeat,
   pointAt,
@@ -83,6 +86,7 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
     return data.stadium.march_route;
   }, [mode, data, me, seat]);
 
+  const guide = useMemo(() => (seat ? guidePath(data, seat) : []), [data, seat]);
   const marchers = useMemo(() => (mode === "march" ? marchStream(data, me) : []), [mode, data, me]);
 
   /* ---- shared animation clock (0..1 progress for the personal path; metres for the march head) ---- */
@@ -111,6 +115,14 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
   }, [data, path, routeLen]);
   const [gotCert, setGotCert] = useState(false);
 
+  // marching cadence while the procession plays
+  useEffect(() => {
+    if (mode !== "march" || !playing) return;
+    let n = 0;
+    const id = setInterval(() => sfx.beat(n++), 500);
+    return () => clearInterval(id);
+  }, [mode, playing]);
+
   useEffect(() => {
     if (!playing || !total) return;
     let raf = 0;
@@ -137,6 +149,8 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
     if (!gotCert && myPos >= certAt && myPos < certAt + 20) {
       setGotCert(true);
       celebrateStep({ x: 0.5, y: 0.4 });
+      sfx.fanfare();
+      buzz([80, 50, 80, 50, 220]);
     }
     if (myPos < certAt - 5 && gotCert) setGotCert(false);
   }, [mode, myPos, certAt, gotCert]);
@@ -153,6 +167,11 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
     showCampus: mode === "arrival" || mode === "exit",
     gatheringId: me.gatheringId,
     exitName: me.exit,
+    guidePath: guide,
+    seatLabel: me.row && me.seat ? `الصف ${me.row} · المقعد ${me.seat}` : undefined,
+    accent: me.college.color,
+    accentName: me.college.short,
+    celebrate: mode === "march" && !!meMarcher && myPos >= certAt && myPos < certAt + 60,
   };
 
   const copy = MODE_COPY[mode];
@@ -185,7 +204,7 @@ export default function StadiumView({ data, me, mode }: VisualProps & { mode: St
         </div>
 
         <div className="h-[56vh] max-h-[520px] min-h-[340px] w-full" data-no-swipe={view === "2d" ? true : undefined}>
-          {view === "3d" && <Stadium3D scene={scene} />}
+          {view === "3d" && <Stadium3D key={mode} scene={scene} />}
           {view === "2d" && <Stadium2D scene={scene} />}
         </div>
 

@@ -5,7 +5,9 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import { buzz } from "@/lib/haptics";
 import { pointAt, polyLength } from "@/lib/stadium";
+import { sfx } from "@/lib/sound";
 import type { Pt, StadiumFile } from "@/lib/types";
 import type { SceneSpec } from "./scene";
 import Icon from "../ui/Icon";
@@ -51,6 +53,13 @@ const SHOTS: Record<SceneSpec["mode"], Shot> = {
   exit: { target: [0, 0, 8], half: 120, elev: 60, azim: 30 },
 };
 const FOV = 42;
+/** Follow-cam walking speed in metres per second (a brisk walk, sped up for the demo). */
+const GUIDE_SPEED = 12;
+
+interface GuideState {
+  run: number;
+  phase: "walking" | "arrived";
+}
 
 function shotPosition(shot: Shot, target: THREE.Vector3, aspect: number) {
   const v = THREE.MathUtils.degToRad(FOV) / 2;
@@ -63,6 +72,25 @@ function shotPosition(shot: Shot, target: THREE.Vector3, aspect: number) {
 
 export default function Stadium3D({ scene }: { scene: SceneSpec }) {
   const [focusSeat, setFocusSeat] = useState(0);
+  const [guide, setGuide] = useState<GuideState | null>(null);
+  const [pct, setPct] = useState(0);
+  const dist = useRef(0); // metres walked along the guide path, shared with the camera and the walker
+
+  const canGuide = !!scene.seat && scene.guidePath.length > 1 && (scene.mode === "arrival" || scene.mode === "seat");
+  const walking = guide?.phase === "walking";
+
+  const startGuide = () => {
+    dist.current = 0;
+    setPct(0);
+    setGuide((g) => ({ run: (g?.run ?? 0) + 1, phase: "walking" }));
+  };
+  const arrive = () => {
+    setPct(100);
+    setGuide((g) => (g ? { ...g, phase: "arrived" } : g));
+    sfx.arrive();
+    buzz([60, 40, 120]);
+  };
+
   return (
     <div className="relative h-full w-full">
       <Canvas
@@ -71,24 +99,37 @@ export default function Stadium3D({ scene }: { scene: SceneSpec }) {
         gl={{ antialias: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => gl.setClearColor("#e9ede8")}
       >
+        <fog attach="fog" args={["#e9ede8", 320, 1150]} />
         <hemisphereLight args={["#ffffff", "#9aa59a", 0.9]} />
         <directionalLight position={[60, 140, 40]} intensity={1.6} />
 
         <Ground />
         <Stands st={scene.st} />
         <TrackAndField st={scene.st} />
-        <Stage st={scene.st} />
+        <Floodlights st={scene.st} />
+        <Stage st={scene.st} accent={scene.accent} accentName={scene.accentName} celebrate={scene.celebrate} />
         <Screens st={scene.st} />
         <Seats scene={scene} />
-        {scene.showCampus && <Campus st={scene.st} gatheringId={scene.gatheringId} />}
-        <RouteLines scene={scene} />
-        {scene.mode === "march" ? <Marchers scene={scene} /> : <Walker scene={scene} />}
-        {scene.seat && (scene.mode === "seat" || scene.mode === "march") && <SeatBeacon seat={scene.seat} />}
+        {(scene.showCampus || guide) && <Campus st={scene.st} gatheringId={scene.gatheringId} />}
+        <RouteLines scene={scene} guiding={!!guide} />
+        {scene.mode === "march" ? <Marchers scene={scene} /> : !guide && <Walker scene={scene} />}
+        {scene.mode === "march" && <Flags scene={scene} />}
+        {guide && <GuideWalker scene={scene} dist={dist} walking={walking} />}
+        {scene.seat && (scene.mode === "seat" || scene.mode === "march" || guide) && <SeatBeacon seat={scene.seat} />}
 
-        <CameraRig scene={scene} focusSeat={focusSeat} />
+        <CameraRig scene={scene} focusSeat={focusSeat} guide={guide} dist={dist} onProgress={setPct} onArrive={arrive} onCancel={() => setGuide(null)} />
       </Canvas>
 
-      {scene.seat && (
+      {canGuide && !guide && (
+        <button
+          onClick={startGuide}
+          className="absolute bottom-16 left-3 z-10 flex items-center gap-1.5 rounded-md bg-petrol px-3 py-2 text-xs font-semibold text-white hover:bg-[#0b5266]"
+        >
+          <Icon name="walk" size={16} />
+          وصّلني لمقعدي
+        </button>
+      )}
+      {!canGuide && scene.seat && (
         <button
           onClick={() => setFocusSeat((n) => n + 1)}
           className="absolute bottom-16 left-3 z-10 flex items-center gap-1.5 rounded-md bg-petrol px-3 py-2 text-xs font-semibold text-white hover:bg-[#0b5266]"
@@ -96,6 +137,40 @@ export default function Stadium3D({ scene }: { scene: SceneSpec }) {
           <Icon name="target" size={16} />
           وديني لمقعدي
         </button>
+      )}
+      {guide && (
+        <div className="absolute inset-x-3 bottom-16 z-10 rounded-md border border-line bg-card/95 p-3 sm:inset-x-auto sm:left-3 sm:w-80" role="status" aria-live="polite">
+          {walking ? (
+            <>
+              <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-petrol">
+                <Icon name="walk" size={18} className="text-green" />
+                من البوابة 3 لمقعدك
+              </p>
+              <div className="mb-2 h-1.5 w-full overflow-hidden rounded-sm bg-line">
+                <div className="h-full bg-green" style={{ width: `${pct}%` }} />
+              </div>
+              <button onClick={() => setGuide(null)} className="text-xs font-semibold text-petrol underline underline-offset-4">
+                وقّف
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="flex items-center gap-2 text-sm font-semibold text-petrol">
+                <Icon name="sealCheck" size={18} className="text-green" />
+                وصلت مقعدك
+              </p>
+              {scene.seatLabel && <p className="tnum mt-0.5 text-sm text-ink2">{scene.seatLabel}</p>}
+              <div className="mt-2 flex gap-4">
+                <button onClick={startGuide} className="text-xs font-semibold text-petrol underline underline-offset-4">
+                  أعد الجولة
+                </button>
+                <button onClick={() => setGuide(null)} className="text-xs font-semibold text-petrol underline underline-offset-4">
+                  تمام
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       )}
       <p className="pointer-events-none absolute bottom-16 right-3 z-10 hidden rounded-md border border-line bg-card/95 px-3 py-1.5 text-xs text-ink3 sm:block">
         اسحب ولفّ · قرّب بأصبعين
@@ -106,12 +181,34 @@ export default function Stadium3D({ scene }: { scene: SceneSpec }) {
 
 /* ---------------- camera ---------------- */
 
-function CameraRig({ scene, focusSeat }: { scene: SceneSpec; focusSeat: number }) {
+function CameraRig({
+  scene,
+  focusSeat,
+  guide,
+  dist,
+  onProgress,
+  onArrive,
+  onCancel,
+}: {
+  scene: SceneSpec;
+  focusSeat: number;
+  guide: GuideState | null;
+  dist: React.MutableRefObject<number>;
+  onProgress: (pct: number) => void;
+  onArrive: () => void;
+  onCancel: () => void;
+}) {
   const controls = useRef<OrbitControlsImpl>(null);
   const { camera, size } = useThree();
   const aspect = size.width / Math.max(1, size.height);
   const goal = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
   const first = useRef(true);
+
+  // follow-cam scratch state, reused every frame
+  const len = useMemo(() => polyLength(scene.guidePath), [scene.guidePath]);
+  const follow = useRef({ pos: new THREE.Vector3(), target: new THREE.Vector3() });
+  const tmp = useMemo(() => ({ here: new THREE.Vector3(), ahead: new THREE.Vector3(), want: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, 1), last: -1 }), []);
+  const arrived = useRef(false);
 
   // frame the mode's subject (the graduate's zone in seat mode)
   useEffect(() => {
@@ -134,15 +231,58 @@ function CameraRig({ scene, focusSeat }: { scene: SceneSpec; focusSeat: number }
     goal.current = { pos: shotPosition({ target: [0, 0, 0], half: 12, elev: 40, azim: 25 }, s, aspect), target: s };
   }, [focusSeat, scene.seat, aspect]);
 
+  // a new walk starts from the gate with the camera behind the walker
+  useEffect(() => {
+    if (guide?.phase !== "walking") return;
+    arrived.current = false;
+    tmp.last = -1;
+    const p = pointAt(scene.guidePath, 0);
+    const q = pointAt(scene.guidePath, 12);
+    tmp.dir.set(q.x - p.x, 0, -(q.y - p.y)).normalize();
+  }, [guide?.run, guide?.phase, scene.guidePath, tmp]);
+
+  // settle on the seat when the walk ends
+  useEffect(() => {
+    if (guide?.phase !== "arrived" || !scene.seat) return;
+    const s = v3(scene.seat);
+    goal.current = { pos: shotPosition({ target: [0, 0, 0], half: 14, elev: 38, azim: 25 }, s, aspect), target: s };
+  }, [guide?.phase, guide?.run, scene.seat, aspect]);
+
   useFrame((_, dt) => {
-    const g = goal.current;
     const c = controls.current;
-    if (!g || !c) return;
+    if (!c) return;
+
+    if (guide?.phase === "walking" && len > 0) {
+      dist.current = Math.min(len, dist.current + GUIDE_SPEED * dt);
+      const here = pointAt(scene.guidePath, dist.current);
+      const ahead = pointAt(scene.guidePath, Math.min(len, dist.current + 16));
+      tmp.here.set(here.x, 0, -here.y);
+      tmp.ahead.set(ahead.x, 0, -ahead.y);
+      tmp.want.subVectors(tmp.ahead, tmp.here);
+      // ease the heading so corners turn the camera instead of snapping it
+      if (tmp.want.lengthSq() > 1e-3) tmp.dir.lerp(tmp.want.normalize(), 1 - Math.pow(0.002, dt)).normalize();
+      follow.current.pos.copy(tmp.here).addScaledVector(tmp.dir, -16).setY(9);
+      follow.current.target.copy(tmp.here).addScaledVector(tmp.dir, 12).setY(1.5);
+      goal.current = follow.current;
+
+      const p = Math.round((dist.current / len) * 100);
+      if (p !== tmp.last) {
+        tmp.last = p;
+        onProgress(p);
+      }
+      if (dist.current >= len && !arrived.current) {
+        arrived.current = true;
+        onArrive();
+      }
+    }
+
+    const g = goal.current;
+    if (!g) return;
     const k = 1 - Math.pow(0.02, dt);
     camera.position.lerp(g.pos, k);
     c.target.lerp(g.target, k);
     c.update();
-    if (camera.position.distanceTo(g.pos) < 0.5 && c.target.distanceTo(g.target) < 0.3) goal.current = null;
+    if (guide?.phase !== "walking" && camera.position.distanceTo(g.pos) < 0.5 && c.target.distanceTo(g.target) < 0.3) goal.current = null;
   });
 
   return (
@@ -153,7 +293,10 @@ function CameraRig({ scene, focusSeat }: { scene: SceneSpec; focusSeat: number }
       maxPolarAngle={Math.PI / 2.15}
       minDistance={12}
       maxDistance={700}
-      onStart={() => (goal.current = null)}
+      onStart={() => {
+        goal.current = null;
+        if (guide?.phase === "walking") onCancel();
+      }}
     />
   );
 }
@@ -201,8 +344,32 @@ function TrackAndField({ st }: { st: StadiumFile }) {
     };
   }, [st]);
   void track;
+  const stripes = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 8;
+    const g = c.getContext("2d")!;
+    for (let i = 0; i < 16; i++) {
+      g.fillStyle = i % 2 ? "#5aa566" : "#519c5e";
+      g.fillRect(i * 32, 0, 32, 8);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, []);
+  useEffect(() => () => stripes.dispose(), [stripes]);
+  const lanes = useMemo(() => {
+    const a = st.track.straight / 2;
+    return [1, 2, 3].map((k) => {
+      const pts = stadiumShape(a, st.track.inner_radius + (st.track.width * k) / 4).getPoints(64);
+      return [...pts, pts[0]].map((p) => new THREE.Vector3(p.x, 0.045, -p.y));
+    });
+  }, [st]);
   return (
     <group>
+      {lanes.map((pts, i) => (
+        <Line key={i} points={pts} color="#ffffff" lineWidth={1} transparent opacity={0.5} />
+      ))}
       <mesh geometry={ringGeo} rotation-x={-Math.PI / 2} position-y={0.02}>
         <meshStandardMaterial color="#b65a45" roughness={0.95} />
       </mesh>
@@ -211,13 +378,40 @@ function TrackAndField({ st }: { st: StadiumFile }) {
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={0.03}>
         <planeGeometry args={[st.field.w, st.field.h]} />
-        <meshStandardMaterial color="#5aa566" roughness={1} />
+        <meshStandardMaterial map={stripes} roughness={1} />
       </mesh>
     </group>
   );
 }
 
-function Stage({ st }: { st: StadiumFile }) {
+/** Four floodlight towers outside the stands, angled in toward the pitch. */
+function Floodlights({ st }: { st: StadiumFile }) {
+  const a = st.track.straight / 2;
+  const R = st.track.inner_radius + st.track.width + 1.5 + st.stands.depth + 6;
+  const spots = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => ({ x: sx * (a + R * 0.707), z: sz * R * 0.707 })));
+  return (
+    <group>
+      {spots.map((p) => (
+        <group key={`${p.x}${p.z}`} position={[p.x, 0, p.z]} rotation-y={Math.atan2(-p.x, -p.z)}>
+          <mesh position-y={13}>
+            <cylinderGeometry args={[0.45, 0.7, 26, 8]} />
+            <meshStandardMaterial color="#8d969b" />
+          </mesh>
+          <mesh position={[0, 27, 0.4]}>
+            <boxGeometry args={[7, 3.4, 0.6]} />
+            <meshStandardMaterial color="#373938" />
+          </mesh>
+          <mesh position={[0, 27, 0.75]}>
+            <planeGeometry args={[6.2, 2.7]} />
+            <meshBasicMaterial color="#f6f2e9" toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function Stage({ st, accent, accentName, celebrate }: { st: StadiumFile; accent: string; accentName: string; celebrate: boolean }) {
   const s = st.stage;
   const w = s.x1 - s.x0;
   const d = s.y1 - s.y0;
@@ -237,7 +431,7 @@ function Stage({ st }: { st: StadiumFile }) {
       {[-10, 0, 10].map((z, i) => (
         <mesh key={z} position={[s.x0 + 1.1, 7.5, z]} rotation-y={Math.PI / 2}>
           <planeGeometry args={[i === 1 ? 11 : 8, i === 1 ? 6.5 : 5]} />
-          <meshBasicMaterial color={i === 1 ? "#008540" : "#00573f"} toneMapped={false} />
+          <meshBasicMaterial color={celebrate ? accent : i === 1 ? "#008540" : "#00573f"} toneMapped={false} />
         </mesh>
       ))}
       {/* pylons */}
@@ -247,7 +441,7 @@ function Stage({ st }: { st: StadiumFile }) {
           <meshStandardMaterial color="#dac961" />
         </mesh>
       ))}
-      <Label text={s.label} position={[cx, 16, 0]} bg="#003e51" fg="#ffffff" size={0.032} />
+      <Label text={celebrate ? `مبروك ${accentName}` : s.label} position={[cx, 16, 0]} bg={celebrate ? "#dac961" : "#003e51"} fg={celebrate ? "#003e51" : "#ffffff"} size={celebrate ? 0.04 : 0.032} />
       {/* VIP block */}
       <mesh position={[(v.x0 + v.x1) / 2, 0.4, 0]}>
         <boxGeometry args={[v.x1 - v.x0, 0.8, v.y1 - v.y0]} />
@@ -389,8 +583,14 @@ function Campus({ st, gatheringId }: { st: StadiumFile; gatheringId: string }) {
       })}
       {st.gates.map((g) => (
         <group key={g.id} position={[g.x, 0, -g.y]}>
-          <mesh position-y={2.5}>
-            <boxGeometry args={[5, 5, 1]} />
+          {[-2.6, 2.6].map((dx) => (
+            <mesh key={dx} position={[dx, 3, 0]}>
+              <boxGeometry args={[0.9, 6, 1]} />
+              <meshStandardMaterial color={g.id === 3 ? "#008540" : "#66727a"} />
+            </mesh>
+          ))}
+          <mesh position-y={6.3}>
+            <boxGeometry args={[6.4, 1.1, 1.2]} />
             <meshStandardMaterial color={g.id === 3 ? "#008540" : "#66727a"} />
           </mesh>
           <Label text={`${g.id} · ${g.name}`} position={[0, 8, 0]} bg={g.id === 3 ? "#008540" : "#ffffff"} fg={g.id === 3 ? "#ffffff" : "#21272a"} size={0.03} />
@@ -402,9 +602,10 @@ function Campus({ st, gatheringId }: { st: StadiumFile; gatheringId: string }) {
 
 /* ---------------- motion ---------------- */
 
-function RouteLines({ scene }: { scene: SceneSpec }) {
+function RouteLines({ scene, guiding }: { scene: SceneSpec; guiding: boolean }) {
   const march = useMemo(() => scene.st.march_route.map((p) => v3(p, 0.25)), [scene.st]);
   const personal = useMemo(() => (scene.mode !== "march" && scene.path.length > 1 ? scene.path.map((p) => v3(p, 0.45)) : null), [scene.path, scene.mode]);
+  const guideLine = useMemo(() => scene.guidePath.map((p) => v3(p, 0.5)), [scene.guidePath]);
   const dash = useRef<{ material: { dashOffset: number } } | null>(null);
   useFrame((_, dt) => {
     if (dash.current) dash.current.material.dashOffset -= dt * 6;
@@ -417,6 +618,12 @@ function RouteLines({ scene }: { scene: SceneSpec }) {
           <Line points={personal} color="#003e51" lineWidth={6} transparent opacity={0.15} />
           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           <Line ref={dash as any} points={personal} color="#003e51" lineWidth={2.5} dashed dashSize={2.5} gapSize={1.8} />
+        </>
+      )}
+      {guiding && guideLine.length > 1 && (
+        <>
+          <Line points={guideLine} color="#008540" lineWidth={5} transparent opacity={0.85} />
+          <Label text="البوابة 3" position={[guideLine[0].x, 5, guideLine[0].z]} bg="#008540" fg="#ffffff" size={0.032} />
         </>
       )}
       {scene.mode === "march" && (
@@ -494,6 +701,67 @@ function Marchers({ scene }: { scene: SceneSpec }) {
         </mesh>
         <Label text="أنت" position={[0, 5.5, 0]} bg="#003e51" fg="#ffffff" size={0.038} />
       </group>
+    </group>
+  );
+}
+
+/** The graduate on the follow-cam walk: same figure as the plain walker, moved by the camera's clock. */
+function GuideWalker({ scene, dist, walking }: { scene: SceneSpec; dist: React.MutableRefObject<number>; walking: boolean }) {
+  const ref = useRef<THREE.Group>(null);
+  const body = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    if (!ref.current) return;
+    const p = pointAt(scene.guidePath, dist.current);
+    ref.current.position.set(p.x, 0, -p.y);
+    if (body.current) body.current.position.y = 1.4 + (walking ? Math.abs(Math.sin(clock.elapsedTime * 9)) * 0.25 : 0);
+  });
+  return (
+    <group ref={ref}>
+      <mesh ref={body} position-y={1.4}>
+        <capsuleGeometry args={[0.7, 1.2, 6, 12]} />
+        <meshStandardMaterial color="#dac961" />
+      </mesh>
+      <Label text="أنت" position={[0, 5, 0]} bg="#003e51" fg="#ffffff" size={0.034} />
+    </group>
+  );
+}
+
+/** One pole and pennant per college at the head of its block, in the college colour. */
+function Flags({ scene }: { scene: SceneSpec }) {
+  const { marchers, path } = scene;
+  const len = useMemo(() => polyLength(path), [path]);
+  const bearers = useMemo(() => marchers.filter((m, i) => i === 0 || marchers[i - 1].college.code !== m.college.code), [marchers]);
+  const refs = useRef<(THREE.Group | null)[]>([]);
+  useFrame(() => {
+    bearers.forEach((m, k) => {
+      const g = refs.current[k];
+      if (!g) return;
+      const d = scene.head - m.offset + 2;
+      const p = pointAt(path, Math.max(0, Math.min(d, len)));
+      g.position.set(p.x, 0, -p.y);
+      g.visible = d >= 0 && d <= len;
+    });
+  });
+  return (
+    <group>
+      {bearers.map((m, k) => (
+        <group
+          key={m.college.code}
+          ref={(el) => {
+            refs.current[k] = el;
+          }}
+          visible={false}
+        >
+          <mesh position-y={3.4}>
+            <cylinderGeometry args={[0.08, 0.08, 6.8, 6]} />
+            <meshStandardMaterial color="#373938" />
+          </mesh>
+          <mesh position={[0.95, 5.9, 0]}>
+            <boxGeometry args={[1.9, 1.2, 0.06]} />
+            <meshStandardMaterial color={m.college.color} />
+          </mesh>
+        </group>
+      ))}
     </group>
   );
 }
