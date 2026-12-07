@@ -1,4 +1,4 @@
-import type { AppData, CollegesFile, FinaleFile, Graduate, HelpFile, StadiumFile, Station, StationsFile } from "./types";
+import type { AppData, CollegesFile, FinaleFile, Graduate, HelpFile, InvitesFile, StadiumFile, Station, StationsFile } from "./types";
 
 /**
  * Single entry point for all content. Everything the site shows comes from
@@ -29,6 +29,15 @@ const DEFAULT_FINALE: FinaleFile = {
   motto: "Dream Big and Accomplish",
 };
 
+const DEFAULT_INVITES: InvitesFile = {
+  note: "",
+  reception: "17:00",
+  guest: {
+    male: { gate: "البوابة الغربية (1)", zone: "مدرج الضيوف", parking: "مواقف 59" },
+    female: { gate: "البوابة الغربية (1)", zone: "قسم الضيفات", parking: "مواقف 60" },
+  },
+};
+
 export function loadData(): Promise<AppData> {
   cache ??= Promise.all([
     getJson<StationsFile>("stations.json"),
@@ -38,11 +47,12 @@ export function loadData(): Promise<AppData> {
     getJson<Voice>("voice.json").catch(() => ({}) as Voice),
     getJson<HelpFile>("help.json").catch(() => EMPTY_HELP),
     getJson<FinaleFile>("finale.json").catch(() => DEFAULT_FINALE),
+    getJson<InvitesFile>("invites.json").catch(() => DEFAULT_INVITES),
   ])
-    .then(([stations, graduates, colleges, stadium, voice, help, finale]) => {
+    .then(([stations, graduates, colleges, stadium, voice, help, finale, invites]) => {
       stations.stations = stations.stations.map((s) => ({ ...s, ...(voice.stations?.[s.id] ?? {}) }));
       stations.stations.sort((a, b) => a.order - b.order);
-      return { stations, graduates, colleges, stadium, help, finale };
+      return { stations, graduates, colleges, stadium, help, finale, invites };
     })
     .catch((e) => {
       cache = null; // allow a retry

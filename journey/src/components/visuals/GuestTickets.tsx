@@ -4,8 +4,9 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { sfx } from "@/lib/sound";
 import { load } from "@/lib/storage";
-import { ticketUrl, ticketing, whatsappLink, type GuestTicket } from "@/lib/ticketing";
-import { formatDate, riyadhDateTime } from "@/lib/time";
+import { ticketUrl, ticketing, whatsappLink, type GuestTicket, type InviteCtx } from "@/lib/ticketing";
+import { formatDate, formatTime, riyadhDateTime } from "@/lib/time";
+import type { Gender } from "@/lib/types";
 import Icon from "../ui/Icon";
 import { btn } from "../ui/styles";
 import VibookMark from "../ui/VibookMark";
@@ -19,7 +20,9 @@ export default function GuestTickets({ data, me }: VisualProps) {
   const [tickets, setTickets] = useState<GuestTicket[] | null>(null);
   const [error, setError] = useState(false);
   const meta = data.stations.meta;
-  const date = formatDate(riyadhDateTime(meta.ceremony.date, meta.ceremony.start));
+  const start = riyadhDateTime(meta.ceremony.date, meta.ceremony.start);
+  const date = formatDate(start);
+  const ctx: InviteCtx = { venue: meta.ceremony.venue, date, time: `الاستقبال ${formatTime(riyadhDateTime(meta.ceremony.date, data.invites.reception))} · الحفل ${formatTime(start)}`, invites: data.invites };
 
   useEffect(() => {
     ticketing
@@ -50,7 +53,7 @@ export default function GuestTickets({ data, me }: VisualProps) {
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {tickets?.map((t, i) => (
-          <Ticket key={t.id} t={t} n={i + 1} onChange={replace} link={(x) => whatsappLink(x, me, meta.ceremony.venue, date)} view={(x) => ticketUrl(x, me, meta.ceremony.venue, date)} send={(g) => ticketing.send(me, t.id, g)} revoke={() => ticketing.revoke(me, t.id)} />
+          <Ticket key={t.id} t={t} n={i + 1} onChange={replace} ctx={ctx} link={(x) => whatsappLink(x, me, ctx)} view={(x) => ticketUrl(x, me, ctx)} send={(g) => ticketing.send(me, t.id, g)} revoke={() => ticketing.revoke(me, t.id)} />
         ))}
       </div>
       <a
@@ -71,6 +74,7 @@ function Ticket({
   t,
   n,
   onChange,
+  ctx,
   link,
   view,
   send,
@@ -79,13 +83,15 @@ function Ticket({
   t: GuestTicket;
   n: number;
   onChange: (t: GuestTicket) => void;
+  ctx: InviteCtx;
   link: (t: GuestTicket) => string;
   view: (t: GuestTicket) => string;
-  send: (g: { name: string; phone: string }) => Promise<GuestTicket>;
+  send: (g: { name: string; phone: string; gender: Gender }) => Promise<GuestTicket>;
   revoke: () => Promise<GuestTicket>;
 }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [gender, setGender] = useState<Gender | null>(null);
   const [busy, setBusy] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
 
@@ -121,13 +127,16 @@ function Ticket({
         )}
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="flex items-center justify-between text-xs text-[#595959]">
-            {title}
+            <span className="truncate">
+              {title} · {t.guestName}
+            </span>
             <VibookMark size={16} label={false} />
           </p>
-          <p className="truncate font-semibold text-[#0a0a0a]">{t.guestName}</p>
-          <a href={view(t)} target="_blank" rel="noreferrer" className="tnum text-sm text-[#595959] underline underline-offset-2" dir="ltr" style={{ textAlign: "right" }}>
+          <a href={view(t)} target="_blank" rel="noreferrer" className="tnum font-semibold text-[#0a0a0a] underline underline-offset-2" dir="ltr" style={{ textAlign: "right" }}>
             {t.qr}
           </a>
+          <p className="text-sm text-[#595959]">{ctx.date}</p>
+          <p className="text-sm text-[#595959]">{ctx.time}</p>
           <div className="mt-auto flex gap-2 pt-2">
             <a href={link(t)} target="_blank" rel="noreferrer" className={`${btn} h-9 flex-1 bg-[#0a0a0a] px-3 text-sm text-white hover:bg-black`}>
               <Icon name="share" size={16} />
@@ -160,10 +169,10 @@ function Ticket({
       className="chamfer space-y-2 bg-card p-3"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (!name.trim() || !phoneOk) return;
+        if (!name.trim() || !phoneOk || !gender) return;
         setBusy(true);
         try {
-          onChange(await send({ name: name.trim(), phone: phone.replace(/\s/g, "") }));
+          onChange(await send({ name: name.trim(), phone: phone.replace(/\s/g, ""), gender }));
           sfx.check();
         } finally {
           setBusy(false);
@@ -175,6 +184,25 @@ function Ticket({
         {title}
       </p>
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder="اسم الضيف" className="h-10 w-full rounded-md border border-line2 px-3 outline-none focus:border-green" />
+      <div className="flex gap-2" role="radiogroup" aria-label="جنس الضيف">
+        {(
+          [
+            ["ذكر", "ضيف"],
+            ["أنثى", "ضيفة"],
+          ] as const
+        ).map(([g, label]) => (
+          <button
+            key={g}
+            type="button"
+            role="radio"
+            aria-checked={gender === g}
+            onClick={() => setGender(g)}
+            className={`${btn} h-10 flex-1 border text-sm ${gender === g ? "border-green bg-mist text-petrol" : "border-line2 bg-white text-ink2 hover:bg-sunk"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="flex gap-2">
         <input
           value={phone}
@@ -185,7 +213,7 @@ function Ticket({
           className="tnum h-10 min-w-0 flex-1 rounded-md border border-line2 px-3 text-right outline-none focus:border-green"
           aria-label="جوال الضيف"
         />
-        <button disabled={busy || !name.trim() || !phoneOk} className={`${btn} h-10 bg-[#0a0a0a] px-4 text-white hover:bg-black`}>
+        <button disabled={busy || !name.trim() || !phoneOk || !gender} className={`${btn} h-10 bg-[#0a0a0a] px-4 text-white hover:bg-black`}>
           أصدر
         </button>
       </div>

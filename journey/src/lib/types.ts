@@ -169,6 +169,19 @@ export interface FinaleFile {
   motto: string;
 }
 
+/** invites.json: where each kind of guest enters, sits and parks. Female guests have their own route. */
+export interface GuestRouteData {
+  gate: string;
+  zone: string;
+  parking: string;
+}
+export interface InvitesFile {
+  note: string;
+  /** Guests are received from this Riyadh time on the ceremony day. */
+  reception: string;
+  guest: Record<"male" | "female", GuestRouteData>;
+}
+
 export interface AppData {
   stations: StationsFile;
   graduates: Graduate[];
@@ -176,6 +189,7 @@ export interface AppData {
   stadium: StadiumFile;
   help: HelpFile;
   finale: FinaleFile;
+  invites: InvitesFile;
 }
 
 /** What the graduate tells us once, plus the matched record if any. */
@@ -185,4 +199,6 @@ export interface Profile {
   degree: string;
   name: string;
   graduate_id?: string;
+  /** Signed in with student ID + one-time code (the secure-login variant). */
+  verified?: boolean;
 }
