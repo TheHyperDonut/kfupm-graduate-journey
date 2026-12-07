@@ -1,3 +1,4 @@
+import { setEnglishData, type EnglishData } from "./i18n";
 import type { AppData, CollegesFile, Graduate, StadiumFile, Station, StationsFile, TransportFile } from "./types";
 
 /**
@@ -28,8 +29,10 @@ export function loadData(): Promise<AppData> {
     getJson<StadiumFile>("stadium.json"),
     getJson<Voice>("voice.json").catch(() => ({}) as Voice),
     getJson<TransportFile>("transport.json").catch(() => undefined),
+    getJson<EnglishData>("en.json").catch(() => undefined),
   ])
-    .then(([stations, graduates, colleges, stadium, voice, transport]) => {
+    .then(([stations, graduates, colleges, stadium, voice, transport, en]) => {
+      setEnglishData(en); // English wording for the language switch
       stations.stations = stations.stations.map((s) => ({ ...s, ...(voice.stations?.[s.id] ?? {}) }));
       stations.stations.sort((a, b) => a.order - b.order);
       return { stations, graduates, colleges, stadium, transport, variantCopy: voice.variants };

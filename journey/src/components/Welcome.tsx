@@ -11,6 +11,7 @@ import GradWalk from "./ui/GradWalk";
 import Countdown from "./ui/Countdown";
 import Icon from "./ui/Icon";
 import { btnPrimary, card } from "./ui/styles";
+import { t } from "@/lib/i18n";
 
 /** The moment right after onboarding: confirmation + the four facts that matter most. */
 export default function Welcome({ data, me, onContinue }: { data: AppData; me: Me; onContinue: () => void }) {
@@ -30,15 +31,15 @@ export default function Welcome({ data, me, onContinue }: { data: AppData; me: M
   }, [celebrate]);
 
   const facts = [
-    { k: "الكلية", v: me.college.name, color: me.college.color },
-    { k: "منطقة الجلوس", v: me.zone, ltr: true },
-    { k: "دور كليتك في المسيرة", v: `${me.marchPosition} من ${me.marchTotal}` },
-    { k: "بوابة الدخول", v: me.gate },
+    { k: t("wel.college"), v: me.college.name, color: me.college.color },
+    { k: t("wel.zone"), v: me.zone, ltr: true },
+    { k: t("wel.march"), v: t("of", { a: me.marchPosition, b: me.marchTotal }) },
+    { k: t("wel.gate"), v: me.gate },
   ];
 
   return (
     <div className="min-h-dvh">
-      <AppBar batch={meta.batch} />
+      <AppBar batch={meta.batch} langToggle />
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -50,13 +51,13 @@ export default function Welcome({ data, me, onContinue }: { data: AppData; me: M
         </div>
         <div className="mb-1 flex items-center gap-2 text-sm font-medium text-green">
           <Icon name="sealCheck" size={20} />
-          رحلتك جاهزة
+          {t("wel.ready")}
         </div>
-        <h1 className="mb-2 text-[32px] font-bold leading-tight text-petrol">مبروك يا {me.firstName}</h1>
-        <p className="mb-6 text-ink2">حفلك {formatDate(ceremony)}.</p>
+        <h1 className="mb-2 text-[32px] font-bold leading-tight text-petrol">{t("wel.congrats", { name: me.firstName })}</h1>
+        <p className="mb-6 text-ink2">{t("wel.ceremony", { date: formatDate(ceremony) })}</p>
 
         <div className={`${card} mb-4 p-5`}>
-          <p className="mb-3 text-[13px] font-semibold text-ink3">باقي على الحفل</p>
+          <p className="mb-3 text-[13px] font-semibold text-ink3">{t("wel.left")}</p>
           <Countdown target={ceremony} big />
         </div>
 
@@ -75,7 +76,7 @@ export default function Welcome({ data, me, onContinue }: { data: AppData; me: M
         </dl>
 
         <button onClick={onContinue} className={`${btnPrimary} h-12 w-full text-base`}>
-          افتح رحلتي
+          {t("wel.open")}
           <Icon name="next" weight="bold" size={18} />
         </button>
       </motion.div>

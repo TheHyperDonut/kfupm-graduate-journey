@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useFlags } from "./flags";
+import { localizeStation, useLang } from "./i18n";
 import { mergeInto } from "./mergeStations";
 import type { AppData, Station } from "./types";
 
@@ -41,5 +42,8 @@ export function variantStations(data: AppData, flags: Record<string, boolean>): 
 
 export function useStations(data: AppData): Station[] {
   const flags = useFlags();
-  return useMemo(() => variantStations(data, flags), [data, flags]);
+  const lang = useLang();
+  // lang: station wording follows the language (en.json)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => variantStations(data, flags).map(localizeStation), [data, flags, lang]);
 }

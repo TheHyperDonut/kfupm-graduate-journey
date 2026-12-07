@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import type { FamilyMessage } from "@/lib/familyMessage";
 import Icon from "../ui/Icon";
+import { t } from "@/lib/i18n";
 
 /**
  * Final slide of the wrap-up: what the family wrote on their ticket page,
@@ -11,7 +12,7 @@ import Icon from "../ui/Icon";
  */
 export default function FamilyMessageSlide({ messages, firstName }: { messages: FamilyMessage[] | null; firstName: string }) {
   if (messages === null) {
-    return <p className="text-center text-white/70">لحظة…</p>;
+    return <p className="text-center text-white/70">{t("common.wait")}</p>;
   }
 
   if (messages.length === 0) {
@@ -20,9 +21,9 @@ export default function FamilyMessageSlide({ messages, firstName }: { messages: 
         <span className="chamfer mx-auto mb-4 grid h-16 w-16 place-items-center bg-white/10 text-gold">
           <Icon name="chat" size={30} />
         </span>
-        <p className="text-2xl font-bold text-white">مبروك يا {firstName}</p>
+        <p className="text-2xl font-bold text-white">{t("w.none.title", { name: firstName })}</p>
         <p className="mt-2 leading-relaxed text-white/80">
-          ضيوفك يقدرون يكتبون لك من صفحة تذكرتهم، وتطلع رسايلهم هنا.
+          {t("w.none.text")}
         </p>
       </div>
     );
@@ -30,9 +31,9 @@ export default function FamilyMessageSlide({ messages, firstName }: { messages: 
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <p className="mb-1 text-center text-sm font-semibold text-gold">كانت مخفية لين الحين</p>
+      <p className="mb-1 text-center text-sm font-semibold text-gold">{t("w.hidden")}</p>
       <h2 className="mb-5 text-center text-[26px] font-bold leading-snug text-white">
-        {messages.length === 1 ? "رسالة لك من أهلك" : "رسايل لك من أهلك"}
+        {t(messages.length === 1 ? "w.msg1" : "w.msgN")}
       </h2>
       <ul className="space-y-3">
         {messages.map((m, i) => (

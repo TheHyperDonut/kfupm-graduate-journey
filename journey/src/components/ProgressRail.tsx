@@ -5,6 +5,7 @@ import { stationStatus } from "@/lib/time";
 import type { Station } from "@/lib/types";
 import { STATION_ICON } from "@/lib/icons";
 import Icon from "./ui/Icon";
+import { t } from "@/lib/i18n";
 
 interface Props {
   stations: Station[];
@@ -26,7 +27,7 @@ export default function ProgressRail({ stations, index, todayIdx, done, now, onS
   const phases = [...new Set(stations.map((s) => s.phase))];
 
   return (
-    <nav aria-label="محطات الرحلة" className="mb-4 lg:sticky lg:top-20 lg:mb-0 lg:self-start">
+    <nav aria-label={t("j.rail")} className="mb-4 lg:sticky lg:top-20 lg:mb-0 lg:self-start">
       {/* phone / tablet: horizontal steps */}
       <div ref={ref} className="no-scrollbar -mx-4 flex snap-x items-start overflow-x-auto px-4 pb-1 lg:hidden">
         {stations.map((s, i) => {
@@ -38,7 +39,7 @@ export default function ProgressRail({ stations, index, todayIdx, done, now, onS
               <button onClick={() => onSelect(i)} className="flex w-[60px] shrink-0 flex-col items-center gap-1" aria-current={active ? "step" : undefined} aria-label={`${s.order}. ${s.title}`}>
                 <Dot n={s.order} id={s.id} active={active} done={isDone} closed={stationStatus(s, now) === "closed"} locked={stationStatus(s, now) === "upcoming"} />
                 <span className={`line-clamp-2 text-center text-xs leading-tight ${active ? "font-semibold text-petrol" : "text-ink3"}`}>{s.title}</span>
-                {i === todayIdx && <span className="rounded-sm bg-gold px-1 text-xs font-semibold text-petrol">اليوم</span>}
+                {i === todayIdx && <span className="rounded-sm bg-gold px-1 text-xs font-semibold text-petrol">{t("common.today")}</span>}
               </button>
             </div>
           );
@@ -62,7 +63,7 @@ export default function ProgressRail({ stations, index, todayIdx, done, now, onS
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate text-sm ${i === index ? "font-semibold text-forest" : "font-medium"}`}>{s.title}</span>
                   </span>
-                  {i === todayIdx && <span className="shrink-0 rounded-sm bg-gold px-1.5 py-0.5 text-xs font-semibold text-petrol">اليوم</span>}
+                  {i === todayIdx && <span className="shrink-0 rounded-sm bg-gold px-1.5 py-0.5 text-xs font-semibold text-petrol">{t("common.today")}</span>}
                 </button>
               ),
             )}

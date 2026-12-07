@@ -2,6 +2,7 @@
 
 import { useNow } from "@/lib/useNow";
 import { remaining } from "@/lib/time";
+import { getLang, t } from "@/lib/i18n";
 
 /**
  * Live countdown. Uses the journey's clock (which the date tool can move) so
@@ -13,18 +14,18 @@ export default function Countdown({ target, big = false, now: nowProp }: { targe
   const r = remaining(target, now);
 
   if (r.past) {
-    return <p className={big ? "text-2xl font-bold text-green" : "text-sm font-semibold text-green"}>حان الموعد</p>;
+    return <p className={big ? "text-2xl font-bold text-green" : "text-sm font-semibold text-green"}>{t("cd.now")}</p>;
   }
 
   const units = [
-    { v: r.days, l: "يوم" },
-    { v: r.hours, l: "ساعة" },
-    { v: r.minutes, l: "دقيقة" },
-    { v: r.seconds, l: "ثانية" },
+    { v: r.days, l: t("cd.d") },
+    { v: r.hours, l: t("cd.h") },
+    { v: r.minutes, l: t("cd.m") },
+    { v: r.seconds, l: t("cd.s") },
   ];
 
   return (
-    <div className={`flex items-start ${big ? "gap-2" : "gap-1"}`} dir="rtl" role="timer" aria-live="off">
+    <div className={`flex items-start ${big ? "gap-2" : "gap-1"}`} dir={getLang() === "en" ? "ltr" : "rtl"} role="timer" aria-live="off">
       {units.map((u, i) => (
         <div key={u.l} className="flex items-start">
           {i > 0 && <span className={`text-line2 ${big ? "me-2 text-3xl" : "me-1 text-sm"} leading-none`}>:</span>}

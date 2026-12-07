@@ -1,9 +1,10 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { formatShort, parseRiyadh, riyadhDateKey, riyadhDateTime } from "@/lib/time";
+import { formatShort, formatWeekdayShort, parseRiyadh, riyadhDateKey, riyadhDateTime } from "@/lib/time";
 import Icon from "../ui/Icon";
 import type { VisualProps } from "./StationVisual";
+import { t, tr } from "@/lib/i18n";
 
 const Frame = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
   <div className={`relative flex h-56 items-center justify-center overflow-hidden rounded-md border border-line bg-sunk sm:h-60 ${className}`}>
@@ -14,17 +15,17 @@ const Frame = ({ children, className = "" }: { children: React.ReactNode; classN
 /* 1 · graduation status: your record gets verified line by line */
 export function VerifyVisual({ me }: VisualProps) {
   const rows = [
-    ["الاسم", me.graduate?.name ?? me.profile.name],
-    ["الكلية", me.college.short],
-    ["الدرجة", me.profile.degree],
-    ["الدفعة", "57"],
+    [t("v.name"), me.graduate?.name ?? me.profile.name],
+    [t("v.college"), me.college.short],
+    [t("v.degree"), tr(me.profile.degree)],
+    [t("v.batch"), "57"],
   ];
   return (
     <Frame>
       <div className="w-[min(88%,360px)] overflow-hidden rounded-md border border-line bg-card">
         <div className="flex items-center gap-2 bg-petrol px-4 py-2.5 text-sm font-semibold text-white">
           <Icon name="cap" size={18} />
-          قائمة خريجي الدفعة 57
+          {t("v.list")}
         </div>
         {rows.map(([k, v], i) => (
           <div key={k} className="flex items-center justify-between border-t border-line px-4 py-2 text-sm first:border-t-0">
@@ -50,7 +51,6 @@ export function CalendarVisual({ data, me }: VisualProps) {
   const days: Date[] = [];
   for (let d = new Date(+start); d <= end; d = new Date(+d + 86_400_000)) days.push(d);
   const mine = me.gownDate;
-  const wd = new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { weekday: "short", timeZone: "Asia/Riyadh" });
   return (
     <Frame>
       <div className="flex overflow-hidden rounded-md border border-line bg-card">
@@ -58,10 +58,10 @@ export function CalendarVisual({ data, me }: VisualProps) {
           const isMine = mine && riyadhDateKey(d) === mine;
           return (
             <div key={i} className={`flex w-14 flex-col items-center border-s border-line py-3 first:border-s-0 sm:w-[72px] ${isMine ? "bg-green text-white" : ""}`}>
-              <span className={`text-xs ${isMine ? "text-white/85" : "text-ink3"}`}>{wd.format(d)}</span>
+              <span className={`text-xs ${isMine ? "text-white/85" : "text-ink3"}`}>{formatWeekdayShort(d)}</span>
               <span className="tnum text-2xl font-bold">{formatShort(d).split(" ")[0]}</span>
-              <span className={`text-xs ${isMine ? "text-white/85" : "text-ink3"}`}>أبريل</span>
-              <span className={`mt-1.5 h-4 text-xs font-semibold ${isMine ? "" : "invisible"}`}>يومك</span>
+              <span className={`text-xs ${isMine ? "text-white/85" : "text-ink3"}`}>{t("v.april")}</span>
+              <span className={`mt-1.5 h-4 text-xs font-semibold ${isMine ? "" : "invisible"}`}>{t("v.yourDay")}</span>
             </div>
           );
         })}
@@ -80,18 +80,18 @@ export function GownVisual({ me }: VisualProps) {
         </div>
         <div className="space-y-2 p-4">
           <div>
-            <p className="text-xs text-ink3">موقع الاستلام</p>
-            <p className="font-semibold text-petrol">{me.gownLocation ?? "بيتحدد بعدين"}</p>
+            <p className="text-xs text-ink3">{t("v.pickupAt")}</p>
+            <p className="font-semibold text-petrol">{me.gownLocation ?? t("v.tbd")}</p>
           </div>
           {me.gownDate && (
             <div>
-              <p className="text-xs text-ink3">يومك</p>
+              <p className="text-xs text-ink3">{t("v.yourDay")}</p>
               <p className="font-semibold">{formatShort(parseRiyadh(me.gownDate))}</p>
             </div>
           )}
           <p className="flex items-center gap-1.5 text-xs text-ink2">
             <Icon name="id" size={16} className="text-green" />
-            جيب بطاقتك الجامعية
+            {t("v.bringId")}
           </p>
         </div>
       </div>
@@ -118,11 +118,11 @@ export function RehearsalVisual({ data }: VisualProps) {
         <ul className="space-y-2 text-sm">
           <li className="flex items-center gap-2">
             <Icon name="flag" size={18} className="text-green" />
-            تعرف مكانك بالمسيرة
+            {t("v.rehearsal.place")}
           </li>
           <li className="flex items-center gap-2">
             <Icon name="gift" size={18} className="text-green" />
-            تاخذ دعوة زيادة
+            {t("v.rehearsal.invite")}
           </li>
           <li className="flex items-center gap-2">
             <Icon name="stadium" size={18} className="text-green" />

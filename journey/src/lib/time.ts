@@ -1,8 +1,9 @@
+import { getLang, t } from "./i18n";
 import type { Station } from "./types";
 
 /** All times in the data files are Riyadh local time (UTC+3, no DST). */
 export const RIYADH_OFFSET = "+03:00";
-const LOCALE = "ar-SA-u-ca-gregory-nu-latn";
+const LOCALES = { ar: "ar-SA-u-ca-gregory-nu-latn", en: "en-GB-u-ca-gregory" } as const;
 const TZ = "Asia/Riyadh";
 
 export function parseRiyadh(s: string): Date {
@@ -17,17 +18,25 @@ export function riyadhDateTime(date: string, time: string): Date {
   return parseRiyadh(`${date}T${time}`);
 }
 
-const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(LOCALE, { timeZone: TZ, ...o });
-const dayFmt = fmt({ weekday: "long", day: "numeric", month: "long" });
-const dateFmt = fmt({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
-const timeFmt = fmt({ hour: "numeric", minute: "2-digit" });
-const shortFmt = fmt({ day: "numeric", month: "short" });
+// one formatter per language and pattern, made on first use
+const cache = new Map<string, Intl.DateTimeFormat>();
+const fmt = (name: string, o: Intl.DateTimeFormatOptions) => {
+  const lang = getLang();
+  const key = `${lang}:${name}`;
+  let f = cache.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat(LOCALES[lang], { timeZone: TZ, ...(lang === "en" && o.hour ? { hour12: true } : {}), ...o });
+    cache.set(key, f);
+  }
+  return f;
+};
 
-export const formatDay = (d: Date) => dayFmt.format(d);
-export const formatDate = (d: Date) => dateFmt.format(d);
-export const formatTime = (d: Date) => timeFmt.format(d);
-export const formatShort = (d: Date) => shortFmt.format(d);
-export const formatDayTime = (d: Date) => `${dayFmt.format(d)}، ${timeFmt.format(d)}`;
+export const formatDay = (d: Date) => fmt("day", { weekday: "long", day: "numeric", month: "long" }).format(d);
+export const formatDate = (d: Date) => fmt("date", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(d);
+export const formatTime = (d: Date) => fmt("time", { hour: "numeric", minute: "2-digit" }).format(d);
+export const formatShort = (d: Date) => fmt("short", { day: "numeric", month: "short" }).format(d);
+export const formatWeekdayShort = (d: Date) => fmt("wd", { weekday: "short" }).format(d);
+export const formatDayTime = (d: Date) => `${formatDay(d)}${getLang() === "en" ? ", " : "، "}${formatTime(d)}`;
 
 const keyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
 /** "YYYY-MM-DD" of the given instant in Riyadh. */
@@ -79,13 +88,18 @@ export function remaining(target: Date, now: Date): Remaining {
   };
 }
 
-/** "بعد 3 أيام" / "بعد ساعتين" style relative label. */
+/** "بعد 3 أيام" / "in 3 days" style relative label. */
 export function relativeLabel(target: Date, now: Date): string {
   const r = remaining(target, now);
-  const prefix = r.past ? "قبل" : "بعد";
-  if (r.days >= 1) return `${prefix} ${plural(r.days, "يوم", "يومين", "أيام")}`;
-  if (r.hours >= 1) return `${prefix} ${plural(r.hours, "ساعة", "ساعتين", "ساعات")}`;
-  return `${prefix} ${plural(Math.max(1, r.minutes), "دقيقة", "دقيقتين", "دقائق")}`;
+  const en = getLang() === "en";
+  const enUnit = (n: number, u: string) => `${n} ${u}${n === 1 ? "" : "s"}`;
+  const x =
+    r.days >= 1
+      ? en ? enUnit(r.days, "day") : plural(r.days, "يوم", "يومين", "أيام")
+      : r.hours >= 1
+        ? en ? enUnit(r.hours, "hour") : plural(r.hours, "ساعة", "ساعتين", "ساعات")
+        : en ? enUnit(Math.max(1, r.minutes), "minute") : plural(Math.max(1, r.minutes), "دقيقة", "دقيقتين", "دقائق");
+  return t(r.past ? "rel.ago" : "rel.in", { x });
 }
 
 export function plural(n: number, one: string, two: string, few: string, many = one): string {
