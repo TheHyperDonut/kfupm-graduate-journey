@@ -30,7 +30,7 @@ const Stadium3D = dynamic(() => import("./Stadium3D"), {
   loading: () => <div className="grid h-full place-items-center text-sm text-ink3">لحظات ونجهّز الاستاد</div>,
 });
 
-export type StadiumMode = "arrival" | "seat" | "march" | "exit";
+export type StadiumMode = "arrival" | "seat" | "march" | "exit" | "gateSeat";
 
 const layoutCache = new WeakMap<object, Layout>();
 
@@ -53,6 +53,7 @@ const MODE_COPY: Record<StadiumMode, { title: string; hint: string }> = {
   seat: { title: "مقعدك", hint: "قرّب ولفّ لين تلقى كليتك" },
   march: { title: "محاكاة المسيرة", hint: "العلامة الذهبية هي أنت" },
   exit: { title: "طريق الطلعة", hint: "من مقعدك لمخرجك" },
+  gateSeat: { title: "من البوابة لمقعدك", hint: "من التجمع، للبوابة الشرقية، لين مقعدك" },
 };
 
 export default function StadiumView({ data, me, mode, now }: VisualProps & { mode: StadiumMode }) {
@@ -79,7 +80,7 @@ export default function StadiumView({ data, me, mode, now }: VisualProps & { mod
   };
 
   const path: Pt[] = useMemo(() => {
-    if (mode === "arrival") return arrivalPath(data, me, seat);
+    if (mode === "arrival" || mode === "gateSeat") return arrivalPath(data, me, seat);
     if (mode === "seat") return seat ? seatPath(data, seat) : [];
     if (mode === "exit") return exitPath(data, me, seat);
     return data.stadium.march_route;
@@ -94,7 +95,7 @@ export default function StadiumView({ data, me, mode, now }: VisualProps & { mod
   const routeLen = useMemo(() => polyLength(path), [path]);
   const tailLen = marchers.length ? marchers[marchers.length - 1].offset : 0;
   const total = mode === "march" ? routeLen + tailLen : routeLen;
-  const speed = mode === "march" ? 9 : mode === "arrival" ? 45 : 20; // metres per second (sped up)
+  const speed = mode === "march" ? 9 : mode === "arrival" || mode === "gateSeat" ? 45 : 20; // metres per second (sped up)
   const meMarcher = marchers.find((m) => m.isMe);
   const certAt = useMemo(() => {
     // distance along the route where the certificate point sits
@@ -159,7 +160,7 @@ export default function StadiumView({ data, me, mode, now }: VisualProps & { mod
     path,
     head,
     marchers,
-    showCampus: mode === "arrival" || mode === "exit",
+    showCampus: mode === "arrival" || mode === "exit" || mode === "gateSeat",
     gatheringId: me.gatheringId,
     exitName: me.exit,
     palette: night ? NIGHT : DAY,
@@ -256,7 +257,7 @@ export default function StadiumView({ data, me, mode, now }: VisualProps & { mod
       </div>
 
       {mode === "march" && me.marchGroup && <MarchOrder data={data} me={me} />}
-      {mode === "seat" && <Legend layout={layout} myZone={me.zone} />}
+      {(mode === "seat" || mode === "gateSeat") && <Legend layout={layout} myZone={me.zone} />}
     </div>
   );
 }

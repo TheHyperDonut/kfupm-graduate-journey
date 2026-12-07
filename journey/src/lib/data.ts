@@ -18,7 +18,7 @@ async function getJson<T>(file: string): Promise<T> {
 }
 
 /** Optional Saudi-dialect wording layered over stations.json (voice.json). */
-type Voice = { stations?: Record<string, Partial<Station>> };
+type Voice = { stations?: Record<string, Partial<Station>>; variants?: Record<string, Partial<Station>> };
 
 export function loadData(): Promise<AppData> {
   cache ??= Promise.all([
@@ -32,7 +32,7 @@ export function loadData(): Promise<AppData> {
     .then(([stations, graduates, colleges, stadium, voice, transport]) => {
       stations.stations = stations.stations.map((s) => ({ ...s, ...(voice.stations?.[s.id] ?? {}) }));
       stations.stations.sort((a, b) => a.order - b.order);
-      return { stations, graduates, colleges, stadium, transport };
+      return { stations, graduates, colleges, stadium, transport, variantCopy: voice.variants };
     })
     .catch((e) => {
       cache = null; // allow a retry

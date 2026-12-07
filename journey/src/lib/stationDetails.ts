@@ -30,14 +30,21 @@ const KEY_LABELS: Record<string, { label: string; icon: IconName; tone?: Detail[
  */
 export function stationDetails(s: Station, me: Me, data: AppData): Detail[] {
   const out: Detail[] = [];
-  const personal = personalFacts(s, me, data);
+  // a merged station (variant) gets the personal facts of every station it stands for
+  const personal =
+    s.merged_from && s.id !== "transport"
+      ? s.merged_from
+          .flatMap((id) => personalFacts({ ...s, id }, me, data))
+          // the merged stations can repeat a fact (e.g. the pickup day); keep it once
+          .filter((d, i, all) => all.findIndex((x) => JSON.stringify(x.value) === JSON.stringify(d.value)) === i)
+      : personalFacts(s, me, data);
   out.push(...personal);
 
   const block = forMe<Record<string, unknown>>(s, me) ?? {};
   for (const [k, v] of Object.entries(block)) {
     if (v == null || v === "") continue;
     // skip what the personal record already states more precisely
-    if (k === "location" && me.gownLocation && s.id === "gown-pickup") continue;
+    if (k === "location" && me.gownLocation && (s.id === "gown-pickup" || s.id === "gown")) continue;
     if (k === "stadium_gate" && personal.some((p) => p.label === "بوابة الدخول")) continue;
     if (k === "exit" && personal.some((p) => p.label === "مخرجك")) continue;
     const meta = KEY_LABELS[k] ?? { label: k, icon: "dot" };

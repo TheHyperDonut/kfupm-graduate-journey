@@ -50,6 +50,7 @@ const SHOTS: Record<SceneSpec["mode"], Shot> = {
   seat: { target: [8, 0, 0], half: 58, elev: 52, azim: 18 },
   march: { target: [4, 0, 0], half: 68, elev: 62, azim: 22 },
   exit: { target: [0, 0, 8], half: 120, elev: 60, azim: 30 },
+  gateSeat: { target: [70, 0, 60], half: 150, elev: 62, azim: 35 },
 };
 const FOV = 42;
 
@@ -88,7 +89,7 @@ export default function Stadium3D({ scene }: { scene: SceneSpec }) {
         {scene.showCampus && <Campus st={scene.st} gatheringId={scene.gatheringId} />}
         <RouteLines scene={scene} />
         {scene.mode === "march" ? <Marchers scene={scene} /> : <Walker scene={scene} />}
-        {scene.seat && (scene.mode === "seat" || scene.mode === "march") && <SeatBeacon seat={scene.seat} />}
+        {scene.seat && (scene.mode === "seat" || scene.mode === "march" || scene.mode === "gateSeat") && <SeatBeacon seat={scene.seat} />}
 
         <CameraRig scene={scene} focusSeat={focusSeat} following={following} />
       </Canvas>
@@ -465,7 +466,7 @@ function RouteLines({ scene }: { scene: SceneSpec }) {
       {scene.mode === "march" && (
         <Label text="استلام الشهادة" position={v3(scene.st.points.certificate, 6)} bg="#dac961" fg="#003e51" size={0.034} />
       )}
-      {(scene.mode === "arrival" || scene.mode === "march") && <Label text={scene.st.points.march_start.label} position={v3(scene.st.points.march_start, 4)} bg="#008540" fg="#ffffff" size={0.03} />}
+      {(scene.mode === "arrival" || scene.mode === "march" || scene.mode === "gateSeat") && <Label text={scene.st.points.march_start.label} position={v3(scene.st.points.march_start, 4)} bg="#008540" fg="#ffffff" size={0.03} />}
     </group>
   );
 }
