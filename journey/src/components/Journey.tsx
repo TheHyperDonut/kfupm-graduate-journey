@@ -13,6 +13,7 @@ import ProgressRail from "./ProgressRail";
 import StationCard from "./StationCard";
 import TimeMachine from "./TimeMachine";
 import MenuSheet from "./MenuSheet";
+import JourneyWrap from "./wrapped/JourneyWrap";
 import AppBar from "./ui/AppBar";
 import Countdown from "./ui/Countdown";
 import Icon from "./ui/Icon";
@@ -35,6 +36,7 @@ export default function Journey({ data, me, onReset }: Props) {
   const [done, setDone] = useState<string[]>(() => load<string[]>("done", []));
   const [timeOpen, setTimeOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [wrapOpen, setWrapOpen] = useState(false);
   const [muted, setMutedState] = useState(() => load<boolean>("muted", false));
 
   useEffect(() => setMuted(muted), [muted]);
@@ -91,6 +93,8 @@ export default function Journey({ data, me, onReset }: Props) {
       const isLast = id === stations[stations.length - 1].id || next.length === stations.length;
       if (isLast || id === "certificate") celebrateGrand();
       else celebrateStep();
+      // finishing the last station opens the wrap-up, whose final slide is the family's message
+      if (id === stations[stations.length - 1].id) setTimeout(() => setWrapOpen(true), 1200);
     }
   };
 
@@ -205,6 +209,12 @@ export default function Journey({ data, me, onReset }: Props) {
               />
             </motion.div>
           </AnimatePresence>
+          {index === stations.length - 1 && done.includes(station.id) && (
+            <button onClick={() => setWrapOpen(true)} className={`${btn} mt-4 h-12 w-full bg-petrol text-base text-white hover:bg-forest`}>
+              <Icon name="sealCheck" size={20} className="text-gold" />
+              افتح ملخص رحلتك
+            </button>
+          )}
         </div>
       </div>
 
@@ -225,6 +235,7 @@ export default function Journey({ data, me, onReset }: Props) {
         </div>
       </nav>
 
+      <JourneyWrap open={wrapOpen} onClose={() => setWrapOpen(false)} me={me} done={done.length} total={stations.length} />
       <TimeMachine open={timeOpen} onClose={() => setTimeOpen(false)} data={data} now={now} />
       <MenuSheet open={menuOpen} onClose={() => setMenuOpen(false)} data={data} me={me} onReset={onReset} onOpenTime={() => { setMenuOpen(false); setTimeOpen(true); }} />
     </div>
