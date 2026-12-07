@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useDragControls, type PanInfo } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { celebrateGrand, celebrateStep } from "@/lib/celebrate";
+import { frontierIndex, unlockedFlags } from "@/lib/progress";
 import type { Me } from "@/lib/personalize";
 import { setMuted, sfx } from "@/lib/sound";
 import { isDone, toggleDoneIds } from "@/lib/mergeStations";
@@ -16,7 +17,13 @@ import ProgressRail from "./ProgressRail";
 import StationCard from "./StationCard";
 import TimeMachine from "./TimeMachine";
 import MenuSheet from "./MenuSheet";
-import JourneyWrap from "./wrapped/JourneyWrap";
+import HelpFlowchart from "./help/HelpFlowchart";
+import KfupmWrapped from "./journey/KfupmWrapped";
+import MiiAvatar from "./avatar/MiiAvatar";
+import MiiStudio from "./avatar/MiiStudio";
+import CollegeCup from "./competition/CollegeCup";
+import Sheet from "./ui/Sheet";
+import { graduateFor, useSavedMii } from "@/lib/social";
 import AppBar from "./ui/AppBar";
 import Countdown from "./ui/Countdown";
 import Icon from "./ui/Icon";
@@ -26,9 +33,11 @@ interface Props {
   data: AppData;
   me: Me;
   onReset: () => void;
+  /** secure-login variant: "edit my data" becomes "log out". */
+  secure?: boolean;
 }
 
-export default function Journey({ data, me, onReset }: Props) {
+export default function Journey({ data, me, onReset, secure }: Props) {
   const stations = useStations(data); // stations.json + any variants switched on
   const now = useNow(30_000);
   const offset = useOffset();
@@ -40,8 +49,31 @@ export default function Journey({ data, me, onReset }: Props) {
   const [done, setDone] = useState<string[]>(() => load<string[]>("done", []));
   const [timeOpen, setTimeOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [wrapOpen, setWrapOpen] = useState(false);
   const [muted, setMutedState] = useState(() => load<boolean>("muted", false));
+  const [previewAll, setPreviewAll] = useState(() => load<boolean>("previewAll", false));
+  const [wrappedOpen, setWrappedOpen] = useState(false);
+  const [toast, setToast] = useState<{ i: number; text: string } | null>(null);
+  const [social, setSocial] = useState<"studio" | "cup" | null>(null);
+  const grad = useMemo(() => graduateFor(me), [me]);
+  const mii = useSavedMii(grad.graduate_id);
+
+  // Smart unlocking: the date tool or the judges' switch opens everything.
+  const preview = previewAll || offset !== 0;
+  const doneIds = useMemo(() => stations.filter((s) => isDone(s, done)).map((s) => s.id), [stations, done]);
+  const unlocked = useMemo(() => unlockedFlags(stations, doneIds, todayIdx, preview), [stations, doneIds, todayIdx, preview]);
+  const front = frontierIndex(stations, doneIds);
+  const lastId = stations[stations.length - 1].id;
+
+  const togglePreview = (on: boolean) => {
+    setPreviewAll(on);
+    save("previewAll", on);
+  };
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 5000);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   useEffect(() => setMuted(muted), [muted]);
 
@@ -89,21 +121,35 @@ export default function Journey({ data, me, onReset }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [goTo, index]);
 
-  const doneIds = useMemo(() => stations.filter((s) => isDone(s, done)).map((s) => s.id), [stations, done]);
-
   const toggleDone = (id: string) => {
     const s = stations.find((x) => x.id === id)!;
     const has = isDone(s, done);
     const next = toggleDoneIds(s, done);
     setDone(next);
     save("done", next);
-    if (!has) {
-      const isLast = id === stations[stations.length - 1].id || stations.every((x) => isDone(x, next));
-      if (isLast || id === "certificate") celebrateGrand();
-      else celebrateStep();
-      // finishing the last station opens the wrap-up, whose final slide is the family's message
-      if (id === stations[stations.length - 1].id) setTimeout(() => setWrapOpen(true), 1200);
+    if (has) return;
+    if (id === lastId) {
+      // the finale: KFUPM Wrapped brings its own confetti and sound, and the family's message
+      setTimeout(() => setWrappedOpen(true), 700);
+      return;
     }
+    const nextIds = stations.filter((x) => isDone(x, next)).map((x) => x.id);
+    if (id === "certificate" || nextIds.length === stations.length) celebrateGrand();
+    else celebrateStep();
+    // tell them what just opened
+    const before = unlockedFlags(stations, doneIds, todayIdx, preview);
+    const after = unlockedFlags(stations, nextIds, todayIdx, preview);
+    const opened = after.findIndex((u, k) => u && !before[k]);
+    const target = opened !== -1 ? opened : frontierIndex(stations, nextIds);
+    if (target < stations.length && target !== index) {
+      setToast({ i: target, text: opened !== -1 ? `انفتحت المحطة ${stations[target].order}: ${stations[target].title}` : `باقي لك: ${stations[target].title}` });
+    }
+  };
+
+  const goToId = (id: string) => {
+    const k = stations.findIndex((s) => s.id === id);
+    if (k !== -1) goTo(k);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   // Swipes start only outside maps, the 3D stadium, sliders and form fields,
@@ -125,8 +171,15 @@ export default function Journey({ data, me, onReset }: Props) {
   const progress = doneIds.length / stations.length;
 
   return (
-    <div className="min-h-dvh pb-24">
+    <div className="min-h-dvh pb-36">
       <AppBar batch={data.stations.meta.batch}>
+        <button
+          onClick={() => setSocial("studio")}
+          className={`${iconBtn} overflow-hidden text-white hover:bg-white/10`}
+          aria-label="شخصيتي والزملاء"
+        >
+          {mii ? <MiiAvatar config={mii} size={34} title="شخصيتي" className="chamfer chamfer-sm" /> : <Icon name="user" size={24} />}
+        </button>
         <button
           onClick={() => {
             setMutedState((m) => {
@@ -148,7 +201,13 @@ export default function Journey({ data, me, onReset }: Props) {
       <section className="border-b border-line bg-card">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center lg:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <span className="pennant h-10 w-3 shrink-0" style={{ background: me.college.color }} aria-hidden />
+            {mii ? (
+              <button onClick={() => setSocial("studio")} className="shrink-0" aria-label="عدّل شخصيتك">
+                <MiiAvatar config={mii} size={44} title="شخصيتي" className="chamfer chamfer-sm" />
+              </button>
+            ) : (
+              <span className="pennant h-10 w-3 shrink-0" style={{ background: me.college.color }} aria-hidden />
+            )}
             <div className="min-w-0">
               <p className="truncate font-bold text-petrol">{me.graduate?.name ?? me.profile.name}</p>
               <p className="truncate text-xs text-ink3">
@@ -185,8 +244,20 @@ export default function Journey({ data, me, onReset }: Props) {
         </button>
       )}
 
+      {previewAll && offset === 0 && (
+        <div className="w-full border-b border-line bg-sand">
+          <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 text-sm text-ink2 lg:px-8">
+            <Icon name="unlock" size={18} className="shrink-0 text-stone" />
+            <span className="flex-1">وضع المعاينة: كل المحطات مفتوحة</span>
+            <button onClick={() => togglePreview(false)} className="font-semibold text-petrol underline underline-offset-4">
+              قفّلها
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="mx-auto max-w-6xl px-4 pt-4 lg:grid lg:grid-cols-[272px_1fr] lg:gap-6 lg:px-8 lg:pt-6">
-        <ProgressRail stations={stations} index={index} todayIdx={todayIdx} done={doneIds} now={now} onSelect={goTo} />
+        <ProgressRail stations={stations} index={index} todayIdx={todayIdx} done={doneIds} unlocked={unlocked} front={front} onSelect={goTo} />
 
         <div className="relative min-w-0">
           <AnimatePresence mode="wait" custom={dir} initial={false}>
@@ -215,15 +286,14 @@ export default function Journey({ data, me, onReset }: Props) {
                 now={now}
                 done={isDone(station, done)}
                 onToggleDone={() => toggleDone(station.id)}
+                locked={!unlocked[index]}
+                waitFor={stations[front]}
+                onGoTo={goToId}
               />
             </motion.div>
           </AnimatePresence>
-          {index === stations.length - 1 && isDone(station, done) && (
-            <button onClick={() => setWrapOpen(true)} className={`${btn} mt-4 h-12 w-full bg-petrol text-base text-white hover:bg-forest`}>
-              <Icon name="sealCheck" size={20} className="text-gold" />
-              {t("j.openWrap")}
-            </button>
-          )}
+
+          {station.id === lastId && <WrappedCta ready={isDone(station, done) || preview} onOpen={() => setWrappedOpen(true)} />}
         </div>
       </div>
 
@@ -244,9 +314,80 @@ export default function Journey({ data, me, onReset }: Props) {
         </div>
       </nav>
 
-      <JourneyWrap open={wrapOpen} onClose={() => setWrapOpen(false)} me={me} done={doneIds.length} total={stations.length} />
-      <TimeMachine open={timeOpen} onClose={() => setTimeOpen(false)} data={data} now={now} />
-      <MenuSheet open={menuOpen} onClose={() => setMenuOpen(false)} data={data} me={me} onReset={onReset} onOpenTime={() => { setMenuOpen(false); setTimeOpen(true); }} onToggleLang={() => setLang(getLang() === "en" ? "ar" : "en")} />
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            className="fixed inset-x-4 bottom-[calc(8rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center gap-3 rounded-md border border-line bg-card px-3 py-3"
+            role="status"
+          >
+            <span className="chamfer chamfer-sm grid h-9 w-9 shrink-0 place-items-center bg-green text-white">
+              <Icon name="unlock" size={18} />
+            </span>
+            <span className="min-w-0 flex-1 text-sm font-medium text-ink">{toast.text}</span>
+            <button
+              onClick={() => {
+                goTo(toast.i);
+                setToast(null);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className={`${btn} h-9 shrink-0 bg-green px-3 text-sm text-white hover:bg-forest`}
+            >
+              يلّا
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <HelpFlowchart data={data} me={me} onGoToStation={goToId} />
+      <KfupmWrapped open={wrappedOpen} onClose={() => setWrappedOpen(false)} data={data} me={me} doneCount={doneIds.length} />
+
+      <TimeMachine open={timeOpen} onClose={() => setTimeOpen(false)} data={data} now={now} previewAll={previewAll} onPreviewAll={togglePreview} />
+      <MenuSheet
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        data={data}
+        me={me}
+        onReset={onReset}
+        secure={secure}
+        onOpenTime={() => { setMenuOpen(false); setTimeOpen(true); }}
+        onOpenSocial={(which) => { setMenuOpen(false); setSocial(which); }}
+        onToggleLang={() => setLang(getLang() === "en" ? "ar" : "en")}
+      />
+
+      <Sheet open={social === "studio"} onClose={() => setSocial(null)} title="شخصيتي والزملاء">
+        <div className="pb-4">
+          <MiiStudio graduate={grad} graduates={data.graduates} colleges={data.colleges.colleges} />
+        </div>
+      </Sheet>
+      <Sheet open={social === "cup"} onClose={() => setSocial(null)} title="سباق الكليات">
+        <div className="pb-4">
+          <CollegeCup graduate={grad} graduates={data.graduates} colleges={data.colleges.colleges} completedStationIds={doneIds} />
+        </div>
+      </Sheet>
     </div>
+  );
+}
+
+/** Under the last station: the door to "ملخص رحلتك في البترول". */
+function WrappedCta({ ready, onOpen }: { ready: boolean; onOpen: () => void }) {
+  return (
+    <section className="mt-4 flex flex-col gap-3 overflow-hidden rounded-lg bg-petrol p-5 text-white sm:flex-row sm:items-center">
+      <span className="chamfer grid h-12 w-12 shrink-0 place-items-center bg-gold text-petrol">
+        <Icon name={ready ? "cap" : "lock"} size={24} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="font-bold">ملخص رحلتك في البترول</p>
+        <p className="text-sm text-white/75">
+          {ready ? "اسمك، كليتك، ليلتك بالأرقام، وكلمة أخيرة لك." : "خلّص هالمحطة وينفتح لك ملخص رحلتك."}
+        </p>
+      </div>
+      <button onClick={onOpen} disabled={!ready} className={`${btn} h-11 shrink-0 bg-gold px-5 text-petrol hover:bg-[#cfbd52]`}>
+        <Icon name="confetti" size={18} />
+        شوف ملخصك
+      </button>
+    </section>
   );
 }

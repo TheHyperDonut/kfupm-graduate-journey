@@ -134,6 +134,56 @@ export interface StadiumFile {
   entry_path: Pt[];
 }
 
+/** help.json: the "need help?" decision tree. Text may hold {tokens} filled from the graduate's data. */
+export interface HelpContact {
+  name: string;
+  how: string;
+  url?: string;
+  email?: string;
+}
+export interface HelpOption {
+  id: string;
+  title: string;
+  steps: string[];
+  /** Name of a list to show under the steps (e.g. gown_not_allowed). */
+  list?: string;
+}
+export interface HelpTopic {
+  id: string;
+  icon: string;
+  title: string;
+  hint: string;
+  station: string;
+  contact: string;
+  options: HelpOption[];
+}
+export interface HelpFile {
+  contacts: Record<string, HelpContact>;
+  topics: HelpTopic[];
+}
+
+/** finale.json: copy for the "KFUPM Wrapped" story after the ceremony. */
+export interface FinaleFile {
+  title: string;
+  rector: { title: string; text: string };
+  closing: string[];
+  farewell: string;
+  motto: string;
+}
+
+/** invites.json: where each kind of guest enters, sits and parks. Female guests have their own route. */
+export interface GuestRouteData {
+  gate: string;
+  zone: string;
+  parking: string;
+}
+export interface InvitesFile {
+  note: string;
+  /** Guests are received from this Riyadh time on the ceremony day. */
+  reception: string;
+  guest: Record<"male" | "female", GuestRouteData>;
+}
+
 export interface TransportGroup {
   label: string;
   lots: { id: string; label: string }[];
@@ -152,6 +202,9 @@ export interface AppData {
   graduates: Graduate[];
   colleges: CollegesFile;
   stadium: StadiumFile;
+  help: HelpFile;
+  finale: FinaleFile;
+  invites: InvitesFile;
   transport?: TransportFile;
   /** voice.json "variants": wording for stations that variants create (merged stations). */
   variantCopy?: Record<string, Partial<Station>>;
@@ -164,6 +217,8 @@ export interface Profile {
   degree: string;
   name: string;
   graduate_id?: string;
+  /** Signed in with student ID + one-time code (the secure-login variant). */
+  verified?: boolean;
   /** Lives in campus housing (asked only with the merged-transport variant). */
   resident?: boolean;
 }

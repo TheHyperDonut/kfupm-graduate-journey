@@ -1,0 +1,170 @@
+{
+  "_about": "شجرة «محتاج مساعدة؟». كل خيار يتحول لخطوات، والكلمات بين {} تنعبى من بيانات الخريج و stations.json. بيانات التواصل تجريبية وتحدّثها اللجنة.",
+  "contacts": {
+    "student_affairs": {
+      "name": "عمادة شؤون الطلاب",
+      "how": "مكتب خدمات الخريجين",
+      "url": "https://www.kfupm.edu.sa"
+    },
+    "registrar": {
+      "name": "عمادة القبول والتسجيل",
+      "how": "عطهم رقمك الجامعي",
+      "url": "https://www.kfupm.edu.sa"
+    },
+    "vibook": {
+      "name": "دعم Vibook",
+      "how": "منصة تذاكر الحفل",
+      "email": "info@vibook.app",
+      "url": "https://vibook.app"
+    },
+    "organisers": {
+      "name": "لجنة الحفل",
+      "how": "أي منظم عند الاستاد أو مبنى التجمع",
+      "url": "https://www.kfupm.edu.sa"
+    }
+  },
+  "topics": [
+    {
+      "id": "gown",
+      "icon": "shirt",
+      "title": "مشكلة في الزي",
+      "hint": "المقاس، الاستلام، الممنوعات",
+      "station": "gown-pickup",
+      "contact": "student_affairs",
+      "options": [
+        {
+          "id": "not-picked",
+          "title": "ما استلمت الروب للحين",
+          "steps": [
+            "روح {gown_location}.",
+            "يومك: {gown_date}.",
+            "الاستلام {gown_window}.",
+            "فاتك يومك؟ كلّم شؤون الطلاب قبل {gown_last}."
+          ]
+        },
+        {
+          "id": "size",
+          "title": "المقاس ما ضبط",
+          "steps": [
+            "ارجع لنفس المكان: {gown_location}.",
+            "جيب الروب زي ما استلمته.",
+            "بدّله قبل {gown_last}، بعدها ما فيه تبديل."
+          ]
+        },
+        {
+          "id": "rules",
+          "title": "وش الممنوع في الزي؟",
+          "steps": [
+            "المعتمد: {dress_code}",
+            "هذي ممنوعة:",
+            "اللي ما يلتزم بالزي ما يشارك في الحفل."
+          ],
+          "list": "gown_not_allowed"
+        }
+      ]
+    },
+    {
+      "id": "name",
+      "icon": "id",
+      "title": "اسمي مو موجود في القائمة",
+      "hint": "التحقق والتواصل مع التسجيل",
+      "station": "graduation-status",
+      "contact": "registrar",
+      "options": [
+        {
+          "id": "missing",
+          "title": "ما لقيت اسمي",
+          "steps": [
+            "تأكد إنك اخترت كليتك ودرجتك صح.",
+            "دوّر برقمك الجامعي بدل الاسم.",
+            "للحين مو موجود؟ كلّم القبول والتسجيل قبل {confirm_deadline}."
+          ]
+        },
+        {
+          "id": "wrong",
+          "title": "بياناتي فيها غلط",
+          "steps": [
+            "لا تأكد حضورك قبل تتعدل.",
+            "كلّم القبول والتسجيل وعطهم رقمك الجامعي.",
+            "بعد التعديل أكّد حضورك قبل {confirm_deadline}."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tickets",
+      "icon": "ticket",
+      "title": "تذاكر الضيوف و Vibook",
+      "hint": "تذكرة ما وصلت، تذاكر زيادة، كود ضايع",
+      "station": "invitations",
+      "contact": "vibook",
+      "options": [
+        {
+          "id": "not-received",
+          "title": "ضيفي ما وصلته التذكرة",
+          "steps": [
+            "شيك على رقم الجوال اللي أرسلت له.",
+            "من محطة الدعوات ألغِ التذكرة وأرسلها من جديد.",
+            "للحين ما وصلت؟ راسل دعم Vibook."
+          ]
+        },
+        {
+          "id": "more",
+          "title": "أبي تذاكر زيادة",
+          "steps": [
+            "لك {guest_tickets} تذاكر لضيوفك.",
+            "فيه تذكرة إضافية تنفتح بعد البروفة ({rehearsal}).",
+            "انتبه لهالشروط:"
+          ],
+          "list": "invitation_rules"
+        },
+        {
+          "id": "lost-code",
+          "title": "ضاع كود التذكرة",
+          "steps": [
+            "كل أكوادك محفوظة في محطة الدعوات.",
+            "الكود يبدأ بـ VB، وضيفك يفتحه من الرابط اللي وصله.",
+            "تقدر ترسل التذكرة لنفس الرقم مرة ثانية."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lost",
+      "icon": "signpost",
+      "title": "ضعت عند المواقف أو البوابات",
+      "hint": "وين أتجمع، وين أوقف، وين بوابتي",
+      "station": "gate",
+      "contact": "organisers",
+      "options": [
+        {
+          "id": "gather",
+          "title": "وين أتجمع؟",
+          "steps": [
+            "تجمعك في {gathering}.",
+            "لازم توصل قبل {gathering_deadline}.",
+            "بعدها تمشون مع بعض لين {gate}."
+          ]
+        },
+        {
+          "id": "parking",
+          "title": "وين أوقف سيارتي؟",
+          "steps": [
+            "موقفك: {parking}.",
+            "ما عندك سيارة؟ الباص من {bus_pickup}.",
+            "بعدها روح {gathering} قبل {gathering_deadline}."
+          ]
+        },
+        {
+          "id": "gate",
+          "title": "ما لقيت بوابتي",
+          "steps": [
+            "بوابتك: {gate}.",
+            "ضيوفك يدخلون من بوابة ثانية، لا تنتظرهم عندها.",
+            "تايه؟ اسأل أي منظم، أو ارجع {gathering}."
+          ]
+        }
+      ]
+    }
+  ]
+}

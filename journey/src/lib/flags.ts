@@ -22,6 +22,11 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     description: "موقفك حسب جنسك وسكنك، وأقرب محطة باص منه",
     issue: 17,
   },
+  "secure-login": {
+    label: "دخول بالرقم الجامعي",
+    description: "بدل قائمة الأسماء: الرقم الجامعي ورمز لمرة وحدة",
+    issue: 12,
+  },
 };
 
 export type FlagName = keyof typeof FLAGS;

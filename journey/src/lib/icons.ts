@@ -5,7 +5,9 @@ export type IconName =
   | "flag" | "up" | "down" | "dot" | "backpack" | "warning" | "family" | "caretDown" | "external"
   | "check" | "checkCircle" | "close" | "sound" | "mute" | "menu" | "play" | "pause" | "share"
   | "edit" | "car" | "traffic" | "gift" | "target" | "cube" | "map" | "certificate" | "sealCheck"
-  | "next" | "prev" | "countdown" | "exit" | "signpost" | "lock" | "person" | "wheelchair" | "chat";
+  | "next" | "prev" | "countdown" | "exit" | "signpost" | "lock" | "unlock" | "help" | "phone"
+  | "mail" | "download" | "replay" | "confetti" | "heart" | "eye" | "user" | "trophy"
+  | "camera" | "qr" | "chart" | "shield" | "gauge" | "person" | "wheelchair" | "chat";
 
 /** One picture per station, shown in the progress rail instead of its number. */
 export const STATION_ICON: Record<string, IconName> = {

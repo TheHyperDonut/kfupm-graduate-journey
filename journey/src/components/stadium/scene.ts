@@ -16,6 +16,15 @@ export interface SceneSpec {
   showCampus: boolean;
   gatheringId: string;
   exitName: string;
+  /** Gate 3 to the seat, walked by the follow-cam. */
+  guidePath: Pt[];
+  /** e.g. "الصف 3 · المقعد 12" */
+  seatLabel?: string;
+  /** The graduate's college colour and name, used to light the stage. */
+  accent: string;
+  accentName: string;
+  /** The graduate's own marcher is at the stage. */
+  celebrate: boolean;
   palette: Palette;
   /** Metres along `path` where certificates are handed out (march mode). */
   certAt: number;

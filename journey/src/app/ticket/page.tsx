@@ -4,11 +4,12 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import VibookMark from "@/components/ui/VibookMark";
 import { MESSAGE_MAX, sendFamilyMessage } from "@/lib/familyMessage";
-import { readTicketView, type TicketView } from "@/lib/ticketing";
+import { qrValue, readTicketView, type TicketView } from "@/lib/ticketing";
 
 /**
  * Guest ticket as Vibook would show it (simulated for the hackathon).
  * Everything comes from the ?t= parameter, so it works offline and without a backend.
+ * Shows only the invite id, date and time; gate, seating zone and parking travel inside the QR.
  * Styled in Vibook's monochrome identity, not KFUPM's, because the guest sees it as a Vibook ticket.
  */
 export default function TicketPage() {
@@ -18,7 +19,10 @@ export default function TicketPage() {
   useEffect(() => {
     const v = readTicketView(new URLSearchParams(window.location.search).get("t"));
     setView(v);
-    if (v) QRCode.toDataURL(window.location.href, { margin: 1, width: 360, color: { dark: "#0a0a0a", light: "#ffffff" } }).then(setQr);
+    if (v) {
+      const page = window.location.origin + window.location.pathname;
+      QRCode.toDataURL(qrValue(v, page), { margin: 1, width: 420, errorCorrectionLevel: "L", color: { dark: "#0a0a0a", light: "#ffffff" } }).then(setQr);
+    }
   }, []);
 
   return (
@@ -34,16 +38,16 @@ export default function TicketPage() {
         {view && (
           <article className="overflow-hidden rounded-2xl border border-[#e6e6e6] bg-white">
             <div className="p-5">
-              <p className="text-sm text-[#595959]">جامعة الملك فهد للبترول والمعادن</p>
-              <h1 className="mt-1 text-2xl font-bold">حفل تخرج الدفعة 57</h1>
-              <p className="mt-1 text-[#595959]">{view.b ? "دعوة البروفة" : "دعوة ضيف"}</p>
+              <p className="text-sm text-[#595959]">حفل تخرج الدفعة 57 · جامعة الملك فهد للبترول والمعادن</p>
+              <p className="mt-3 text-sm text-[#595959]">{view.b ? "رقم دعوة البروفة" : "رقم الدعوة"}</p>
+              <p className="tnum text-2xl font-bold tracking-wider" dir="ltr" style={{ textAlign: "right" }}>
+                {view.c}
+              </p>
             </div>
 
             <dl className="grid grid-cols-2 gap-4 border-t border-[#e6e6e6] p-5">
-              <Item label="الضيف" value={view.n} />
-              <Item label="بدعوة من" value={view.g} />
-              <Item label="الموعد" value={view.d} />
-              <Item label="المكان" value={view.v} />
+              <Item label="التاريخ" value={view.d ?? "-"} />
+              <Item label="الوقت" value={view.t ?? "-"} />
             </dl>
 
             {/* tear line */}
@@ -55,14 +59,11 @@ export default function TicketPage() {
             <div className="flex flex-col items-center gap-3 p-6">
               {qr ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={qr} alt={`رمز دخول ${view.n}`} className="h-52 w-52" />
+                <img src={qr} alt={`رمز دخول الدعوة ${view.c}`} className="h-56 w-56" />
               ) : (
-                <div className="h-52 w-52 bg-[#f2f2f2]" />
+                <div className="h-56 w-56 bg-[#f2f2f2]" />
               )}
-              <p className="tnum text-lg font-bold tracking-wider" dir="ltr">
-                {view.c}
-              </p>
-              <p className="text-sm text-[#595959]">اعرض الرمز عند البوابة. التذكرة لشخص واحد.</p>
+              <p className="text-center text-sm text-[#595959]">اعرض الرمز عند البوابة، وفيه بوابتك ومكان جلوسك وموقف سيارتك.</p>
             </div>
           </article>
         )}

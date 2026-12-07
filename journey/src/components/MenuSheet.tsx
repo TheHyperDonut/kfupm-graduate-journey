@@ -17,11 +17,13 @@ interface Props {
   data: AppData;
   me: Me;
   onReset: () => void;
+  secure?: boolean;
   onOpenTime: () => void;
+  onOpenSocial: (which: "studio" | "cup") => void;
   onToggleLang: () => void;
 }
 
-export default function MenuSheet({ open, onClose, data, me, onReset, onOpenTime, onToggleLang }: Props) {
+export default function MenuSheet({ open, onClose, data, me, onReset, secure, onOpenTime, onOpenSocial, onToggleLang }: Props) {
   const lang = useLang();
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -48,6 +50,33 @@ export default function MenuSheet({ open, onClose, data, me, onReset, onOpenTime
 
   return (
     <Sheet open={open} onClose={onClose} title={t("menu.title")}>
+      <section className="mb-6">
+        <h3 className={`${sectionTitle} flex items-center gap-2`}>
+          <Icon name="family" size={18} className="text-green" />
+          مع دفعتك
+        </h3>
+        <div className="grid grid-cols-2 gap-2">
+          {(
+            [
+              ["studio", "user", "شخصيتي والزملاء", "صمّم شخصيتك بالبشت أو الروب"],
+              ["cup", "trophy", "سباق الكليات", "اجمع نقاط لكليتك"],
+            ] as const
+          ).map(([id, icon, title, hint]) => (
+            <button
+              key={id}
+              onClick={() => onOpenSocial(id)}
+              className="flex flex-col items-start gap-2 rounded-md border border-line p-3 text-start transition-colors hover:border-green hover:bg-mist"
+            >
+              <span className="chamfer chamfer-sm grid h-9 w-9 place-items-center bg-sky text-petrol">
+                <Icon name={icon} size={20} />
+              </span>
+              <span className="font-semibold text-petrol">{title}</span>
+              <span className="text-xs text-ink3">{hint}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
       <section className="mb-6">
         <h3 className={`${sectionTitle} flex items-center gap-2`}>
           <Icon name="family" size={18} className="text-green" />
@@ -103,8 +132,8 @@ export default function MenuSheet({ open, onClose, data, me, onReset, onOpenTime
           }}
           className="flex w-full items-center gap-3 py-3 text-start text-sm font-medium text-petrol hover:bg-sunk"
         >
-          <Icon name="edit" size={18} />
-          <span className="flex-1">{t("menu.edit")}</span>
+          <Icon name={secure ? "exit" : "edit"} size={18} />
+          <span className="flex-1">{secure ? "تسجيل الخروج" : t("menu.edit")}</span>
           <Icon name="next" size={16} weight="bold" className="text-ink3" />
         </button>
       </section>
