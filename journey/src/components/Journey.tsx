@@ -200,7 +200,6 @@ export default function Journey({ data, me, onReset }: Props) {
                 me={me}
                 station={station}
                 now={now}
-                isToday={index === todayIdx}
                 done={done.includes(station.id)}
                 onToggleDone={() => toggleDone(station.id)}
               />

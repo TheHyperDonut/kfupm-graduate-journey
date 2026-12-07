@@ -80,7 +80,7 @@ export default function Onboarding({ data, onDone }: Props) {
         )}
 
         <div className={`${card} mb-6 overflow-hidden`}>
-          <GradWalk stage="arrive" step={step} female={gender === "أنثى"} />
+          <GradWalk stage="arrive" step={step} female={gender === "أنثى"} color={data.colleges.colleges.find((c) => c.code === college)?.color} />
         </div>
 
         <AnimatePresence mode="wait">
