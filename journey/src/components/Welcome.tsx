@@ -65,7 +65,7 @@ export default function Welcome({ data, me, onContinue }: { data: AppData; me: M
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        className="mx-auto max-w-xl px-5 pb-10 pt-6"
+        className="mx-auto max-w-xl px-5 pb-48 pt-6"
       >
         <div className={`${card} mb-6 overflow-hidden`}>
           <GradWalk stage="graduate" female={me.isFemale} color={me.college.color} onDone={celebrate} />
@@ -80,7 +80,7 @@ export default function Welcome({ data, me, onContinue }: { data: AppData; me: M
           transition={{ delay: CAP, type: "spring", stiffness: 240, damping: 18 }}
           className="mb-3 flex items-center gap-3"
         >
-          {mii && <MiiAvatar config={mii} size={56} title="شخصيتي" className="chamfer chamfer-sm" />}
+          {mii && <MiiAvatar config={mii} size={56} title={t("j.myAvatar")} className="chamfer chamfer-sm" />}
           <h1 className="text-[32px] font-bold leading-tight text-petrol">{en ? t("wel.congrats", { name: me.firstName }) : `ألف مبروك يا ${me.firstName}`}</h1>
         </motion.div>
         <div className="mb-6 space-y-1.5 border-s-2 border-gold ps-3 leading-relaxed text-ink2">

@@ -28,7 +28,7 @@ export default function GuestTickets({ data, me }: VisualProps) {
   const meta = data.stations.meta;
   const start = riyadhDateTime(meta.ceremony.date, meta.ceremony.start);
   const date = formatDate(start);
-  const ctx: InviteCtx = { venue: meta.ceremony.venue, date, time: `الاستقبال ${formatTime(riyadhDateTime(meta.ceremony.date, data.invites.reception))} · الحفل ${formatTime(start)}`, invites: data.invites };
+  const ctx: InviteCtx = { venue: meta.ceremony.venue, date, time: tx("tk.time", { reception: formatTime(riyadhDateTime(meta.ceremony.date, data.invites.reception)), start: formatTime(start) }), invites: data.invites };
 
   useEffect(() => {
     ticketing
@@ -215,13 +215,13 @@ function Ticket({
           <p className="text-sm text-[#595959]">{ctx.date}</p>
           <p className="text-sm text-[#595959]">{ctx.time}</p>
           <div className="mt-auto flex gap-2 pt-2">
-            <a href={link(t)} target="_blank" rel="noreferrer" className={`${btn} h-9 min-w-0 flex-1 bg-[#0a0a0a] px-3 text-sm text-white hover:bg-black`}>
+            <a href={link(t)} target="_blank" rel="noreferrer" className={`${btn} h-11 min-w-0 flex-1 bg-[#0a0a0a] px-3 text-sm text-white hover:bg-black`}>
               <Icon name="share" size={16} />
               {tx("tk.whatsapp")}
             </a>
             <button
               onClick={async () => onChange(await revoke())}
-              className={`${btn} h-9 shrink-0 border border-line2 px-3 text-sm text-ink2 hover:bg-sunk`}
+              className={`${btn} h-11 shrink-0 border border-line2 px-3 text-sm text-ink2 hover:bg-sunk`}
               aria-label={tx("tk.cancelAria", { name: t.guestName ?? "" })}
             >
               {tx("tk.cancel")}
@@ -260,12 +260,12 @@ function Ticket({
         <Icon name={t.kind === "bonus" ? "gift" : "ticket"} size={18} className="text-green" />
         {title}
       </p>
-      <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tx("tk.guestName")} className="h-10 w-full rounded-md border border-line2 px-3 outline-none focus:border-green" />
-      <div className="flex gap-2" role="radiogroup" aria-label="جنس الضيف">
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tx("tk.guestName")} className="h-11 w-full rounded-md border border-line2 px-3 outline-none focus:border-green" />
+      <div className="flex gap-2" role="radiogroup" aria-label={tx("tk.guestGender")}>
         {(
           [
-            ["ذكر", "ضيف"],
-            ["أنثى", "ضيفة"],
+            ["ذكر", tx("tk.guestM")],
+            ["أنثى", tx("tk.guestF")],
           ] as const
         ).map(([g, label]) => (
           <button
@@ -274,7 +274,7 @@ function Ticket({
             role="radio"
             aria-checked={gender === g}
             onClick={() => setGender(g)}
-            className={`${btn} h-10 flex-1 border text-sm ${gender === g ? "border-green bg-mist text-petrol" : "border-line2 bg-white text-ink2 hover:bg-sunk"}`}
+            className={`${btn} h-11 flex-1 border text-sm ${gender === g ? "border-green bg-mist text-petrol" : "border-line2 bg-white text-ink2 hover:bg-sunk"}`}
           >
             {label}
           </button>
@@ -287,10 +287,10 @@ function Ticket({
           placeholder="05xxxxxxxx"
           inputMode="tel"
           dir="ltr"
-          className="tnum h-10 min-w-0 flex-1 rounded-md border border-line2 px-3 text-right outline-none focus:border-green"
+          className="tnum h-11 min-w-0 flex-1 rounded-md border border-line2 px-3 text-right outline-none focus:border-green"
           aria-label={tx("tk.guestPhone")}
         />
-        <button disabled={busy || !name.trim() || !phoneOk || !gender} className={`${btn} h-10 bg-[#0a0a0a] px-4 text-white hover:bg-black`}>
+        <button disabled={busy || !name.trim() || !phoneOk || !gender} className={`${btn} h-11 bg-[#0a0a0a] px-4 text-white hover:bg-black`}>
           {tx("tk.issue")}
         </button>
       </div>

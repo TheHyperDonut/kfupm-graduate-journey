@@ -106,7 +106,7 @@ export default function ScanPage() {
   return (
     <div className="min-h-dvh">
       <AppBar batch={57} />
-      <main className="mx-auto max-w-xl px-5 pb-12 pt-6">
+      <main className="mx-auto max-w-xl px-5 pb-48 pt-6">
         <h1 className="mb-1 text-2xl font-bold text-petrol">ماسح البوابة</h1>
         <p className="mb-5 text-sm text-ink3">امسح رمز تذكرة الضيف، وسجّل وصوله.</p>
 
@@ -171,24 +171,24 @@ export default function ScanPage() {
           <section className={`${card} mb-8 overflow-hidden`} aria-live="polite">
             <div className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold text-white ${already && !justRecorded ? "bg-stone" : "bg-green"}`}>
               <Icon name={already && !justRecorded ? "warning" : "sealCheck"} size={20} />
-              {!already ? "تذكرة سليمة" : justRecorded ? `سجّلنا وصوله الساعة ${formatTime(new Date(already.at))}` : `سبق دخوله الساعة ${formatTime(new Date(already.at))}`}
+              {!already ? "تذكرة سليمة" : justRecorded ? `سجّلنا ${found.f ? "وصولها" : "وصوله"} الساعة ${formatTime(new Date(already.at))}` : `سبق ${found.f ? "دخولها" : "دخوله"} الساعة ${formatTime(new Date(already.at))}`}
             </div>
             <dl className="divide-y divide-line">
               <Row k="رقم الدعوة" v={found.c} ltr />
-              <Row k="الضيف" v={found.n} />
+              <Row k={found.f ? "الضيفة" : "الضيف"} v={found.n} />
               <Row k="بدعوة من" v={found.g} />
               {found.d && <Row k="الموعد" v={[found.d, found.t].filter(Boolean).join(" · ")} />}
               <Row k="البوابة" v={found.gt ?? "-"} />
               <Row k="مكان الجلوس" v={found.z ?? "-"} />
               <Row k="الموقف" v={found.p ?? "-"} />
             </dl>
-            {found.f && <p className="border-t border-line bg-sand px-4 py-2.5 text-sm font-medium text-ink2">ضيفة: توجّه للمسار المخصص للضيفات.</p>}
+            {found.f && <p className="border-t border-line bg-sand px-4 py-2.5 text-sm font-medium text-ink2">ضيفة: توجّهي للمسار المخصص للضيفات.</p>}
             {found.b && <p className="border-t border-line bg-sky px-4 py-2.5 text-sm font-medium text-petrol">دعوة البروفة.</p>}
             <div className="flex gap-2 border-t border-line p-3">
               {!already && (
                 <button onClick={() => record(found)} className={`${btnPrimary} flex-1`}>
                   <Icon name="check" size={18} weight="bold" />
-                  سجّل وصوله
+                  {found.f ? "سجّل وصولها" : "سجّل وصوله"}
                 </button>
               )}
               <button onClick={next} className={`${already ? btnPrimary : btnSecondary} flex-1`}>

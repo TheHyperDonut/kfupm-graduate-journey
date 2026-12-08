@@ -10,6 +10,7 @@ import { sfx } from "@/lib/sound";
 import { ownerKey } from "@/lib/ticketing";
 import type { AppData } from "@/lib/types";
 import { num, renderWrappedCard, wrappedFacts, type WrappedFacts } from "@/lib/wrapped";
+import { t } from "@/lib/i18n";
 import Icon from "../ui/Icon";
 import { btn } from "../ui/styles";
 import FamilyMessageSlide from "../wrapped/FamilyMessageSlide";
@@ -154,7 +155,7 @@ export default function KfupmWrapped({ open, onClose, data, me, doneCount }: Pro
               </div>
               <div className="mt-2 flex items-center justify-between">
                 <p className={`text-xs font-semibold ${light ? "text-ink3" : "text-white/75"}`}>{f.title}</p>
-                <button onClick={onClose} className={`grid h-10 w-10 place-items-center rounded-md ${light ? "text-petrol hover:bg-petrol/10" : "text-white hover:bg-white/10"}`} aria-label="إغلاق">
+                <button onClick={onClose} className={`grid h-11 w-11 place-items-center rounded-md ${light ? "text-petrol hover:bg-petrol/10" : "text-white hover:bg-white/10"}`} aria-label={t("common.close")}>
                   <Icon name="close" weight="bold" />
                 </button>
               </div>
@@ -162,7 +163,7 @@ export default function KfupmWrapped({ open, onClose, data, me, doneCount }: Pro
 
             {/* slides */}
             <motion.div
-              className="relative z-10 min-h-0 flex-1"
+              className="relative z-10 min-h-0 flex-1 overflow-hidden"
               onTap={onTap}
               drag="x"
               dragConstraints={{ left: 0, right: 0 }}
@@ -178,7 +179,7 @@ export default function KfupmWrapped({ open, onClose, data, me, doneCount }: Pro
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: dir * 30 }}
                   transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
-                  className="flex h-full flex-col overflow-y-auto px-6 pb-6 pt-4"
+                  className="no-scrollbar flex h-full flex-col overflow-y-auto overflow-x-hidden px-6 pb-6 pt-4"
                 >
                   {i === 0 && <SlideHello f={f} />}
                   {i === 1 && <SlideNumbers f={f} />}

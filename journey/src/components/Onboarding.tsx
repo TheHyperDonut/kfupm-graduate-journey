@@ -69,7 +69,7 @@ export default function Onboarding({ data, onDone }: Props) {
   return (
     <div className="min-h-dvh">
       <AppBar batch={meta.batch} langToggle />
-      <div className="mx-auto max-w-xl px-5 pb-10 pt-6">
+      <div className="mx-auto max-w-xl px-5 pb-48 pt-6">
         {step > 0 && (
           <div className="mb-6 flex items-center gap-3">
             <button onClick={() => go(step - 1)} className={`${iconBtn} border border-line bg-card text-petrol hover:bg-sunk`} aria-label={t("common.back")}>

@@ -13,7 +13,10 @@ import {
 } from "@phosphor-icons/react";
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import { celebrateStep } from "@/lib/celebrate";
+import { isEn, tr } from "@/lib/i18n";
 import { sfx } from "@/lib/sound";
+
+const L = (ar: string, en: string) => (isEn() ? en : ar);
 import type { College, Graduate } from "@/lib/types";
 import MiiAvatar from "../avatar/MiiAvatar";
 import {
@@ -47,11 +50,11 @@ export interface RobeAlbumProps {
   onPostChange?: (hasPost: boolean) => void;
 }
 
-const THEME_META: Record<CardTheme, { bg: string; label: string }> = {
-  bisht: { bg: "bg-sand", label: "لقطة البشت" },
-  gown: { bg: "bg-mist", label: "رداء التخرج" },
-  campus: { bg: "bg-sky", label: "أجواء الجامعة" },
-  stadium: { bg: "bg-sunk", label: "نحو الاستاد" },
+const THEME_META: Record<CardTheme, { bg: string; label: string; en: string }> = {
+  bisht: { bg: "bg-sand", label: "لقطة البشت", en: "Bisht shot" },
+  gown: { bg: "bg-mist", label: "رداء التخرج", en: "Graduation gown" },
+  campus: { bg: "bg-sky", label: "أجواء الجامعة", en: "Campus vibes" },
+  stadium: { bg: "bg-sunk", label: "نحو الاستاد", en: "To the stadium" },
 };
 
 export default function RobeAlbum({
@@ -83,7 +86,7 @@ export default function RobeAlbum({
 
   const collegeList = useMemo(() => {
     if (collegesProp?.length) {
-      return collegesProp.map((c) => ({ code: c.code, short: c.short, color: c.color }));
+      return collegesProp.map((c) => ({ code: c.code, short: L(c.short, c.en), color: c.color }));
     }
     return COLLEGE_ORDER.map((code) => ({
       code,
@@ -91,6 +94,8 @@ export default function RobeAlbum({
       color: COLLEGE_META[code].color,
     }));
   }, [collegesProp]);
+  // college chip names follow the language when the colleges file is passed in
+  const shortOf = (code?: string) => collegeList.find((c) => c.code === code)?.short ?? getCollegeShort(code);
 
   const allPosts = useMemo(() => {
     const merged = userPost ? [userPost, ...SEEDED_ALBUM_POSTS] : SEEDED_ALBUM_POSTS;
@@ -114,7 +119,7 @@ export default function RobeAlbum({
       setComposerOpen(true);
       sfx.tap();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "ما قدرنا نجهز الصورة، جرّب صورة ثانية");
+      setErrorMsg(err instanceof Error ? err.message : L("ما قدرنا نجهز الصورة، جرّب صورة ثانية", "We couldn't prepare the photo. Try another one."));
     } finally {
       setBusyPhoto(false);
     }
@@ -146,7 +151,7 @@ export default function RobeAlbum({
 
     const ok = saveUserPost(gradId, post);
     if (!ok) {
-      setErrorMsg("مساحة التخزين في المتصفح ممتلئة، جرّب صورة أصغر");
+      setErrorMsg(L("مساحة التخزين في المتصفح ممتلئة، جرّب صورة أصغر", "Browser storage is full. Try a smaller photo."));
       return;
     }
 
@@ -197,14 +202,14 @@ export default function RobeAlbum({
                 <Images size={22} weight="fill" aria-hidden />
               </div>
               <div>
-                <h3 className="text-base font-bold text-petrol">ألبوم البشت</h3>
+                <h3 className="text-base font-bold text-petrol">{L("ألبوم البشت", "Bisht album")}</h3>
                 <p className="mt-0.5 text-xs text-ink3">
-                  مجلد الدفعة المشترك بعد استلام الزي · شاركنا لقطة واحدة بالبشت أو الرداء
+                  {L("مجلد الدفعة المشترك بعد استلام الزي · شاركنا لقطة واحدة بالبشت أو الرداء", "Your class's shared album after gown pickup. Share one shot in your bisht or gown.")}
                 </p>
               </div>
             </div>
             <span className="tnum shrink-0 rounded-sm bg-sunk px-2.5 py-1 text-xs font-semibold text-petrol">
-              {(userPost ? 1 : 0) + SEEDED_ALBUM_POSTS.length} صورة
+              {(userPost ? 1 : 0) + SEEDED_ALBUM_POSTS.length} {L("صورة", "photos")}
             </span>
           </div>
 
@@ -234,21 +239,21 @@ export default function RobeAlbum({
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={draftPhoto}
-                      alt="معاينة صورتك"
+                      alt={L("معاينة صورتك", "Your photo preview")}
                       className="h-full w-full object-cover"
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-petrol">لقطتك جاهزة للنشر</p>
+                    <p className="text-sm font-bold text-petrol">{L("لقطتك جاهزة للنشر", "Your shot is ready to post")}</p>
                     <p className="mt-0.5 text-xs text-ink3">
-                      انضغطت الصورة تلقائياً عشان تنحفظ بسرعة
+                      {L("انضغطت الصورة تلقائياً عشان تنحفظ بسرعة", "We compressed the photo so it saves fast")}
                     </p>
                   </div>
                 </div>
 
                 <div>
                   <div className="mb-1 flex items-center justify-between text-xs text-ink3">
-                    <label htmlFor="robe-caption">تعليقك القصير</label>
+                    <label htmlFor="robe-caption">{L("تعليقك القصير", "Short caption")}</label>
                     <span className="tnum">{draftCaption.length}/90</span>
                   </div>
                   <input
@@ -257,7 +262,7 @@ export default function RobeAlbum({
                     maxLength={90}
                     value={draftCaption}
                     onChange={(e) => setDraftCaption(e.target.value)}
-                    placeholder="مثلاً: أخيراً لبسنا البشت، مبروك يا دفعة 57!"
+                    placeholder={L("مثلاً: أخيراً لبسنا البشت، مبروك يا دفعة 57!", "e.g. Finally in the bisht. Congrats, Class 57!")}
                     className="h-11 w-full rounded-md border border-line2 bg-card px-3 text-sm text-ink placeholder:text-ink3 focus:border-green focus:outline-none"
                   />
                 </div>
@@ -272,7 +277,7 @@ export default function RobeAlbum({
                     }}
                     className={`${btnSecondary} h-11 px-3 text-sm`}
                   >
-                    إلغاء
+                    {L("إلغاء", "Cancel")}
                   </button>
                   <button
                     type="button"
@@ -280,7 +285,7 @@ export default function RobeAlbum({
                     className={`${btnPrimary} h-11 px-3 text-sm`}
                   >
                     <Sparkle size={18} weight="fill" aria-hidden />
-                    <span>انشر اللقطة</span>
+                    <span>{L("انشر اللقطة", "Post the shot")}</span>
                   </button>
                 </div>
               </div>
@@ -288,7 +293,7 @@ export default function RobeAlbum({
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-green/30 bg-mist px-3.5 py-2.5">
                 <div className="flex items-center gap-2 text-sm font-semibold text-forest">
                   <CheckCircle size={18} weight="fill" aria-hidden />
-                  <span>لقطتك منشورة في الألبوم</span>
+                  <span>{L("لقطتك منشورة في الألبوم", "Your shot is in the album")}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -296,26 +301,26 @@ export default function RobeAlbum({
                     onClick={() => galleryInputRef.current?.click()}
                     className="rounded-md border border-line2 bg-card px-3 py-1.5 text-xs font-semibold text-petrol hover:bg-sunk"
                   >
-                    بدّل الصورة
+                    {L("بدّل الصورة", "Change photo")}
                   </button>
                   <button
                     type="button"
                     onClick={handleDelete}
-                    aria-label="حذف مشاركتك"
+                    aria-label={L("حذف مشاركتك", "Delete your post")}
                     className="inline-flex items-center gap-1 rounded-md border border-danger/30 bg-danger-tint px-2.5 py-1.5 text-xs font-semibold text-danger hover:bg-card"
                   >
                     <Trash size={15} weight="fill" aria-hidden />
-                    <span>حذف</span>
+                    <span>{L("حذف", "Delete")}</span>
                   </button>
                 </div>
               </div>
             ) : (
               <div className="rounded-lg border border-dashed border-line2 bg-sunk p-3.5 text-center">
                 <p className="text-sm font-semibold text-petrol">
-                  صوّر بالبشت أو الرداء وخلّ ذكراك مع الزملاء
+                  {L("صوّر بالبشت أو الرداء وخلّ ذكراك مع الزملاء", "Take a photo in your bisht or gown and keep the memory with your class")}
                 </p>
                 <p className="mt-1 text-xs text-ink3">
-                  صورة وحدة خفيفة تنحفظ مباشرة في جهازك
+                  {L("صورة وحدة خفيفة تنحفظ مباشرة في جهازك", "One light photo, saved right on your device")}
                 </p>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <button
@@ -325,7 +330,7 @@ export default function RobeAlbum({
                     className={`${btnPrimary} h-11 px-3 text-sm`}
                   >
                     <Camera size={18} weight="fill" aria-hidden />
-                    <span>{busyPhoto ? "نجهزها..." : "التقط صورة"}</span>
+                    <span>{busyPhoto ? L("نجهزها...", "Preparing...") : L("التقط صورة", "Take a photo")}</span>
                   </button>
                   <button
                     type="button"
@@ -334,7 +339,7 @@ export default function RobeAlbum({
                     className={`${btnSecondary} h-11 px-3 text-sm`}
                   >
                     <UploadSimple size={18} weight="bold" aria-hidden />
-                    <span>من الألبوم</span>
+                    <span>{L("من الألبوم", "From gallery")}</span>
                   </button>
                 </div>
               </div>
@@ -363,7 +368,7 @@ export default function RobeAlbum({
               : "border-line bg-card text-ink2 hover:bg-sunk"
           }`}
         >
-          الكل
+          {L("الكل", "All")}
         </button>
         {collegeList.map((c) => {
           const active = collegeFilter === c.code;
@@ -395,14 +400,14 @@ export default function RobeAlbum({
       {/* Polaroid Photo Wall Grid */}
       {allPosts.length === 0 ? (
         <div className={`${card} p-6 text-center`}>
-          <p className="text-sm font-semibold text-petrol">ما فيه صور لهذي الكلية للحين</p>
-          <p className="mt-1 text-xs text-ink3">كن أول من يشارك لقطته بالبشت</p>
+          <p className="text-sm font-semibold text-petrol">{L("ما فيه صور لهذي الكلية للحين", "No photos from this college yet")}</p>
+          <p className="mt-1 text-xs text-ink3">{L("كن أول من يشارك لقطته بالبشت", "Be the first to share a bisht shot")}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
           {allPosts.map((post) => {
             const colColor = getCollegeColor(post.collegeCode);
-            const colShort = getCollegeShort(post.collegeCode);
+            const colShort = shortOf(post.collegeCode);
             const rState = reactions[post.id] ?? {};
             const heartCount = post.baseHearts + (rState.hearted ? 1 : 0);
             const clapCount = post.baseClaps + (rState.clapped ? 1 : 0);
@@ -450,20 +455,20 @@ export default function RobeAlbum({
                     <div className="flex h-full w-full flex-col items-center justify-between p-2.5">
                       <div className="flex w-full items-center justify-between">
                         <span className="rounded-sm border border-line bg-card px-2 py-0.5 text-xs font-semibold text-petrol">
-                          دفعة 57
+                          {L("دفعة 57", "Class 57")}
                         </span>
                         <CoatHanger size={16} weight="fill" className="text-ink3" aria-hidden />
                       </div>
                       <MiiAvatar config={miiConfig} size={96} title={post.authorName} />
                       <span className="rounded-sm bg-card/90 px-2 py-0.5 text-xs font-medium text-ink2">
-                        {theme.label}
+                        {L(theme.label, theme.en)}
                       </span>
                     </div>
                   )}
 
                   {post.isUserPost && (
                     <span className="absolute top-2 right-2 rounded-sm bg-green px-2 py-0.5 text-xs font-semibold text-white">
-                      مشاركتك
+                      {L("مشاركتك", "Your post")}
                     </span>
                   )}
                 </button>
@@ -486,7 +491,7 @@ export default function RobeAlbum({
                     type="button"
                     onClick={() => toggleReaction(post.id, "hearted")}
                     aria-pressed={Boolean(rState.hearted)}
-                    aria-label={`إعجاب (${heartCount})`}
+                    aria-label={`${L("إعجاب", "Like")} (${heartCount})`}
                     className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-semibold transition-colors ${
                       rState.hearted
                         ? "border-danger/40 bg-danger-tint text-danger"
@@ -500,7 +505,7 @@ export default function RobeAlbum({
                     type="button"
                     onClick={() => toggleReaction(post.id, "clapped")}
                     aria-pressed={Boolean(rState.clapped)}
-                    aria-label={`تصفيق (${clapCount})`}
+                    aria-label={`${L("تصفيق", "Applaud")} (${clapCount})`}
                     className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-semibold transition-colors ${
                       rState.clapped
                         ? "border-green/40 bg-mist text-forest"
@@ -525,7 +530,7 @@ export default function RobeAlbum({
       <Sheet
         open={activePost !== null}
         onClose={() => setActivePost(null)}
-        title={activePost?.authorName ?? "لقطة من الألبوم"}
+        title={activePost?.authorName ?? L("لقطة من الألبوم", "Album shot")}
       >
         {activePost && (() => {
           const rState = reactions[activePost.id] ?? {};
@@ -558,7 +563,7 @@ export default function RobeAlbum({
                   <div className="flex flex-col items-center gap-3 py-4">
                     <MiiAvatar config={miiConfig} size={148} title={activePost.authorName} />
                     <span className="rounded-sm border border-line bg-card px-3 py-1 text-xs font-semibold text-petrol">
-                      {theme.label} · دفعة 57
+                      {L(theme.label, theme.en)} · {L("دفعة 57", "Class 57")}
                     </span>
                   </div>
                 )}
@@ -573,10 +578,10 @@ export default function RobeAlbum({
                       style={{ background: getCollegeColor(activePost.collegeCode) }}
                       aria-hidden
                     />
-                    {getCollegeShort(activePost.collegeCode)}
+                    {shortOf(activePost.collegeCode)}
                   </span>
                   <span>·</span>
-                  <span>{activePost.major}</span>
+                  <span>{tr(activePost.major)}</span>
                   <span>·</span>
                   <span>{activePost.timeLabel}</span>
                 </div>

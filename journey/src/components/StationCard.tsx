@@ -29,13 +29,15 @@ interface Props {
   onToggleDone: () => void;
   /** Visible and readable, but can't be ticked off until `waitFor` is done. */
   locked?: boolean;
+  /** Judges' preview (?unlock): show a station's content even before its date. */
+  preview?: boolean;
   waitFor?: Station;
   onGoTo?: (id: string) => void;
 }
 
 const fade = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { duration: 0.2 } } };
 
-export default function StationCard({ data, me, station: s, total, now, done, onToggleDone, locked = false, waitFor, onGoTo }: Props) {
+export default function StationCard({ data, me, station: s, total, now, done, onToggleDone, locked = false, preview = false, waitFor, onGoTo }: Props) {
   const status = stationStatus(s, now);
   const fill = (t: string) => fillTokens(t, me, (iso) => formatDay(parseRiyadh(iso)));
   const details = stationDetails(s, me, data);
@@ -80,7 +82,13 @@ export default function StationCard({ data, me, station: s, total, now, done, on
           {locked && (
             <span className="inline-flex items-center gap-1 rounded-sm bg-sunk px-1.5 py-0.5 font-semibold text-ink3">
               <Icon name="lock" size={14} />
-              معاينة
+              {t("st.preview")}
+            </span>
+          )}
+          {status === "upcoming" && preview && (
+            <span className="ms-auto inline-flex items-center gap-1.5 font-medium text-ink3">
+              <Icon name="clock" size={14} />
+              {t("st.unlocks", { when: formatDayTime(parseRiyadh(s.opens_at)) })}
             </span>
           )}
           {statusInfo && (
@@ -102,18 +110,18 @@ export default function StationCard({ data, me, station: s, total, now, done, on
               <Icon name="lock" size={18} />
             </span>
             <p className="min-w-0 flex-1 text-sm leading-snug text-ink2">
-              تقدر تشوفها الحين، وتنفتح لك أول ما تخلّص <b className="font-semibold text-petrol">«{waitFor.title}»</b>.
+              {t("st.waitFor")} <b className="font-semibold text-petrol">«{waitFor.title}»</b>.
             </p>
             {onGoTo && (
-              <button onClick={() => onGoTo(waitFor.id)} className="shrink-0 text-sm font-semibold text-green underline-offset-4 hover:underline">
-                ودّني لها
+              <button onClick={() => onGoTo(waitFor.id)} className="-my-2 min-h-11 shrink-0 px-2 text-sm font-semibold text-green underline-offset-4 hover:underline">
+                {t("st.takeMe")}
               </button>
             )}
           </motion.div>
         )}
       </header>
 
-      {status === "upcoming" ? (
+      {status === "upcoming" && !preview ? (
         <Locked station={s} now={now} />
       ) : (
         <>
@@ -200,7 +208,7 @@ export default function StationCard({ data, me, station: s, total, now, done, on
           {s.note && (
             <p className="flex gap-2 rounded-md bg-sand px-3 py-3 text-sm text-ink2">
               <Icon name="info" size={18} className="shrink-0 text-stone" />
-              <span>{s.note}</span>
+              <span>{tr(s.note)}</span>
             </p>
           )}
 
@@ -233,7 +241,7 @@ export default function StationCard({ data, me, station: s, total, now, done, on
             </section>
           )}
 
-          {s.next_deadline && deadline && (
+          {s.next_deadline && deadline && deadline > now && (
             <section className="border-t-2 border-petrol pt-3">
               <p className="text-xs text-ink3">{t("st.nextDeadline")}</p>
               <p className="font-semibold text-petrol">{s.next_deadline.label}</p>
@@ -246,8 +254,8 @@ export default function StationCard({ data, me, station: s, total, now, done, on
           {s.links.length > 0 && (
             <section className="flex flex-col items-start gap-2">
               {s.links.map((l) => (
-                <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-green underline-offset-4 hover:underline">
-                  {l.label}
+                <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-green underline-offset-4 hover:underline">
+                  {tr(l.label)}
                   <Icon name="external" size={16} />
                 </a>
               ))}
@@ -263,8 +271,8 @@ export default function StationCard({ data, me, station: s, total, now, done, on
               <Icon name="shirt" size={20} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold text-petrol">ألبوم الروب</span>
-              <span className="block text-sm text-ink3">{done ? "استلمت روبك؟ صوّر لقطتك وشاركها مع دفعتك." : "بعد ما تستلم روبك، صوّر لقطتك وشاركها مع دفعتك."}</span>
+              <span className="block font-semibold text-petrol">{t("st.album")}</span>
+              <span className="block text-sm text-ink3">{done ? t("st.albumDone") : t("st.albumTodo")}</span>
             </span>
             <motion.span animate={{ rotate: albumIsOpen ? 180 : 0 }} className="text-ink3">
               <Icon name="caretDown" weight="bold" size={18} />
@@ -295,7 +303,7 @@ export default function StationCard({ data, me, station: s, total, now, done, on
         {locked ? (
           <span className={`${btnSecondary} pointer-events-none text-ink3`}>
             <Icon name="lock" size={18} />
-            تنفتح بعد المحطة {waitFor?.order}
+            {t("st.afterStation", { n: waitFor?.order ?? "" })}
           </span>
         ) : (
         <button onClick={onToggleDone} className={done ? btnSecondary : btnPrimary} aria-pressed={done}>

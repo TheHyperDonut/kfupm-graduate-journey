@@ -126,7 +126,7 @@ export function RehearsalVisual({ data }: VisualProps) {
           </li>
           <li className="flex items-center gap-2">
             <Icon name="stadium" size={18} className="text-green" />
-            {m.ceremony.venue}
+            {tr(m.ceremony.venue)}
           </li>
         </ul>
       </div>

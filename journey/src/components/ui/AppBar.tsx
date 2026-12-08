@@ -15,7 +15,7 @@ export default function AppBar({ batch, children, langToggle = false }: { batch:
         {langToggle && (
           <button
             onClick={() => setLang(lang === "en" ? "ar" : "en")}
-            className="h-9 rounded-md border border-white/30 px-3 text-sm font-semibold text-white hover:bg-white/10"
+            className="h-11 rounded-md border border-white/30 px-3 text-sm font-semibold text-white hover:bg-white/10"
             aria-label={t("lang.aria")}
             lang={lang === "en" ? "ar" : "en"}
           >

@@ -13,7 +13,7 @@ import { myDistance, type SceneSpec } from "./scene";
 import type { Palette } from "./theme";
 import Icon from "../ui/Icon";
 import Label from "./Label";
-import { t, tr } from "@/lib/i18n";
+import { isEn, t, tr } from "@/lib/i18n";
 
 /* 2D plan (x east, y north) → 3D (x, up, z = -y) */
 const v3 = (p: Pt, h = 0) => new THREE.Vector3(p.x, h, -p.y);
@@ -129,7 +129,7 @@ export default function Stadium3D({ scene }: { scene: SceneSpec }) {
       {scene.mode === "march" && (
         <button
           onClick={() => setFollow((f) => !f)}
-          className="absolute bottom-16 right-3 z-10 flex items-center gap-1.5 rounded-md bg-petrol px-3 py-2 text-xs font-semibold text-white hover:bg-[#0b5266]"
+          className="absolute bottom-16 start-3 z-10 flex h-11 items-center gap-1.5 rounded-md bg-petrol px-3 text-[13px] font-semibold text-white hover:bg-[#0b5266]"
         >
           <Icon name={follow ? "map" : "walk"} size={16} />
           {t(follow ? "sd.top" : "sd.walk")}
@@ -138,56 +138,56 @@ export default function Stadium3D({ scene }: { scene: SceneSpec }) {
       {canGuide && !guide && (
         <button
           onClick={startGuide}
-          className="absolute bottom-16 left-3 z-10 flex items-center gap-1.5 rounded-md bg-petrol px-3 py-2 text-xs font-semibold text-white hover:bg-[#0b5266]"
+          className="absolute bottom-16 end-3 z-10 flex h-11 items-center gap-1.5 rounded-md bg-petrol px-3 text-[13px] font-semibold text-white hover:bg-[#0b5266]"
         >
           <Icon name="walk" size={16} />
-          وصّلني لمقعدي
+          {t("sd.takeMe")}
         </button>
       )}
       {!canGuide && scene.seat && !following && (
         <button
           onClick={() => setFocusSeat((n) => n + 1)}
-          className="absolute bottom-16 left-3 z-10 flex items-center gap-1.5 rounded-md bg-petrol px-3 py-2 text-xs font-semibold text-white hover:bg-[#0b5266]"
+          className="absolute bottom-16 end-3 z-10 flex h-11 items-center gap-1.5 rounded-md bg-petrol px-3 text-[13px] font-semibold text-white hover:bg-[#0b5266]"
         >
           <Icon name="target" size={16} />
           {t("sd.takeMe")}
         </button>
       )}
       {guide && (
-        <div className="absolute inset-x-3 bottom-16 z-10 rounded-md border border-line bg-card/95 p-3 sm:inset-x-auto sm:left-3 sm:w-80" role="status" aria-live="polite">
+        <div className="absolute inset-x-3 bottom-16 z-10 rounded-md border border-line bg-card/95 p-3 sm:inset-x-auto sm:end-3 sm:w-80" role="status" aria-live="polite">
           {walking ? (
             <>
               <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-petrol">
                 <Icon name="walk" size={18} className="text-green" />
-                من البوابة 3 لمقعدك
+                {t("sd.guideFrom")}
               </p>
               <div className="mb-2 h-1.5 w-full overflow-hidden rounded-sm bg-line">
                 <div className="h-full bg-green" style={{ width: `${pct}%` }} />
               </div>
-              <button onClick={() => setGuide(null)} className="text-xs font-semibold text-petrol underline underline-offset-4">
-                وقّف
+              <button onClick={() => setGuide(null)} className="-my-2 min-h-11 text-[13px] font-semibold text-petrol underline underline-offset-4">
+                {t("sd.stop")}
               </button>
             </>
           ) : (
             <>
               <p className="flex items-center gap-2 text-sm font-semibold text-petrol">
                 <Icon name="sealCheck" size={18} className="text-green" />
-                وصلت مقعدك
+                {t("sd.arrived")}
               </p>
               {scene.seatLabel && <p className="tnum mt-0.5 text-sm text-ink2">{scene.seatLabel}</p>}
               <div className="mt-2 flex gap-4">
-                <button onClick={startGuide} className="text-xs font-semibold text-petrol underline underline-offset-4">
-                  أعد الجولة
+                <button onClick={startGuide} className="-mb-2 min-h-11 text-[13px] font-semibold text-petrol underline underline-offset-4">
+                  {t("sd.again")}
                 </button>
-                <button onClick={() => setGuide(null)} className="text-xs font-semibold text-petrol underline underline-offset-4">
-                  تمام
+                <button onClick={() => setGuide(null)} className="-mb-2 min-h-11 text-[13px] font-semibold text-petrol underline underline-offset-4">
+                  {t("sd.ok")}
                 </button>
               </div>
             </>
           )}
         </div>
       )}
-      <p data-march={scene.mode === "march"} className="pointer-events-none absolute bottom-16 right-3 z-10 hidden data-[march=true]:!hidden rounded-md border border-line bg-card/95 px-3 py-1.5 text-xs text-ink3 sm:block">
+      <p data-march={scene.mode === "march"} className="pointer-events-none absolute bottom-16 start-3 z-10 hidden data-[march=true]:!hidden rounded-md border border-line bg-card/95 px-3 py-1.5 text-xs text-ink3 sm:block">
         {t("sd.drag")}
       </p>
     </div>
@@ -493,7 +493,7 @@ function Stage({ scene }: { scene: SceneSpec }) {
           <meshStandardMaterial color="#dac961" />
         </mesh>
       ))}
-      <Label text={celebrate ? `مبروك ${accentName}` : tr(s.label)} position={[cx, 16, 0]} bg={celebrate ? "#dac961" : "#003e51"} fg={celebrate ? "#003e51" : "#ffffff"} size={celebrate ? 0.04 : 0.032} />
+      <Label text={celebrate ? t("sd.mabrook", { name: accentName }) : tr(s.label)} position={[cx, 16, 0]} bg={celebrate ? "#dac961" : "#003e51"} fg={celebrate ? "#003e51" : "#ffffff"} size={celebrate ? 0.04 : 0.032} />
       {/* VIP block */}
       <mesh position={[(v.x0 + v.x1) / 2, 0.4, 0]}>
         <boxGeometry args={[v.x1 - v.x0, 0.8, v.y1 - v.y0]} />
@@ -575,7 +575,7 @@ function ZoneHalo({ scene }: { scene: SceneSpec }) {
         <planeGeometry args={[w, h]} />
         <meshBasicMaterial ref={mat} color="#dac961" transparent opacity={0.45} toneMapped={false} />
       </mesh>
-      <Label text={`${z.code} · ${z.college.short}`} position={[0, 4, 0]} bg="#003e51" fg="#ffffff" size={0.036} />
+      <Label text={`${z.code} · ${isEn() ? z.college.en : z.college.short}`} position={[0, 4, 0]} bg="#003e51" fg="#ffffff" size={0.036} />
     </group>
   );
 }
@@ -645,7 +645,7 @@ function Campus({ st, gatheringId }: { st: StadiumFile; gatheringId: string }) {
             <boxGeometry args={[6.4, 1.1, 1.2]} />
             <meshStandardMaterial color={g.id === 3 ? "#008540" : "#66727a"} />
           </mesh>
-          <Label text={`${g.id} · ${g.name}`} position={[0, 8, 0]} bg={g.id === 3 ? "#008540" : "#ffffff"} fg={g.id === 3 ? "#ffffff" : "#21272a"} size={0.03} />
+          <Label text={`${g.id} · ${tr(g.name)}`} position={[0, 8, 0]} bg={g.id === 3 ? "#008540" : "#ffffff"} fg={g.id === 3 ? "#ffffff" : "#21272a"} size={0.03} />
         </group>
       ))}
     </group>
@@ -675,7 +675,7 @@ function RouteLines({ scene, guiding }: { scene: SceneSpec; guiding: boolean }) 
       {guiding && guideLine.length > 1 && (
         <>
           <Line points={guideLine} color="#008540" lineWidth={5} transparent opacity={0.85} />
-          <Label text="البوابة 3" position={[guideLine[0].x, 5, guideLine[0].z]} bg="#008540" fg="#ffffff" size={0.032} />
+          <Label text={t("sd.gate3")} position={[guideLine[0].x, 5, guideLine[0].z]} bg="#008540" fg="#ffffff" size={0.032} />
         </>
       )}
       {scene.mode === "march" && (
@@ -773,7 +773,7 @@ function GuideWalker({ scene, dist, walking }: { scene: SceneSpec; dist: React.M
         <capsuleGeometry args={[0.7, 1.2, 6, 12]} />
         <meshStandardMaterial color="#dac961" />
       </mesh>
-      <Label text="أنت" position={[0, 5, 0]} bg="#003e51" fg="#ffffff" size={0.034} />
+      <Label text={t("sd.you")} position={[0, 5, 0]} bg="#003e51" fg="#ffffff" size={0.034} />
     </group>
   );
 }

@@ -45,7 +45,7 @@ export default function AdminPage() {
             window.sessionStorage.removeItem(SESSION_KEY);
             setOk(false);
           }}
-          className="text-sm font-semibold text-white underline underline-offset-4"
+          className="min-h-11 px-2 text-sm font-semibold text-white underline underline-offset-4"
         >
           اقفل
         </button>
@@ -60,7 +60,7 @@ function Shell({ children, action }: { children: React.ReactNode; action?: React
   return (
     <div className="min-h-dvh">
       <AppBar batch={57}>{action}</AppBar>
-      <main className="mx-auto max-w-5xl px-4 pb-14 pt-6 lg:px-8">{children}</main>
+      <main className="mx-auto max-w-5xl px-4 pb-48 pt-6 lg:px-8">{children}</main>
     </div>
   );
 }
