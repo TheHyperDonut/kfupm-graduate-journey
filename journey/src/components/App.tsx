@@ -34,7 +34,9 @@ export default function App() {
   useEffect(() => {
     // Deep link to any moment of the journey, e.g. ?date=2027-04-15T20:30 (Riyadh time)
     const flags = activeFlags(); // applies and remembers ?ff=... variant switches
-    const q = new URLSearchParams(window.location.search).get("date");
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("unlock")) save("previewAll", params.get("unlock") !== "0"); // ?unlock opens every station, ?unlock=0 locks again
+    const q = params.get("date");
     if (q) {
       const d = parseRiyadh(q);
       if (!Number.isNaN(+d)) setSimulatedTime(d);

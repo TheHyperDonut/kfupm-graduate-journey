@@ -12,6 +12,7 @@ import StationVisual from "./visuals/StationVisual";
 import RobeAlbum from "./album/RobeAlbum";
 import { graduateFor } from "@/lib/social";
 import { t, tr } from "@/lib/i18n";
+import { useFlag } from "@/lib/flags";
 import Icon from "./ui/Icon";
 import { btnPrimary, btnSecondary, card, sectionTitle } from "./ui/styles";
 
@@ -41,7 +42,8 @@ export default function StationCard({ data, me, station: s, total, now, done, on
   const [guestsOpen, setGuestsOpen] = useState(false);
   // The robe album is the fun bit after pickup: open once the station is done.
   const [albumOpen, setAlbumOpen] = useState<boolean | null>(null);
-  const showAlbum = s.id === "gown-pickup" && !locked;
+  const lean = useFlag("lean"); // variant: no robe album
+  const showAlbum = s.id === "gown-pickup" && !locked && !lean;
   const albumIsOpen = albumOpen ?? done;
 
   const toggleStep = (i: number) => {

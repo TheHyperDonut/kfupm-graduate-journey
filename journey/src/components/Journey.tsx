@@ -13,6 +13,7 @@ import type { AppData } from "@/lib/types";
 import { useNow, useOffset } from "@/lib/useNow";
 import { useStations } from "@/lib/variants";
 import { getLang, setLang, t, tr } from "@/lib/i18n";
+import { useFlag } from "@/lib/flags";
 import ProgressRail from "./ProgressRail";
 import StationCard from "./StationCard";
 import TimeMachine from "./TimeMachine";
@@ -54,6 +55,7 @@ export default function Journey({ data, me, onReset, secure }: Props) {
   const [wrappedOpen, setWrappedOpen] = useState(false);
   const [toast, setToast] = useState<{ i: number; text: string } | null>(null);
   const [social, setSocial] = useState<"studio" | "cup" | null>(null);
+  const lean = useFlag("lean"); // variant: no College Cup
   const grad = useMemo(() => graduateFor(me), [me]);
   const mii = useSavedMii(grad.graduate_id);
 
@@ -362,7 +364,7 @@ export default function Journey({ data, me, onReset, secure }: Props) {
           <MiiStudio graduate={grad} graduates={data.graduates} colleges={data.colleges.colleges} />
         </div>
       </Sheet>
-      <Sheet open={social === "cup"} onClose={() => setSocial(null)} title="سباق الكليات">
+      <Sheet open={social === "cup" && !lean} onClose={() => setSocial(null)} title="سباق الكليات">
         <div className="pb-4">
           <CollegeCup graduate={grad} graduates={data.graduates} colleges={data.colleges.colleges} completedStationIds={doneIds} />
         </div>

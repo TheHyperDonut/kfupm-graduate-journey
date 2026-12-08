@@ -8,6 +8,7 @@ import { formatDayTime } from "@/lib/time";
 import type { AppData } from "@/lib/types";
 import Icon from "./ui/Icon";
 import { metaText, t, tr, useLang } from "@/lib/i18n";
+import { useFlag } from "@/lib/flags";
 import Sheet from "./ui/Sheet";
 import { btnPrimary, btnSecondary, sectionTitle } from "./ui/styles";
 
@@ -25,6 +26,7 @@ interface Props {
 
 export default function MenuSheet({ open, onClose, data, me, onReset, secure, onOpenTime, onOpenSocial, onToggleLang }: Props) {
   const lang = useLang();
+  const lean = useFlag("lean"); // variant: no College Cup
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const events = personalEvents(data, me);
@@ -55,13 +57,13 @@ export default function MenuSheet({ open, onClose, data, me, onReset, secure, on
           <Icon name="family" size={18} className="text-green" />
           مع دفعتك
         </h3>
-        <div className="grid grid-cols-2 gap-2">
+        <div className={`grid gap-2 ${lean ? "grid-cols-1" : "grid-cols-2"}`}>
           {(
             [
               ["studio", "user", "شخصيتي والزملاء", "صمّم شخصيتك بالبشت أو الروب"],
               ["cup", "trophy", "سباق الكليات", "اجمع نقاط لكليتك"],
             ] as const
-          ).map(([id, icon, title, hint]) => (
+          ).filter(([id]) => !(lean && id === "cup")).map(([id, icon, title, hint]) => (
             <button
               key={id}
               onClick={() => onOpenSocial(id)}
