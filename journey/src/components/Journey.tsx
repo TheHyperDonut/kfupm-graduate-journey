@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { celebrateGrand, celebrateStep } from "@/lib/celebrate";
 import { frontierIndex, unlockedFlags } from "@/lib/progress";
 import type { Me } from "@/lib/personalize";
-import { sfx } from "@/lib/sound";
+import { setMuted, sfx } from "@/lib/sound";
 import { isDone, toggleDoneIds } from "@/lib/mergeStations";
 import { load, save } from "@/lib/storage";
 import { currentStationIndex, formatDayTime, riyadhDateKey, riyadhDateTime } from "@/lib/time";
@@ -48,6 +48,8 @@ export default function Journey({ data, me, onReset, secure }: Props) {
   const index = Math.min(rawIndex, stations.length - 1); // a variant can shorten the list
   const [dir, setDir] = useState(1);
   const [done, setDone] = useState<string[]>(() => load<string[]>("done", []));
+  const [muted, setMutedState] = useState(() => load<boolean>("muted", false));
+  useEffect(() => setMuted(muted), [muted]);
   const [timeOpen, setTimeOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [previewAll, setPreviewAll] = useState(() => load<boolean>("previewAll", true));
@@ -179,6 +181,18 @@ export default function Journey({ data, me, onReset, secure }: Props) {
           aria-label={t("j.studio")}
         >
           {mii ? <MiiAvatar config={mii} size={34} title={t("j.myAvatar")} className="chamfer chamfer-sm" /> : <Icon name="user" size={24} />}
+        </button>
+        <button
+          onClick={() =>
+            setMutedState((m) => {
+              save("muted", !m);
+              return !m;
+            })
+          }
+          className={`${iconBtn} text-white hover:bg-white/10`}
+          aria-label={muted ? t("j.unmute") : t("j.mute")}
+        >
+          <Icon name={muted ? "mute" : "sound"} />
         </button>
         <button onClick={() => setMenuOpen(true)} className={`${iconBtn} text-white hover:bg-white/10`} aria-label={t("j.menu")}>
           <Icon name="menu" weight="bold" />
