@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { formatShort, formatWeekdayShort, parseRiyadh, riyadhDateKey, riyadhDateTime } from "@/lib/time";
+import { formatShort, formatTime, formatWeekdayShort, parseRiyadh, riyadhDateKey, riyadhDateTime } from "@/lib/time";
 import type { IconName } from "@/lib/icons";
 import Icon from "../ui/Icon";
 import type { VisualProps } from "./StationVisual";
@@ -182,11 +182,7 @@ export function RehearsalVisual({ data, me }: VisualProps) {
       accent={me.college.color}
       eyebrow={t("d.time")}
       title={formatShort(d)}
-      subtitle={
-        <span className="tnum" dir="ltr">
-          {m.rehearsal.start} – {m.rehearsal.end}
-        </span>
-      }
+      subtitle={`${formatTime(d)} – ${formatTime(riyadhDateTime(m.rehearsal.date, m.rehearsal.end))}`}
       facts={[
         { label: t("d.place"), value: tr(m.ceremony.venue), icon: "pin" },
         { label: t("v.rehearsal.why"), value: t("v.rehearsal.invite"), icon: "gift" },

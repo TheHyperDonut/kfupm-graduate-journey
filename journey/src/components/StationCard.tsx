@@ -63,11 +63,9 @@ export default function StationCard({ data, me, station: s, now, done, onToggleD
 
   // one time cue per screen: the header owns the ceremony countdown; here only plain text
   const statusInfo =
-    status === "open"
-      ? { text: s.next_deadline ? t("st.openNow") : t("st.open", { when: relativeLabel(parseRiyadh(s.closes_at), now) }), dot: "bg-green", cls: "text-forest" }
-      : status === "closed"
-        ? { text: t("st.closed"), dot: "bg-line2", cls: "text-ink3" }
-        : null;
+    status === "closed"
+      ? { text: t("st.closed"), dot: "bg-line2", cls: "text-ink3" }
+      : null;
 
   const deadline = s.next_deadline ? parseRiyadh(s.next_deadline.at) : null;
   const guests = s.guests as { arrival?: string; stadium_gates?: Record<string, string>; activities?: string } | undefined;
