@@ -286,7 +286,8 @@ function Cars({ ctx, plan, myId }: { ctx: CampusCtx; plan: Plan; myId?: string }
 
   if (!cars.length) return null;
   return (
-    <instancedMesh key={cars.length} ref={ref} args={[geo, undefined, cars.length]}>
+    // thousands of parked cars: their shadows are a pixel wide from drone height, so they skip the shadow pass
+    <instancedMesh key={cars.length} ref={ref} args={[geo, undefined, cars.length]} userData={{ droneNoCast: true }}>
       <meshStandardMaterial vertexColors roughness={0.55} />
     </instancedMesh>
   );

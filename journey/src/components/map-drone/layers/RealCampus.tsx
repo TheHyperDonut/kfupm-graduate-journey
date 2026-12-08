@@ -29,6 +29,13 @@ interface Baked {
 }
 const cache = new Map<string, Promise<Baked>>();
 
+/**
+ * Tree budget for the whole map. Crowns are instanced, but every one is drawn twice (colour and
+ * shadow pass), so this is the main knob for frame time on phones.
+ */
+const TREES = 2800;
+const GARDEN_TREES = 1400;
+
 /** Area-weighted scatter of round trees over the garden triangles (deterministic). */
 function scatterTrees(g: THREE.BufferGeometry): THREE.Matrix4[] {
   const pos = g.getAttribute("position");
@@ -41,13 +48,13 @@ function scatterTrees(g: THREE.BufferGeometry): THREE.Matrix4[] {
   const b = new THREE.Vector3();
   const c = new THREE.Vector3();
   const q = new THREE.Quaternion();
-  for (let t = 0; t < idx.count && out.length < 2600; t += 3) {
+  for (let t = 0; t < idx.count && out.length < GARDEN_TREES; t += 3) {
     a.fromBufferAttribute(pos, idx.getX(t));
     b.fromBufferAttribute(pos, idx.getX(t + 1));
     c.fromBufferAttribute(pos, idx.getX(t + 2));
     const area = Math.abs((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z)) / 2;
     let n = area / 45;
-    while (n > 0 && out.length < 2600) {
+    while (n > 0 && out.length < GARDEN_TREES) {
       if (n < 1 && rnd() > n) break;
       n -= 1;
       let u = rnd();
@@ -278,7 +285,7 @@ export default function RealCampus({ ctx }: { ctx: CampusCtx }) {
   const campus = ctx.campus;
   const green = useMemo(() => {
     if (!baked) return null;
-    const g = groves(baked.geo, campus, 5200 - baked.trees.length);
+    const g = groves(baked.geo, campus, TREES - baked.trees.length);
     // OSM gardens can overlap a car park, road or the plan's lots: drop those garden trees
     const p = new THREE.Vector3();
     const garden = baked.trees.filter((m) => {
@@ -330,7 +337,7 @@ export default function RealCampus({ ctx }: { ctx: CampusCtx }) {
         </mesh>
       )}
       {green.trees.length > 0 && (
-        <instancedMesh key={green.trees.length} ref={trees} args={[crown, undefined, green.trees.length]}>
+        <instancedMesh key={green.trees.length} ref={trees} args={[crown, undefined, green.trees.length]} userData={{ droneCast: true }}>
           <meshStandardMaterial color={p.palmLeaf} roughness={1} metalness={0} flatShading />
         </instancedMesh>
       )}

@@ -68,8 +68,12 @@ function castsShadow(mesh: THREE.Mesh): boolean {
   if (!g.boundingBox) return false;
   box.copy(g.boundingBox);
   box.getSize(size);
+  const inst = mesh as THREE.InstancedMesh;
+  // thousands of small instances (stadium seats): invisible in the shadow map from drone height,
+  // but a full second draw. Layers that want them anyway set userData.droneCast.
+  if (inst.isInstancedMesh && inst.count > 2000 && !(mesh.userData as { droneCast?: boolean }).droneCast) return false;
   // instanced meshes are scaled per instance, so judge the base geometry with a lower bar
-  const minH = (mesh as THREE.InstancedMesh).isInstancedMesh ? 0.35 : 0.6;
+  const minH = inst.isInstancedMesh ? 0.35 : 0.6;
   // flat shapes drawn in the xy plane and rotated down are thin in z instead of y
   const flatXY = size.z < 0.05 && Math.abs(mesh.rotation.x + Math.PI / 2) < 0.01;
   return !flatXY && size.y >= minH;

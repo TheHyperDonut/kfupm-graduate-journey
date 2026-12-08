@@ -108,10 +108,10 @@ function CampusScene({
 }) {
   const p = ctx.palette;
   // start sharp; a slow GPU steps down one rung at a time and climbs back when there is headroom.
-  // Phones start at 1x with a 1024 shadow map and never climb past 1.25x: their screens are
-  // small enough that more pixels cost frames without looking sharper.
+  // Phones start at 1x with no sun shadows (the shadow pass draws every tree, palm and building a
+  // second time) and only earn 1024 shadows back if they hold the frame rate; never past 1x.
   const [floor] = useState(isPhone);
-  const [level, setLevel] = useState(() => (floor ? 3 : 0));
+  const [level, setLevel] = useState(() => (floor ? 4 : 0));
   const q = QUALITY[level];
   return (
     <Canvas
@@ -126,7 +126,7 @@ function CampusScene({
         bounds={() => [38, 58]}
         flipflops={4}
         onDecline={() => setLevel((l) => Math.min(QUALITY.length - 1, l + 1))}
-        onIncline={() => setLevel((l) => Math.max(floor ? 2 : 0, l - 1))}
+        onIncline={() => setLevel((l) => Math.max(floor ? 3 : 0, l - 1))}
       />
       <color attach="background" args={[p.sky]} />
       <Atmosphere p={p} night={ctx.night} shadowSize={q.shadow} />
@@ -150,3 +150,4 @@ function CampusScene({
 }
 
 export default memo(CampusScene);
+
