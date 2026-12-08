@@ -8,10 +8,14 @@ import type { CampusCtx } from "../types";
 
 /**
  * The real campus: OpenStreetMap buildings, roads, car parks, walkways and gardens
- * (© OpenStreetMap contributors, ODbL), baked into the plan frame by
+ * (© OpenStreetMap contributors, ODbL; extra footprints from Microsoft Global ML Building
+ * Footprints, ODbL), from KFUPM-campus-expanded.glb, baked into the plan frame by
  * scripts/bake-campus.mjs. Replaces the generated buildings, roads and city.
  */
-const URL_ = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/models/campus-real.bin`;
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const URL_ = `${BASE}/models/campus-real.bin`;
+/** The rest of the expanded 5 x 4.5 km model (Dhahran around the campus); streams in after the core. */
+const OUTER_URL = `${BASE}/models/campus-outer.bin`;
 
 type Layer = "building" | "gardens" | "parking" | "roads" | "sports" | "walkways";
 interface Meta {
@@ -26,7 +30,7 @@ interface Baked {
   /** tree instance matrices, scattered through the gardens */
   trees: THREE.Matrix4[];
 }
-let cached: Promise<Baked> | null = null;
+const cache = new Map<string, Promise<Baked>>();
 
 /** Area-weighted scatter of round trees over the garden triangles (deterministic). */
 function scatterTrees(g: THREE.BufferGeometry): THREE.Matrix4[] {
@@ -202,8 +206,10 @@ export function loadCampusMask() {
   return maskP;
 }
 
-function load() {
-  cached ??= fetch(URL_)
+function load(url = URL_) {
+  let cached = cache.get(url);
+  if (cached) return cached;
+  cached = fetch(url)
     .then((r) => {
       if (!r.ok) throw new Error(`campus-real ${r.status}`);
       return r.arrayBuffer();
@@ -245,7 +251,8 @@ function load() {
       }
       return { geo: out, trees };
     });
-  cached.catch(() => (cached = null));
+  cache.set(url, cached);
+  cached.catch(() => cache.delete(url));
   return cached;
 }
 
@@ -305,6 +312,60 @@ export default function RealCampus({ ctx }: { ctx: CampusCtx }) {
       )}
       {green.trees.length > 0 && (
         <instancedMesh key={green.trees.length} ref={trees} args={[crown, undefined, green.trees.length]}>
+          <meshStandardMaterial color={p.palmLeaf} roughness={1} metalness={0} flatShading />
+        </instancedMesh>
+      )}
+      <OuterCampus ctx={ctx} crown={crown} />
+    </group>
+  );
+}
+
+/**
+ * Dhahran around the campus, from the expanded model: real roads, car parks, gardens and
+ * buildings out to ~2.5 km each way, so no drone shot reaches the edge of the map.
+ * Fetched only after the core has drawn; nothing here casts shadows (it is beyond the
+ * shadow camera anyway) and it is static, so it costs a few draw calls and no per-frame work.
+ */
+function OuterCampus({ ctx, crown }: { ctx: CampusCtx; crown: THREE.BufferGeometry }) {
+  const p = ctx.palette;
+  const [baked, setBaked] = useState<Baked | null>(null);
+  const trees = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    let live = true;
+    load(OUTER_URL).then((b) => live && setBaked(b), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const m = trees.current;
+    if (!m || !baked) return;
+    baked.trees.forEach((mx, i) => m.setMatrixAt(i, mx));
+    m.instanceMatrix.needsUpdate = true;
+    m.computeBoundingSphere();
+  }, [baked]);
+  if (!baked) return null;
+  const geo = baked.geo;
+  const flat = (k: Layer, color: string) =>
+    geo[k] && (
+      <mesh geometry={geo[k]} userData={{ droneNoCast: true }}>
+        <meshStandardMaterial color={color} roughness={1} metalness={0} polygonOffset polygonOffsetFactor={-1} />
+      </mesh>
+    );
+  return (
+    <group>
+      {flat("sports", p.lawn)}
+      {flat("gardens", p.lawn)}
+      {flat("parking", p.lot)}
+      {flat("walkways", p.paving)}
+      {flat("roads", p.asphalt)}
+      {geo.building && (
+        <mesh geometry={geo.building} userData={{ droneNoCast: true }}>
+          <meshStandardMaterial color={p.building} roughness={0.9} metalness={0} />
+        </mesh>
+      )}
+      {baked.trees.length > 0 && (
+        <instancedMesh key={baked.trees.length} ref={trees} args={[crown, undefined, baked.trees.length]} userData={{ droneNoCast: true }}>
           <meshStandardMaterial color={p.palmLeaf} roughness={1} metalness={0} flatShading />
         </instancedMesh>
       )}
