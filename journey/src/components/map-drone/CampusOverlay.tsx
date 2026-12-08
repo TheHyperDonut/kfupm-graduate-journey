@@ -113,7 +113,8 @@ export function ShotCard({ ctx, className = "" }: { ctx: CampusCtx; className?: 
 }
 
 export default function CampusOverlay({ ctx }: { ctx: CampusCtx }) {
-  const attribution = ctx.campus.attribution?.trim();
+  // the real campus layer is OpenStreetMap data (ODbL), so it always carries the credit
+  const attribution = ctx.campus.attribution?.trim() || "© OpenStreetMap";
   const march = ctx.shot === "march";
 
   const arrow = useRef<SVGSVGElement>(null);

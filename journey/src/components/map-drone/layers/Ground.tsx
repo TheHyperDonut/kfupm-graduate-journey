@@ -4,26 +4,9 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import type { CampusCtx } from "../types";
 import { ccw, flatGeometry, mergeAll } from "./build/geom";
-import { desertTexture } from "./build/textures";
 
 /** Margin of open desert around campus.bounds; the scene fog swallows its edge. */
 const MARGIN = 3200;
-/** Metres per tile of the desert texture; a second, 7.3x larger sample hides the repeat. */
-const TILE = 140;
-
-/** Breaks up tiling: the same texture sampled at a much larger scale modulates the colour. */
-function macroVariation(shader: { fragmentShader: string }) {
-  shader.fragmentShader = shader.fragmentShader.replace(
-    "#include <map_fragment>",
-    `#include <map_fragment>
-    {
-      float macro = texture2D(map, vMapUv * 0.137 + vec2(0.31, 0.17)).r;
-      float mid = texture2D(map, vMapUv * 0.41 + vec2(0.7, 0.4)).r;
-      diffuseColor.rgb *= mix(0.9, 1.07, smoothstep(0.78, 0.95, macro)) * mix(0.96, 1.03, mid);
-    }`,
-  );
-}
-
 /**
  * Sand ground, paved plazas and lawns. Flat fills; the sand carries a very
  * faint speckle so large open areas do not read as a blank plane.
@@ -43,12 +26,6 @@ export default function Ground({ ctx }: { ctx: CampusCtx }) {
   }, [b.x0, b.x1, b.y0, b.y1]);
   useEffect(() => () => plane.g.dispose(), [plane]);
 
-  const sand = useMemo(() => {
-    const t = desertTexture();
-    t.repeat.set(plane.w / TILE, plane.h / TILE);
-    return t;
-  }, [plane.w, plane.h]);
-  useEffect(() => () => sand.dispose(), [sand]);
 
   const shapes = useMemo(
     () => ({
@@ -68,7 +45,8 @@ export default function Ground({ ctx }: { ctx: CampusCtx }) {
   return (
     <group>
       <mesh geometry={plane.g}>
-        <meshStandardMaterial color={p.sand} map={sand} roughness={1} metalness={0} onBeforeCompile={macroVariation} />
+        {/* plain white ground (by request); greenery carries the colour */}
+        <meshStandardMaterial color={p.sand} roughness={1} metalness={0} />
       </mesh>
       {shapes.plazas && (
         <mesh geometry={shapes.plazas}>
