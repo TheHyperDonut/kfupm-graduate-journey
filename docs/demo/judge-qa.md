@@ -114,4 +114,4 @@ Making the 3D stadium useful on a phone, not just pretty. That meant matching th
 Real: the site, the 3D, the Worker API, the family messages, the gate scanner flow and the deployment.
 
 **25. Anything you'd change after testing?**
-Testers asked for fewer, merged stations and a calmer intro. We shipped both as variants (`merged-stations`, `merged-transport`, `calm-intro`), switchable at `/flags/`, so the Council can pick based on feedback.
+Testers asked for fewer, merged stations and a calmer intro. We tried merged stations as a variant and testers preferred them separate, so we kept the 11 stations. The calmer intro ships as variants (`calm-intro`, `intro-a` to `intro-e`), switchable at `/flags/`, so the Council can pick based on feedback.
