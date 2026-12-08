@@ -22,6 +22,11 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     description: "موقفك حسب جنسك وسكنك، وأقرب محطة باص منه",
     issue: 17,
   },
+  lean: {
+    label: "نسخة أخف",
+    description: "بدون سباق الكليات وأسئلته، وبدون ألبوم الروب",
+    issue: 10,
+  },
   "secure-login": {
     label: "دخول بالرقم الجامعي",
     description: "بدل قائمة الأسماء: الرقم الجامعي ورمز لمرة وحدة",
