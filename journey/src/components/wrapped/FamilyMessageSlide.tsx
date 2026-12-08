@@ -42,10 +42,16 @@ export default function FamilyMessageSlide({ messages, firstName }: { messages: 
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 + i * 0.5, duration: 0.4 }}
-            className="chamfer bg-white p-5 text-petrol"
+            className="chamfer overflow-hidden bg-white text-petrol"
           >
+            {m.photo && (
+              // eslint-disable-next-line @next/next/no-img-element -- photos come from our worker or this device
+              <img src={m.photo} alt={m.from} className="max-h-56 w-full object-cover" />
+            )}
+            <div className="p-5">
             <p className="whitespace-pre-line text-lg leading-relaxed">{m.text}</p>
             <p className="mt-3 text-sm font-semibold text-forest">{m.from}</p>
+            </div>
           </motion.li>
         ))}
       </ul>

@@ -10,6 +10,7 @@ import { formatDay, formatDayTime, parseRiyadh, relativeLabel, stationStatus } f
 import type { AppData, Station } from "@/lib/types";
 import StationVisual from "./visuals/StationVisual";
 import RobeAlbum from "./album/RobeAlbum";
+import MemoryBoard from "./board/MemoryBoard";
 import { graduateFor } from "@/lib/social";
 import { setSimulatedTime } from "@/lib/useNow";
 import { t, tr } from "@/lib/i18n";
@@ -298,6 +299,10 @@ export default function StationCard({ data, me, station: s, total, now, done, on
           </AnimatePresence>
         </section>
       )}
+
+      {/* memory board: send the link while inviting guests; it opens after the ceremony */}
+      {s.id === "invitations" && (!locked || preview) && <MemoryBoard me={me} open={false} />}
+      {s.id === "after" && (status !== "upcoming" || preview) && <MemoryBoard me={me} open />}
 
       <footer className="flex flex-col gap-3 border-t border-line bg-sunk px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
         <p className="text-xs text-ink3">{t("st.source", { source: s.source })}</p>
