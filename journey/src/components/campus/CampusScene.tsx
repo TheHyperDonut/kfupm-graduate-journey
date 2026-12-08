@@ -5,6 +5,8 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Vector3 } from "three";
 import CameraDirector from "./camera/CameraDirector";
+import type { GuideRun } from "./guide";
+import GuideWalk from "./layers/GuideWalk";
 import Buildings from "./layers/Buildings";
 import Ground from "./layers/Ground";
 import Lots from "./layers/Lots";
@@ -67,7 +69,24 @@ function Precompile() {
  * clock ticks every frame, but the scene reads the moving parts from refs and the
  * shared scene object, so it only re-renders when ctx, recall or the stage phase change.
  */
-function CampusScene({ ctx, recall, onUserMove }: { ctx: CampusCtx; recall: number; onUserMove: (moved: boolean) => void; beat?: number }) {
+function CampusScene({
+  ctx,
+  recall,
+  onUserMove,
+  guide = null,
+  onGuideProgress,
+  onGuideArrive,
+  onGuideCancel,
+}: {
+  ctx: CampusCtx;
+  recall: number;
+  onUserMove: (moved: boolean) => void;
+  beat?: number;
+  guide?: GuideRun | null;
+  onGuideProgress?: (pct: number) => void;
+  onGuideArrive?: () => void;
+  onGuideCancel?: () => void;
+}) {
   const p = ctx.palette;
   // start sharp, drop resolution on slow GPUs and recover when there is headroom
   const [dpr, setDpr] = useState(1.5);
@@ -96,9 +115,10 @@ function CampusScene({ ctx, recall, onUserMove }: { ctx: CampusCtx; recall: numb
       <Buildings ctx={ctx} />
       <Vegetation ctx={ctx} />
       <StadiumLayer ctx={ctx} />
-      <Story ctx={ctx} />
+      <Story ctx={ctx} guiding={!!guide} />
+      {guide && onGuideProgress && onGuideArrive && <GuideWalk ctx={ctx} guide={guide} onProgress={onGuideProgress} onArrive={onGuideArrive} />}
 
-      <CameraDirector ctx={ctx} recall={recall} onUserMove={onUserMove} />
+      <CameraDirector ctx={ctx} recall={recall} onUserMove={onUserMove} guide={guide} onGuideCancel={onGuideCancel} />
       <Precompile />
     </Canvas>
   );

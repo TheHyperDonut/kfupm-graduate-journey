@@ -6,6 +6,8 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { easeInOutCubic } from "../geo";
+import type { GuideRun } from "../guide";
+import { angleDelta, newSample, Track } from "../layers/story/track";
 import type { CampusCtx } from "../types";
 import { arrivalFrame, chaseFor, makeChase, marchWide, planFor, type Frame, type ShotStep } from "./shots";
 
@@ -15,7 +17,7 @@ const ARRIVAL_SECONDS = 2.2;
 const SWAY_A = 10 * (Math.PI / 180);
 const SWAY_W = 0.15;
 
-type Mode = "fly" | "hold" | "idle" | "follow" | "user";
+type Mode = "fly" | "hold" | "idle" | "follow" | "user" | "guide";
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -39,6 +41,13 @@ interface DirectorState {
   shot: string;
   started: boolean;
   userMoved: boolean;
+  /* guided walk ("وديني لمقعدي") follow-cam */
+  gTrack: Track | null;
+  gHere: ReturnType<typeof newSample>;
+  gAhead: ReturnType<typeof newSample>;
+  gHeading: number;
+  gPos: THREE.Vector3;
+  gTarget: THREE.Vector3;
 }
 
 /**
@@ -46,7 +55,19 @@ interface DirectorState {
  * shots, a follow-cam for the procession, a slow idle sway, and free orbit / pan / pinch.
  * Any touch hands the camera to the user; "رجّعني" (`recall`) flies back to the shot.
  */
-export default function CameraDirector({ ctx, recall, onUserMove }: { ctx: CampusCtx; recall: number; onUserMove: (moved: boolean) => void }) {
+export default function CameraDirector({
+  ctx,
+  recall,
+  onUserMove,
+  guide = null,
+  onGuideCancel,
+}: {
+  ctx: CampusCtx;
+  recall: number;
+  onUserMove: (moved: boolean) => void;
+  guide?: GuideRun | null;
+  onGuideCancel?: () => void;
+}) {
   const controls = useRef<OrbitControlsImpl>(null);
   const camera = useThree((st) => st.camera);
   const size = useThree((st) => st.size);
@@ -54,9 +75,13 @@ export default function CameraDirector({ ctx, recall, onUserMove }: { ctx: Campu
 
   const ctxRef = useRef(ctx);
   const moveRef = useRef(onUserMove);
+  const guideRef = useRef(guide);
+  const cancelRef = useRef(onGuideCancel);
   useEffect(() => {
     ctxRef.current = ctx;
     moveRef.current = onUserMove;
+    guideRef.current = guide;
+    cancelRef.current = onGuideCancel;
   });
 
   // all per-frame state lives in one object; nothing in useFrame allocates
@@ -80,6 +105,12 @@ export default function CameraDirector({ ctx, recall, onUserMove }: { ctx: Campu
     shot: "",
     started: false,
     userMoved: false,
+    gTrack: null,
+    gHere: newSample(),
+    gAhead: newSample(),
+    gHeading: NaN,
+    gPos: new THREE.Vector3(),
+    gTarget: new THREE.Vector3(),
   });
 
   // the moves, built once; they only touch the state object, the camera and the controls
@@ -212,6 +243,24 @@ export default function CameraDirector({ ctx, recall, onUserMove }: { ctx: Campu
     director.flyTo(state.current.steps.length - 1);
   }, [recall, director]);
 
+  // a guided walk starts: ride behind the walker; it stops: fly back to the shot
+  const guideRun = guide?.run ?? 0;
+  useEffect(() => {
+    const s = state.current;
+    const g = guideRef.current;
+    if (g && guideRun) {
+      s.gTrack = new Track(g.path);
+      s.gHeading = NaN;
+      s.mode = "guide";
+      director.setMoved(false);
+      return;
+    }
+    if (s.gTrack) {
+      s.gTrack = null;
+      if (s.mode !== "user") director.flyTo(Math.max(0, s.steps.length - 1));
+    }
+  }, [guideRun, director]);
+
   useFrame((_, rawDt) => {
     const c = controls.current;
     if (!c) return;
@@ -244,6 +293,51 @@ export default function CameraDirector({ ctx, recall, onUserMove }: { ctx: Campu
         const k = 1 - Math.pow(on ? 0.06 : 0.3, dt);
         camera.position.lerp(goalPos, k);
         c.target.lerp(goalTarget, k);
+        c.update();
+        return;
+      }
+      case "guide": {
+        const g = guideRef.current;
+        const tr = s.gTrack;
+        if (!g || !tr) {
+          s.mode = "idle";
+          return;
+        }
+        tr.at(g.dist, s.gHere);
+        tr.at(g.dist + 16, s.gAhead);
+        const want = Math.atan2(s.gAhead.y - s.gHere.y, s.gAhead.x - s.gHere.x);
+        // ease the heading so corners turn the camera instead of snapping it
+        if (Number.isNaN(s.gHeading) || !Number.isFinite(want)) s.gHeading = Number.isFinite(want) ? want : s.gHere.a;
+        else if (Math.hypot(s.gAhead.x - s.gHere.x, s.gAhead.y - s.gHere.y) > 0.5) s.gHeading += angleDelta(s.gHeading, want) * (1 - Math.pow(0.002, dt));
+        const dx = Math.cos(s.gHeading);
+        const dy = Math.sin(s.gHeading);
+        if (g.arrived) {
+          // settle just behind and above the seat
+          s.fromPos.copy(camera.position);
+          s.fromTarget.copy(c.target);
+          s.toPos.set(s.gHere.x - dx * 14, 11, -(s.gHere.y - dy * 14));
+          s.toTarget.set(s.gHere.x, 0.6, -s.gHere.y);
+          s.idx = Math.max(0, s.steps.length - 1);
+          s.gTrack = null;
+          if (cx.reducedMotion) {
+            camera.position.copy(s.toPos);
+            c.target.copy(s.toTarget);
+            c.update();
+            s.mode = "idle";
+            return;
+          }
+          s.t = 0;
+          s.dur = 1.3;
+          s.lift = 0;
+          s.mode = "fly";
+          return;
+        }
+        // three.js z = -plan y
+        s.gPos.set(s.gHere.x - dx * 16, 9, -(s.gHere.y - dy * 16));
+        s.gTarget.set(s.gHere.x + dx * 12, 1.5, -(s.gHere.y + dy * 12));
+        const k = 1 - Math.pow(0.02, dt);
+        camera.position.lerp(s.gPos, k);
+        c.target.lerp(s.gTarget, k);
         c.update();
         return;
       }
@@ -295,6 +389,10 @@ export default function CameraDirector({ ctx, recall, onUserMove }: { ctx: Campu
       minDistance={8}
       maxDistance={2300}
       onStart={() => {
+        if (state.current.mode === "guide") {
+          state.current.gTrack = null;
+          cancelRef.current?.();
+        }
         state.current.mode = "user";
         director.setMoved(true);
       }}

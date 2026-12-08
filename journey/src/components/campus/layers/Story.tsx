@@ -34,7 +34,8 @@ const ambientBus = (k: number) => (s: number) => {
 };
 const AMBIENT_BUS = [ambientBus(1), ambientBus(2)];
 
-export default function Story({ ctx }: { ctx: CampusCtx }) {
+/** `guiding`: the "وديني لمقعدي" walk is on, so the looping walker steps aside. */
+export default function Story({ ctx, guiding = false }: { ctx: CampusCtx; guiding?: boolean }) {
   const { shot, routes } = ctx;
   const avoid =
     shot === "parking" ? routes.drive : shot === "buses" ? routes.bus : shot === "gate" ? routes.walkToGate : shot === "exit" ? routes.exit : routes.toSeat;
@@ -43,9 +44,9 @@ export default function Story({ ctx }: { ctx: CampusCtx }) {
       {shot !== "march" && <Traffic ctx={ctx} avoid={avoid} />}
       {shot === "parking" && <Parking ctx={ctx} />}
       {shot === "buses" && <Buses ctx={ctx} />}
-      {shot === "gate" && <Walk ctx={ctx} pts={routes.walkToGate} />}
+      {shot === "gate" && !guiding && <Walk ctx={ctx} pts={routes.walkToGate} />}
       {shot === "gate" && <Gate ctx={ctx} />}
-      {shot === "seat" && <Walk ctx={ctx} pts={routes.toSeat} />}
+      {shot === "seat" && !guiding && <Walk ctx={ctx} pts={routes.toSeat} />}
       {shot === "march" && <RouteLine pts={routes.march} color={ctx.accent} reducedMotion dashed={false} underlayOpacity={0.18} />}
       {shot === "exit" && <Walk ctx={ctx} pts={routes.exit} />}
       {shot === "exit" && <Family ctx={ctx} />}

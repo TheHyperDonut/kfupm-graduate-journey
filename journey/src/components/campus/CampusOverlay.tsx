@@ -88,9 +88,31 @@ function copy(ctx: CampusCtx): { title: string; hint: string } {
   }
 }
 
-export default function CampusOverlay({ ctx }: { ctx: CampusCtx }) {
+/** Title, personal hint and where this place sits in the day. */
+export function ShotCard({ ctx, className = "" }: { ctx: CampusCtx; className?: string }) {
   const { title, hint } = copy(ctx);
   const idx = STEPS.findIndex((s) => s.id === ctx.shot);
+  return (
+    <div className={`chamfer border border-line bg-card px-3 py-2.5 ${className}`}>
+      <p className="text-[15px] font-bold leading-snug text-petrol">{title}</p>
+      <p className="mt-0.5 text-[13px] leading-snug text-ink2">{hint}</p>
+      {idx >= 0 && (
+        <ol className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] leading-6" aria-label={L(`الخطوة ${idx + 1} من ${STEPS.length}: ${STEPS[idx].ar}`, `Step ${idx + 1} of ${STEPS.length}: ${STEPS[idx].en}`)}>
+          {STEPS.map((s, i) => (
+            <li key={s.id} className="flex items-center gap-1.5">
+              {i > 0 && <span className="text-line2" aria-hidden>·</span>}
+              <span className={i === idx ? "font-bold text-green" : i < idx ? "text-ink2" : "text-ink3"} aria-current={i === idx ? "step" : undefined}>
+                {L(s.ar, s.en)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+export default function CampusOverlay({ ctx }: { ctx: CampusCtx }) {
   const attribution = ctx.campus.attribution?.trim();
   const march = ctx.shot === "march";
 
@@ -106,30 +128,8 @@ export default function CampusOverlay({ ctx }: { ctx: CampusCtx }) {
 
   return (
     <div className="pointer-events-none absolute inset-0 z-[5]">
-      {/* what this place means for you */}
-      <div className="chamfer absolute start-3 top-[4.25rem] max-w-[calc(100%-1.5rem)] border sm:top-3 border-line bg-card px-3 py-2.5 sm:max-w-[19rem]">
-        <p className="text-[15px] font-bold leading-snug text-petrol">{title}</p>
-        <p className="mt-0.5 text-[13px] leading-snug text-ink2">{hint}</p>
-        {idx >= 0 && (
-          <>
-            <ol className="mt-2 flex gap-1 sm:hidden" aria-label={L(`الخطوة ${idx + 1} من ${STEPS.length}: ${STEPS[idx].ar}`, `Step ${idx + 1} of ${STEPS.length}: ${STEPS[idx].en}`)}>
-              {STEPS.map((s, i) => (
-                <li key={s.id} className={`h-1 flex-1 rounded-full ${i === idx ? "bg-green" : i < idx ? "bg-petrol/40" : "bg-line"}`} />
-              ))}
-            </ol>
-            <ol className="mt-2 hidden flex-wrap items-center gap-x-1.5 text-[13px] leading-6 sm:flex">
-              {STEPS.map((s, i) => (
-                <li key={s.id} className="flex items-center gap-1.5">
-                  {i > 0 && <span className="text-line2" aria-hidden>·</span>}
-                  <span className={i === idx ? "font-bold text-green" : i < idx ? "text-ink2" : "text-ink3"} aria-current={i === idx ? "step" : undefined}>
-                    {L(s.ar, s.en)}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
-      </div>
+      {/* what this place means for you (on phones it sits above the map instead, see CampusView) */}
+      <ShotCard ctx={ctx} className="absolute start-3 top-3 hidden max-w-[19rem] sm:block" />
 
       {/* north arrow + attribution */}
       <div className={`absolute start-3 flex items-end gap-2 ${march ? "bottom-[4.25rem]" : "bottom-3"}`}>

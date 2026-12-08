@@ -143,25 +143,26 @@ export function planFor(ctx: CampusCtx, aspect: number): ShotStep[] {
     case "buses": {
       const bus = ctx.routes.bus;
       const stops = [ctx.myStop, ctx.myDrop].filter((s): s is NonNullable<typeof s> => !!s);
-      const pts = [...bus, ...stops, ...B];
-      return [step(fit({ pts, elev: 52, azim: 30, pad: 25, minHalf: 120, tall: 20 }, aspect))];
+      // frame the ride itself (not the whole bowl) and look down more, so the route reads on a phone
+      const pts = bus.length > 1 ? [...bus, ...stops] : [...stops, ...B];
+      return [step(fit({ pts, elev: 62, azim: 30, pad: 18, minHalf: 90, tall: 14 }, aspect))];
     }
 
     case "gate": {
       const gate = ctx.data.stadium.gates.find((g) => g.id === ctx.myGateId);
-      const pts = [...gatheringPts(ctx), ...ctx.routes.walkToGate, ...(gate ? [gate] : [])];
-      return [step(fit({ pts: pts.length ? pts : B, elev: 42, azim: 34, pad: 14, minHalf: 50, tall: 24 }, aspect))];
+      // the whole walk in one frame: gathering building, gate, and the march start inside
+      const start = ctx.data.stadium.points.march_start;
+      const pts = [...gatheringPts(ctx), ...ctx.routes.walkToGate, ...(gate ? [gate] : []), start];
+      return [step(fit({ pts: pts.length ? pts : B, elev: 54, azim: 34, pad: 22, minHalf: 70, tall: 24 }, aspect))];
     }
 
     case "seat": {
       const z = ctx.zone;
       const steps: ShotStep[] = [];
       const wide = z ? [...rectPts(z.x0, z.x1, z.y0, z.y1), ...stagePts(ctx)] : [...ctx.routes.toSeat, ...stagePts(ctx)];
-      steps.push(step(fit({ pts: wide.length ? wide : B, elev: 50, azim: 20, pad: 12, minHalf: 45, tall: 10 }, aspect), ctx.seat ? 1.4 : 0));
-      if (ctx.seat) {
-        const s = ctx.seat;
-        steps.push(step(fit({ pts: rectPts(s.x - 9, s.x + 9, s.y - 9, s.y + 9), elev: 36, azim: 24, pad: 2, minHalf: 12 }, aspect)));
-      }
+      // settle on the zone with the stage still in frame; the close-up lives in the guided walk
+      if (ctx.seat) wide.push(ctx.seat);
+      steps.push(step(fit({ pts: wide.length ? wide : B, elev: 52, azim: 20, pad: 14, minHalf: 48, tall: 10 }, aspect)));
       return steps;
     }
 

@@ -1,10 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { celebrateStep } from "@/lib/celebrate";
 import { buzz } from "@/lib/haptics";
-import { isEn } from "@/lib/i18n";
+import { isEn, t } from "@/lib/i18n";
 import { sfx } from "@/lib/sound";
 import { computeLayout, marchStream, pointAt, polyLength, type Layout } from "@/lib/stadium";
 import { load, save } from "@/lib/storage";
@@ -13,9 +13,10 @@ import { canUse3D } from "@/lib/webgl";
 import Icon from "../ui/Icon";
 import type { VisualProps } from "../visuals/StationVisual";
 import Campus2D from "./Campus2D";
-import CampusOverlay from "./CampusOverlay";
+import CampusOverlay, { ShotCard } from "./CampusOverlay";
 import { useCampusData } from "./campusData";
 import { buildCtx } from "./context";
+import type { GuideRun } from "./guide";
 import type { ShotId } from "./types";
 
 const CampusScene = dynamic(() => import("./CampusScene"), {
@@ -170,14 +171,46 @@ export default function CampusView({ data, me, now, shot }: VisualProps & { shot
   const [recall, setRecall] = useState(0);
   const [moved, setMoved] = useState(false);
 
+  /* ---- "وديني لمقعدي": walk gate 3 → seat with the camera behind you ---- */
+  const [guide, setGuide] = useState<GuideRun | null>(null);
+  const [guidePct, setGuidePct] = useState(0);
+  const [arrived, setArrived] = useState(false);
+  useEffect(() => setGuide(null), [shot, view]);
+  const canGuide = view === "3d" && (shot === "seat" || shot === "gate") && !!ctx?.seat && (ctx?.routes.toSeat.length ?? 0) > 1;
+  const startGuide = () => {
+    if (!ctx) return;
+    const path = ctx.routes.toSeat;
+    setArrived(false);
+    setGuidePct(0);
+    setMoved(false);
+    setGuide({ run: performance.now(), path, len: polyLength(path), dist: 0, arrived: false });
+  };
+  const onGuideArrive = useCallback(() => {
+    setArrived(true);
+    sfx.arrive();
+    buzz([60, 40, 120]);
+  }, []);
+  const onGuideCancel = useCallback(() => setGuide(null), []);
+
   return (
     <div className="space-y-3">
+      {/* phones: the card sits above the map so it never covers the gate, stop or seat labels */}
+      {ctx && <ShotCard ctx={ctx} className="sm:hidden" />}
       <div className="relative overflow-hidden rounded-md border border-line" style={{ background: ctx?.palette.sky ?? "#e8ece6" }}>
         <div className="h-[58vh] max-h-[560px] min-h-[360px] w-full" data-no-swipe>
           {!ctx || !view ? (
             <Loading />
           ) : view === "3d" ? (
-            <CampusScene ctx={ctx} recall={recall} onUserMove={setMoved} beat={stagePhase} />
+            <CampusScene
+              ctx={ctx}
+              recall={recall}
+              onUserMove={setMoved}
+              beat={stagePhase}
+              guide={guide}
+              onGuideProgress={setGuidePct}
+              onGuideArrive={onGuideArrive}
+              onGuideCancel={onGuideCancel}
+            />
           ) : (
             <Campus2D ctx={ctx} />
           )}
@@ -208,13 +241,58 @@ export default function CampusView({ data, me, now, shot }: VisualProps & { shot
           </div>
         </div>
 
-        {view === "3d" && moved && (
+        {canGuide && !guide && (
+          <button
+            onClick={startGuide}
+            className="absolute inset-x-0 bottom-3 z-10 mx-auto flex h-11 w-fit items-center gap-1.5 rounded-md bg-green px-4 text-[13px] font-semibold text-white hover:bg-forest"
+          >
+            <Icon name="walk" size={16} />
+            {t("sd.takeMe")}
+          </button>
+        )}
+
+        {guide && (
+          <div className="absolute inset-x-3 bottom-3 z-10 border border-line bg-card p-3 sm:inset-x-auto sm:end-3 sm:w-80" role="status" aria-live="polite">
+            {!arrived ? (
+              <>
+                <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-petrol">
+                  <Icon name="walk" size={18} className="text-green" />
+                  {t("sd.guideFrom")}
+                </p>
+                <div className="mb-1 h-1.5 w-full overflow-hidden bg-line">
+                  <div className="h-full bg-green" style={{ width: `${guidePct}%` }} />
+                </div>
+                <button onClick={() => setGuide(null)} className="-mb-2 min-h-11 text-[13px] font-semibold text-petrol underline underline-offset-4">
+                  {t("sd.stop")}
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="flex items-center gap-2 text-sm font-semibold text-petrol">
+                  <Icon name="sealCheck" size={18} className="text-green" />
+                  {t("sd.arrived")}
+                </p>
+                {me.row && me.seat && <p className="tnum mt-0.5 text-sm text-ink2">{L(`الصف ${me.row} · المقعد ${me.seat}`, `Row ${me.row} · Seat ${me.seat}`)}</p>}
+                <div className="mt-1 flex gap-4">
+                  <button onClick={startGuide} className="-mb-2 min-h-11 text-[13px] font-semibold text-petrol underline underline-offset-4">
+                    {t("sd.again")}
+                  </button>
+                  <button onClick={() => setGuide(null)} className="-mb-2 min-h-11 text-[13px] font-semibold text-petrol underline underline-offset-4">
+                    {t("sd.ok")}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {view === "3d" && moved && !guide && (
           <button
             onClick={() => {
               setRecall((n) => n + 1);
               setMoved(false);
             }}
-            className="absolute bottom-[4.25rem] end-3 z-10 flex h-11 items-center gap-1.5 rounded-md bg-petrol px-3 text-[13px] font-semibold text-white hover:bg-[#0b5266]"
+            className={`absolute ${canGuide || shot === "march" ? "bottom-[4.25rem]" : "bottom-3"} inset-x-0 z-10 mx-auto flex h-11 w-fit items-center gap-1.5 rounded-md bg-petrol px-3 text-[13px] font-semibold text-white hover:bg-[#0b5266]`}
           >
             <Icon name="target" size={16} />
             {L("رجّعني", "Back to view")}
