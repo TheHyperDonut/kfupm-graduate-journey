@@ -356,7 +356,7 @@ function Ground({ p }: { p: Palette }) {
   );
 }
 
-function Stands({ st, p }: { st: StadiumFile; p: Palette }) {
+export function Stands({ st, p }: { st: StadiumFile; p: Palette }) {
   const geos = useMemo(() => {
     const a = st.track.straight / 2;
     const r0 = st.track.inner_radius + st.track.width + 1.5;
@@ -378,7 +378,7 @@ function Stands({ st, p }: { st: StadiumFile; p: Palette }) {
   );
 }
 
-function TrackAndField({ st, p }: { st: StadiumFile; p: Palette }) {
+export function TrackAndField({ st, p }: { st: StadiumFile; p: Palette }) {
   const { track, ringGeo, fieldGeo } = useMemo(() => {
     const a = st.track.straight / 2;
     return {
@@ -429,7 +429,7 @@ function TrackAndField({ st, p }: { st: StadiumFile; p: Palette }) {
 }
 
 /** Four floodlight towers outside the stands, angled in toward the pitch. */
-function Floodlights({ st, night }: { st: StadiumFile; night: boolean }) {
+export function Floodlights({ st, night }: { st: StadiumFile; night: boolean }) {
   const a = st.track.straight / 2;
   const R = st.track.inner_radius + st.track.width + 1.5 + st.stands.depth + 6;
   const spots = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => ({ x: sx * (a + R * 0.707), z: sz * R * 0.707 })));
@@ -461,7 +461,7 @@ function Floodlights({ st, night }: { st: StadiumFile; night: boolean }) {
   );
 }
 
-function Stage({ scene }: { scene: SceneSpec }) {
+export function Stage({ scene }: { scene: SceneSpec }) {
   const { st, accent, accentName, celebrate } = scene;
   const s = st.stage;
   const w = s.x1 - s.x0;
@@ -503,7 +503,7 @@ function Stage({ scene }: { scene: SceneSpec }) {
   );
 }
 
-function Screens({ st, p }: { st: StadiumFile; p: Palette }) {
+export function Screens({ st, p }: { st: StadiumFile; p: Palette }) {
   return (
     <group>
       {st.screens.xs.flatMap((x) =>
@@ -526,7 +526,7 @@ function Screens({ st, p }: { st: StadiumFile; p: Palette }) {
 
 /* ---------------- seats ---------------- */
 
-function Seats({ scene }: { scene: SceneSpec }) {
+export function Seats({ scene }: { scene: SceneSpec }) {
   const { layout, zone } = scene;
   const ref = useRef<THREE.InstancedMesh>(null);
   const count = layout.seats.length;
@@ -580,7 +580,7 @@ function ZoneHalo({ scene }: { scene: SceneSpec }) {
   );
 }
 
-function SeatBeacon({ seat }: { seat: Pt }) {
+export function SeatBeacon({ seat }: { seat: Pt }) {
   const ring = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
     if (!ring.current) return;
@@ -706,7 +706,7 @@ function Walker({ scene }: { scene: SceneSpec }) {
   );
 }
 
-function Marchers({ scene }: { scene: SceneSpec }) {
+export function Marchers({ scene }: { scene: SceneSpec }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const meRef = useRef<THREE.Group>(null);
   const { marchers, path } = scene;
@@ -779,7 +779,7 @@ function GuideWalker({ scene, dist, walking }: { scene: SceneSpec; dist: React.M
 }
 
 /** One pole and pennant per college at the head of its block, in the college colour. */
-function Flags({ scene }: { scene: SceneSpec }) {
+export function Flags({ scene }: { scene: SceneSpec }) {
   const { marchers, path } = scene;
   const len = useMemo(() => polyLength(path), [path]);
   const bearers = useMemo(() => marchers.filter((m, i) => i === 0 || marchers[i - 1].college.code !== m.college.code), [marchers]);
@@ -841,7 +841,7 @@ function drawScreen(ctx: CanvasRenderingContext2D, W: number, H: number, lines: 
 }
 
 /** Centre screen behind the stage: the batch title, then the graduate's name on their turn. */
-function BigScreen({ scene, position }: { scene: SceneSpec; position: [number, number, number] }) {
+export function BigScreen({ scene, position }: { scene: SceneSpec; position: [number, number, number] }) {
   const d = myDistance(scene);
   const myTurn = scene.mode === "march" && d > scene.certAt - 30 && d < scene.certAt + 25;
   const { myName, myCollege } = scene;

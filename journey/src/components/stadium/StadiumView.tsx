@@ -282,7 +282,7 @@ export default function StadiumView({ data, me, mode, now }: VisualProps & { mod
   );
 }
 
-function MarchOrder({ data, me }: Pick<VisualProps, "data" | "me">) {
+export function MarchOrder({ data, me }: Pick<VisualProps, "data" | "me">) {
   const g = me.marchGroup!;
   return (
     <div className="rounded-md border border-line p-4">
@@ -312,7 +312,7 @@ function MarchOrder({ data, me }: Pick<VisualProps, "data" | "me">) {
   );
 }
 
-function Legend({ layout, myZone }: { layout: Layout; myZone: string }) {
+export function Legend({ layout, myZone }: { layout: Layout; myZone: string }) {
   const cols = [...new Map(layout.zones.map((z) => [z.college.code, z.college])).values()];
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-2 rounded-md border border-line px-3 py-2.5 text-xs">

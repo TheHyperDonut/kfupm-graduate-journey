@@ -16,7 +16,8 @@ const to12h = (hhmm: string) => {
  * The view box is fitted to the drawn items so nothing is clipped, and every
  * label sits inside or right under its own shape so nothing overlaps.
  */
-export default function CampusMap({ data, me, station, parking }: VisualProps & { mode: "parking"; parking?: string }) {
+/** `mapless`: only the lot card and the traffic link, for under the 3D campus map (campus-3d). */
+export default function CampusMap({ data, me, station, parking, mapless }: VisualProps & { mode: "parking"; parking?: string; mapless?: boolean }) {
   const st = data.stadium;
   // "P71 note…": the lot id, then what it is. The transport variant passes its own.
   const raw = parking ?? forMe<{ parking?: string }>(station, me)?.parking ?? "";
@@ -49,11 +50,12 @@ export default function CampusMap({ data, me, station, parking }: VisualProps & 
         <div className="min-w-0">
           <p className="text-xs text-ink3">{t("v.map.lot")}</p>
           <p className="font-semibold leading-snug text-petrol">{tr(lotNote || raw)}</p>
-          {!onMap && lot && <p className="mt-0.5 text-sm text-ink2">{t("v.map.far")}</p>}
+          {!onMap && lot && !mapless && <p className="mt-0.5 text-sm text-ink2">{t("v.map.far")}</p>}
         </div>
       </div>
 
       {/* 2. map */}
+      {!mapless && (<>
       <div className="overflow-hidden rounded-md border border-line bg-[#eef1ec]" data-no-swipe>
         <svg viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} className="block h-auto w-full" role="img" aria-label={t("v.map.aria")}>
           <path d={`M ${x0} 40 C -120 60, -60 110, 0 105 S 160 90, ${x1} 40`} stroke="#ffffff" strokeWidth="9" fill="none" />
@@ -117,6 +119,7 @@ export default function CampusMap({ data, me, station, parking }: VisualProps & 
           {t("v.map.gatherBy", { time: to12h(gather.deadline) })}
         </li>
       </ul>
+      </>)}
 
       {sim && (
         <a href={sim} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-md border border-line bg-card p-3 text-sm font-semibold text-green hover:bg-mist">
