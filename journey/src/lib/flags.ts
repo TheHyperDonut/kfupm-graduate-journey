@@ -22,6 +22,11 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     description: "موقفك حسب جنسك وسكنك، وأقرب محطة باص منه",
     issue: 17,
   },
+  "calm-intro": {
+    label: "بداية هادية",
+    description: "بطاقة ثابتة بلون كليتك بدل مشية الخريج",
+    issue: 31,
+  },
   lean: {
     label: "نسخة أخف",
     description: "بدون سباق الكليات وأسئلته، وبدون ألبوم الروب",

@@ -58,7 +58,7 @@ export default function GradWalk3D(props: WalkProps) {
   return (
     <Canvas
       shadows
-      dpr={[1, 1.75]}
+      dpr={[1, 1.5]}
       camera={{ position: [0, 1.9, 9.2], fov: 33, near: 0.1, far: 80 }}
       gl={{ antialias: true, powerPreference: "default" }}
       onCreated={({ camera }) => camera.lookAt(0, 2.05, 0)}
@@ -615,9 +615,13 @@ function Walker({ stage, step = 0, female = false, color = C.green, onDone, stil
   const graduate = stage === "graduate";
   const root = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
-  const rig: Rig = { legL: useRef(null), legR: useRef(null), armL: useRef(null), armR: useRef(null) };
+  // Both outfits are built up front (each with its own limbs) and swapped by visibility,
+  // so the change behind the tower costs nothing and cannot hitch the walk.
+  const casualRig: Rig = { legL: useRef(null), legR: useRef(null), armL: useRef(null), armR: useRef(null) };
+  const formalRig: Rig = { legL: useRef(null), legR: useRef(null), armL: useRef(null), armR: useRef(null) };
+  const casual = useRef<THREE.Group>(null);
+  const formal = useRef<THREE.Group>(null);
 
-  const [dressed, setDressed] = useState(still && graduate);
   const [cheering, setCheering] = useState(false);
   const doneRef = useRef(false);
   const onDoneRef = useRef(onDone);
@@ -627,7 +631,7 @@ function Walker({ stage, step = 0, female = false, color = C.green, onDone, stil
 
   // arrive: one step closer per answer; graduate: a timed walk behind the tower
   const target = graduate ? GRAD_TO : 4.3 - (Math.min(step, 4) / 4) * 1.9;
-  const s = useRef({ x: graduate ? GRAD_FROM : 6.2, from: graduate ? GRAD_FROM : 6.2, t: 0, phase: 0, start: -1, cheerAt: -1, face: -0.9 });
+  const s = useRef({ x: graduate ? GRAD_FROM : 6.2, from: graduate ? GRAD_FROM : 6.2, t: 0, phase: 0, start: -1, frames: 0, cheerAt: -1, face: -0.9 });
 
   // a new target restarts the short walk from wherever they stand
   useEffect(() => {
@@ -637,10 +641,15 @@ function Walker({ stage, step = 0, female = false, color = C.green, onDone, stil
   }, [target]);
 
   useFrame(({ clock }, dtRaw) => {
-    const dt = Math.min(dtRaw, 0.1); // keep real-time pace on slow phones
     const st = s.current;
     const r = root.current;
     if (!r) return;
+    // the first frames carry shader compiles and uploads: hold still until they pass
+    if (st.frames < 3) {
+      st.frames++;
+      return;
+    }
+    const dt = Math.min(dtRaw, 0.1); // keep real-time pace on slow phones
     if (st.start < 0) st.start = clock.elapsedTime;
 
     let moving = false;
@@ -654,7 +663,6 @@ function Walker({ stage, step = 0, female = false, color = C.green, onDone, stil
       const p = Math.min(1, (clock.elapsedTime - st.start) / WALK_S);
       st.x = GRAD_FROM + (GRAD_TO - GRAD_FROM) * p;
       moving = p < 1;
-      if (!dressed && st.x <= 0) setDressed(true);
       if (p >= 1 && !doneRef.current) {
         doneRef.current = true;
         st.cheerAt = clock.elapsedTime;
@@ -667,6 +675,10 @@ function Walker({ stage, step = 0, female = false, color = C.green, onDone, stil
       st.x = st.from + (target - st.from) * ease(st.t);
       moving = st.t < 1;
     }
+
+    const dressed = graduate && (still || st.x <= 0);
+    if (casual.current) casual.current.visible = !dressed;
+    if (formal.current) formal.current.visible = dressed;
 
     // walk cycle
     if (moving) st.phase += dt * 9.5;
@@ -690,16 +702,18 @@ function Walker({ stage, step = 0, female = false, color = C.green, onDone, stil
     if (body.current) body.current.position.y = Math.abs(swing) * 0.045 * amp + jump;
 
     const legA = swing * 0.55 * amp;
-    if (rig.legL.current) rig.legL.current.rotation.x = legA;
-    if (rig.legR.current) rig.legR.current.rotation.x = -legA;
     const armA = swing * 0.5 * amp;
-    if (rig.armL.current) {
-      rig.armL.current.rotation.x = -armA * (1 - armsUp);
-      rig.armL.current.rotation.z = -0.08 - armsUp * 2.5;
-    }
-    if (rig.armR.current) {
-      rig.armR.current.rotation.x = armA * (1 - armsUp);
-      rig.armR.current.rotation.z = 0.08 + armsUp * 2.5;
+    for (const rig of [casualRig, formalRig]) {
+      if (rig.legL.current) rig.legL.current.rotation.x = legA;
+      if (rig.legR.current) rig.legR.current.rotation.x = -legA;
+      if (rig.armL.current) {
+        rig.armL.current.rotation.x = -armA * (1 - armsUp);
+        rig.armL.current.rotation.z = -0.08 - armsUp * 2.5;
+      }
+      if (rig.armR.current) {
+        rig.armR.current.rotation.x = armA * (1 - armsUp);
+        rig.armR.current.rotation.z = 0.08 + armsUp * 2.5;
+      }
     }
   });
 
@@ -707,7 +721,14 @@ function Walker({ stage, step = 0, female = false, color = C.green, onDone, stil
     <>
       <group ref={root} position={[s.current.x, 0, LANE_Z]} scale={1.3}>
         <group ref={body}>
-          {!dressed ? <Casual rig={rig} female={female} /> : female ? <Gown rig={rig} color={color} /> : <Bisht rig={rig} color={color} />}
+          <group ref={casual} visible={!(still && graduate)}>
+            <Casual rig={casualRig} female={female} />
+          </group>
+          {graduate && (
+            <group ref={formal} visible={still}>
+              {female ? <Gown rig={formalRig} color={color} /> : <Bisht rig={formalRig} color={color} />}
+            </group>
+          )}
         </group>
       </group>
       {graduate && !still && <Confetti origin={root} color={color} active={cheering} />}
