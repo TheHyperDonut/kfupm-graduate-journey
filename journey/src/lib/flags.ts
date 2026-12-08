@@ -57,6 +57,10 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     issue: 32,
     defaultOn: true,
   },
+  "map-drone": {
+    label: "خريطة تصوير درون",
+    description: "خريطة وحدة واقعية للحرم والاستاد بشمس العصر، والكاميرا تطير مثل الدرون لموقفك وباصك وبوابتك ومقعدك",
+  },
   "simple-avatar": {
     label: "شخصية أبسط",
     description: "رسم أنظف، ولبس الخريج غير عن لبس الخريجة حسب لبس الحفل",
