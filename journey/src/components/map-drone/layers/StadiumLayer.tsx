@@ -1,7 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import { Flags, Floodlights, Marchers, Screens, SeatBeacon, Seats, Stage, Stands, TrackAndField } from "../../stadium/Stadium3D";
+import { Flags, Floodlights, Screens, SeatBeacon, Seats, Stage, TrackAndField } from "../../stadium/Stadium3D";
+import Crowd from "./stadium/Crowd";
+import People from "./stadium/People";
+import StageDressing from "./stadium/StageDressing";
 import type { CampusCtx } from "../types";
 import { Gates, MarchStart } from "./stadium/Gates";
 import { Apron, Canopy, Facade, StageFront, shellColors } from "./stadium/Shell";
@@ -26,12 +29,13 @@ export default function StadiumLayer({ ctx }: { ctx: CampusCtx }) {
   return (
     <group>
       <Apron b={b} paving={p.paving} edge={p.asphaltEdge} />
-      <Stands st={st} p={p} />
+      <Crowd st={st} p={p} gender={ctx.gender} />
       <TrackAndField st={st} p={p} />
       <Facade st={st} b={b} c={c} night={ctx.night} />
       <Canopy b={b} c={c} night={ctx.night} />
       <Floodlights st={st} night={ctx.night} />
       <Stage scene={stadium} />
+      <StageDressing st={st} />
       <StageFront st={st} c={c} />
       <Screens st={st} p={p} />
       <Seats scene={seatScene} />
@@ -39,7 +43,7 @@ export default function StadiumLayer({ ctx }: { ctx: CampusCtx }) {
       <MarchStart st={st} petrol={p.petrol} showLabel={shot === "march"} />
       {shot === "march" && (
         <>
-          <Marchers scene={stadium} />
+          <People scene={stadium} />
           <Flags scene={stadium} />
         </>
       )}

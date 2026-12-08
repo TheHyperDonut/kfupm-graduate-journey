@@ -75,6 +75,7 @@ function castsShadow(mesh: THREE.Mesh): boolean {
   return !flatXY && size.y >= minH;
 }
 
+/** `shadowSize` 0 turns the sun's shadows off (the last step of the quality ladder). */
 export default function Atmosphere({ p, night, shadowSize }: { p: CampusPalette; night: boolean; shadowSize: number }) {
   const { scene, camera, gl } = useThree();
   const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3 } | null;
@@ -94,7 +95,8 @@ export default function Atmosphere({ p, night, shadowSize }: { p: CampusPalette;
   useEffect(() => {
     const l = sun.current;
     if (!l) return;
-    l.shadow.mapSize.set(shadowSize, shadowSize);
+    const size = Math.max(512, shadowSize);
+    l.shadow.mapSize.set(size, size);
     l.shadow.map?.dispose();
     l.shadow.map = null as unknown as THREE.WebGLRenderTarget;
     l.shadow.bias = -0.0012;
@@ -161,7 +163,7 @@ export default function Atmosphere({ p, night, shadowSize }: { p: CampusPalette;
           const lit = mats.some((m) => m instanceof THREE.MeshStandardMaterial || m instanceof THREE.MeshLambertMaterial);
           if (lit) {
             mesh.receiveShadow = true;
-            mesh.castShadow = castsShadow(mesh);
+            mesh.castShadow = !(mesh.userData as { droneNoCast?: boolean }).droneNoCast && castsShadow(mesh);
           }
         }
         const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -203,7 +205,7 @@ export default function Atmosphere({ p, night, shadowSize }: { p: CampusPalette;
     <>
       <mesh ref={dome} geometry={sky.g} material={sky.m} renderOrder={-1} frustumCulled={false} />
       <hemisphereLight args={p.hemi} />
-      <directionalLight ref={sun} castShadow intensity={p.sun} color={night ? "#c9d6dc" : "#ffd9ab"} />
+      <directionalLight ref={sun} castShadow={shadowSize > 0} intensity={p.sun} color={night ? "#c9d6dc" : "#ffd9ab"} />
       {/* soft cool fill from the opposite side so shaded faces keep a little detail */}
       <directionalLight position={[300, 160, -200]} intensity={night ? 0.1 : 0.35} color="#c7d6e0" />
     </>

@@ -19,6 +19,18 @@ import Story from "./layers/Story";
 import Vegetation from "./layers/Vegetation";
 import type { CampusCtx } from "./types";
 
+/**
+ * Quality ladder for PerformanceMonitor. Each drop in frame rate takes one step:
+ * resolution first, then a smaller shadow map, then no shadows at all.
+ */
+const QUALITY: { dpr: number; shadow: number }[] = [
+  { dpr: 1.5, shadow: 2048 },
+  { dpr: 1.25, shadow: 2048 },
+  { dpr: 1.25, shadow: 1024 },
+  { dpr: 1, shadow: 1024 },
+  { dpr: 1, shadow: 0 },
+];
+
 /** Seconds for one loop of the shot's story animation (car parks, bus drives, graduate walks). */
 const STORY_SECONDS = 9;
 
@@ -91,13 +103,12 @@ function CampusScene({
   onGuideCancel?: () => void;
 }) {
   const p = ctx.palette;
-  // start sharp, drop resolution on slow GPUs and recover when there is headroom
-  const [dpr, setDpr] = useState(1.5);
-  // shadows are the most expensive part: a slow GPU gets a smaller shadow map first
-  const [shadowSize, setShadowSize] = useState(2048);
+  // start sharp; a slow GPU steps down one rung at a time and climbs back when there is headroom
+  const [level, setLevel] = useState(0);
+  const q = QUALITY[level];
   return (
     <Canvas
-      dpr={dpr}
+      dpr={q.dpr}
       shadows={{ type: PCFShadowMap }}
       camera={{ position: [420, 360, 260], fov: 42, near: 2, far: 5000 }}
       // log depth + a 2 m near plane: the flat layers (ground, roads, lots, track) sit a few cm apart
@@ -107,14 +118,11 @@ function CampusScene({
       <PerformanceMonitor
         bounds={() => [38, 58]}
         flipflops={4}
-        onDecline={() => {
-          setShadowSize(1024);
-          setDpr((d) => Math.max(1, +(d - 0.25).toFixed(2)));
-        }}
-        onIncline={() => setDpr((d) => Math.min(1.5, +(d + 0.25).toFixed(2)))}
+        onDecline={() => setLevel((l) => Math.min(QUALITY.length - 1, l + 1))}
+        onIncline={() => setLevel((l) => Math.max(0, l - 1))}
       />
       <color attach="background" args={[p.sky]} />
-      <Atmosphere p={p} night={ctx.night} shadowSize={shadowSize} />
+      <Atmosphere p={p} night={ctx.night} shadowSize={q.shadow} />
       <StoryClock ctx={ctx} />
       <HeadingReporter />
 
