@@ -36,9 +36,9 @@ export function useNow(tickMs = 30_000): Date {
   const offset = useOffset();
   const [t, setT] = useState(() => Date.now());
   useEffect(() => {
-    setT(Date.now());
+    setT(Date.now()); // also re-reads the clock when the date tool moves, so a jump lands exactly on its target
     const id = setInterval(() => setT(Date.now()), tickMs);
     return () => clearInterval(id);
-  }, [tickMs]);
+  }, [tickMs, offset]);
   return new Date(t + offset);
 }
