@@ -5,7 +5,10 @@ import { useMemo, useState } from "react";
 import { fillParts, helpValues, type Part } from "@/lib/help";
 import type { IconName } from "@/lib/icons";
 import type { Me } from "@/lib/personalize";
+import { isEn } from "@/lib/i18n";
 import { sfx } from "@/lib/sound";
+
+const L = (ar: string, en: string) => (isEn() ? en : ar);
 import type { AppData, HelpOption, HelpTopic } from "@/lib/types";
 import Icon from "../ui/Icon";
 import Sheet from "../ui/Sheet";
@@ -60,10 +63,10 @@ export default function HelpFlowchart({ data, me, onGoToStation }: Props) {
         aria-haspopup="dialog"
       >
         <Icon name="help" size={18} className="text-gold" />
-        محتاج مساعدة؟
+        {L("محتاج مساعدة؟", "Need help?")}
       </motion.button>
 
-      <Sheet open={open} onClose={() => setOpen(false)} title="محتاج مساعدة؟">
+      <Sheet open={open} onClose={() => setOpen(false)} title={L("محتاج مساعدة؟", "Need help?")}>
         <Breadcrumb topic={topic} option={option} onBack={(l) => (l === 0 ? choose(null, null) : choose(topicId, null))} />
 
         <AnimatePresence mode="wait" initial={false}>
@@ -77,7 +80,7 @@ export default function HelpFlowchart({ data, me, onGoToStation }: Props) {
           >
             {level === 0 && (
               <>
-                <p className="mb-3 text-sm text-ink3">وش المشكلة؟ ضغطتين وتوصل للحل.</p>
+                <p className="mb-3 text-sm text-ink3">{L("وش المشكلة؟ ضغطتين وتوصل للحل.", "What's wrong? Two taps to the answer.")}</p>
                 <div className="grid gap-2">
                   {topics.map((t) => (
                     <Choice key={t.id} icon={t.icon as IconName} title={t.title} hint={t.hint} onClick={() => choose(t.id, null)} />
@@ -92,7 +95,7 @@ export default function HelpFlowchart({ data, me, onGoToStation }: Props) {
                   <span className="font-semibold text-petrol">{topic.title}</span>
                 </Node>
                 <Node kind="branch">
-                  <p className="mb-2 text-sm text-ink3">وش اللي صار بالضبط؟</p>
+                  <p className="mb-2 text-sm text-ink3">{L("وش اللي صار بالضبط؟", "What happened exactly?")}</p>
                   <div className="grid gap-2">
                     {topic.options.map((o) => (
                       <Choice key={o.id} title={o.title} onClick={() => choose(topic.id, o.id)} compact />
@@ -127,9 +130,9 @@ export default function HelpFlowchart({ data, me, onGoToStation }: Props) {
 function Breadcrumb({ topic, option, onBack }: { topic?: HelpTopic; option?: HelpOption; onBack: (level: 0 | 1) => void }) {
   if (!topic) return null;
   return (
-    <nav aria-label="مسار المساعدة" className="mb-4 flex flex-wrap items-center gap-1 text-xs">
+    <nav aria-label={L("مسار المساعدة", "Help path")} className="mb-4 flex flex-wrap items-center gap-1 text-xs">
       <button onClick={() => onBack(0)} className="rounded-sm px-1 py-0.5 font-semibold text-green hover:bg-mist">
-        كل المشاكل
+        {L("كل المشاكل", "All problems")}
       </button>
       <Icon name="next" size={12} weight="bold" className="text-ink3" />
       {option ? (
@@ -287,7 +290,7 @@ function Answer({
         ))}
         {contact && (
           <Node kind="end" icon="phone" n={option.steps.length + 1}>
-            <p className="text-xs text-ink3">للحين ما انحلت؟</p>
+            <p className="text-xs text-ink3">{L("للحين ما انحلت؟", "Still not solved?")}</p>
             <p className="font-semibold text-petrol">{contact.name}</p>
             <p className="text-sm text-ink3">{contact.how}</p>
             <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
@@ -299,7 +302,7 @@ function Answer({
               )}
               {contact.url && (
                 <a href={contact.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-green underline-offset-4 hover:underline">
-                  الموقع
+                  {L("الموقع", "Website")}
                   <Icon name="external" size={16} />
                 </a>
               )}
@@ -312,11 +315,11 @@ function Answer({
         {stationTitle && (
           <button onClick={onGo} className={`${btnPrimary} flex-1`}>
             <Icon name="pin" size={18} />
-            افتح محطة «{stationTitle}»
+            {L(`افتح محطة «${stationTitle}»`, `Open the "${stationTitle}" station`)}
           </button>
         )}
         <button onClick={onRestart} className={`${btnSecondary} flex-1`}>
-          مشكلة ثانية
+          {L("مشكلة ثانية", "Another problem")}
         </button>
       </div>
     </div>

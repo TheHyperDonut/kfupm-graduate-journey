@@ -163,7 +163,7 @@ export default function KfupmWrapped({ open, onClose, data, me, doneCount }: Pro
 
             {/* slides */}
             <motion.div
-              className="relative z-10 min-h-0 flex-1"
+              className="relative z-10 min-h-0 flex-1 overflow-hidden"
               onTap={onTap}
               drag="x"
               dragConstraints={{ left: 0, right: 0 }}
@@ -179,7 +179,7 @@ export default function KfupmWrapped({ open, onClose, data, me, doneCount }: Pro
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: dir * 30 }}
                   transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
-                  className="flex h-full flex-col overflow-y-auto px-6 pb-6 pt-4"
+                  className="no-scrollbar flex h-full flex-col overflow-y-auto overflow-x-hidden px-6 pb-6 pt-4"
                 >
                   {i === 0 && <SlideHello f={f} />}
                   {i === 1 && <SlideNumbers f={f} />}

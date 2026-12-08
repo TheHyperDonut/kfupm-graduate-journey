@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import VibookMark from "@/components/ui/VibookMark";
 import { MESSAGE_MAX, sendFamilyMessage } from "@/lib/familyMessage";
+import { load, save } from "@/lib/storage";
 import { qrValue, readTicketView, type TicketView } from "@/lib/ticketing";
 
 /**
@@ -46,6 +47,11 @@ export default function TicketPage() {
             </div>
 
             <dl className="grid grid-cols-2 gap-4 border-t border-[#e6e6e6] p-5">
+              {view.n && (
+                <div className="col-span-2">
+                  <Item label={view.f ? "الضيفة" : "الضيف"} value={view.n} />
+                </div>
+              )}
               <Item label="التاريخ" value={view.d ?? "-"} />
               <Item label="الوقت" value={view.t ?? "-"} />
             </dl>
@@ -68,7 +74,7 @@ export default function TicketPage() {
           </article>
         )}
 
-        {view?.o && <MessageBox owner={view.o} guest={view.n} graduate={view.g} />}
+        {view?.o && <MessageBox code={view.c} owner={view.o} guest={view.n} graduate={view.g} />}
 
         <p className="mt-4 text-center text-xs text-[#595959]">
           نسخة تجريبية من تكامل Vibook لهاكاثون رحلة الخريج.
@@ -91,10 +97,12 @@ function Item({ label, value }: { label: string; value: string }) {
  * The guest writes a few words to the graduate. It stays hidden until the
  * graduate finishes the last station, then shows as the final slide of their wrap-up.
  */
-function MessageBox({ owner, guest, graduate }: { owner: string; guest: string; graduate: string }) {
+function MessageBox({ code, owner, guest, graduate }: { code: string; owner: string; guest: string; graduate: string }) {
   const [from, setFrom] = useState(guest);
   const [text, setText] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  // one message per ticket: remembered on this device, so back + reopen shows "sent" instead of an empty form
+  const sentKey = `msgSent:${code}`;
+  const [state, setState] = useState<"idle" | "sending" | "sent">(() => (load<boolean>(sentKey, false) ? "sent" : "idle"));
   const first = graduate.trim().split(/\s+/)[0] || graduate;
 
   if (state === "sent") {
@@ -116,6 +124,7 @@ function MessageBox({ owner, guest, graduate }: { owner: string; guest: string; 
         if (!text.trim()) return;
         setState("sending");
         await sendFamilyMessage(owner, from || guest, text);
+        save(sentKey, true);
         setState("sent");
       }}
     >

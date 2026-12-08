@@ -19,7 +19,7 @@ export type Lang = "ar" | "en";
 const STRINGS = {
   // shell
   "app.university": { ar: "جامعة الملك فهد للبترول والمعادن", en: "King Fahd University of Petroleum & Minerals" },
-  "app.title": { ar: "رحلة الخريج · الدفعة {batch}", en: "Graduate Journey · Class {batch}" },
+  "app.title": { ar: "رحلة الخريج · الدفعة {batch}", en: "Class {batch} Journey" },
   "app.loading": { ar: "لحظات ونجهّز رحلتك", en: "Getting your journey ready" },
   "app.loadError": { ar: "ما قدرنا نحمّل البيانات", en: "We couldn't load the data" },
   "app.retry": { ar: "جرّب مرة ثانية", en: "Try again" },
@@ -120,6 +120,7 @@ const STRINGS = {
   "st.album": { ar: "ألبوم الروب", en: "Gown album" },
   "st.albumDone": { ar: "استلمت روبك؟ صوّر لقطتك وشاركها مع دفعتك.", en: "Got your gown? Take a photo and share it with your class." },
   "st.albumTodo": { ar: "بعد ما تستلم روبك، صوّر لقطتك وشاركها مع دفعتك.", en: "Once you have your gown, take a photo and share it with your class." },
+  "tk.time": { ar: "الاستقبال {reception} · الحفل {start}", en: "Doors {reception} · Ceremony {start}" },
   "tk.guestM": { ar: "ضيف", en: "Male guest" },
   "tk.guestF": { ar: "ضيفة", en: "Female guest" },
   "tk.guestGender": { ar: "جنس الضيف", en: "Guest gender" },
@@ -297,6 +298,8 @@ const STRINGS = {
   "sd.walk": { ar: "امشِ معي", en: "Walk with me" },
   "sd.takeMe": { ar: "وديني لمقعدي", en: "Take me to my seat" },
   "sd.guideFrom": { ar: "من البوابة 3 لمقعدك", en: "From gate 3 to your seat" },
+  "sd.mabrook": { ar: "مبروك {name}", en: "Congrats, {name}" },
+  "sd.gate3": { ar: "البوابة 3", en: "Gate 3" },
   "sd.stop": { ar: "وقّف", en: "Stop" },
   "sd.arrived": { ar: "وصلت مقعدك", en: "You are at your seat" },
   "sd.again": { ar: "أعد الجولة", en: "Walk it again" },

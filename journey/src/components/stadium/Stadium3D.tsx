@@ -13,7 +13,7 @@ import { myDistance, type SceneSpec } from "./scene";
 import type { Palette } from "./theme";
 import Icon from "../ui/Icon";
 import Label from "./Label";
-import { t, tr } from "@/lib/i18n";
+import { isEn, t, tr } from "@/lib/i18n";
 
 /* 2D plan (x east, y north) → 3D (x, up, z = -y) */
 const v3 = (p: Pt, h = 0) => new THREE.Vector3(p.x, h, -p.y);
@@ -493,7 +493,7 @@ function Stage({ scene }: { scene: SceneSpec }) {
           <meshStandardMaterial color="#dac961" />
         </mesh>
       ))}
-      <Label text={celebrate ? `مبروك ${accentName}` : tr(s.label)} position={[cx, 16, 0]} bg={celebrate ? "#dac961" : "#003e51"} fg={celebrate ? "#003e51" : "#ffffff"} size={celebrate ? 0.04 : 0.032} />
+      <Label text={celebrate ? t("sd.mabrook", { name: accentName }) : tr(s.label)} position={[cx, 16, 0]} bg={celebrate ? "#dac961" : "#003e51"} fg={celebrate ? "#003e51" : "#ffffff"} size={celebrate ? 0.04 : 0.032} />
       {/* VIP block */}
       <mesh position={[(v.x0 + v.x1) / 2, 0.4, 0]}>
         <boxGeometry args={[v.x1 - v.x0, 0.8, v.y1 - v.y0]} />
@@ -575,7 +575,7 @@ function ZoneHalo({ scene }: { scene: SceneSpec }) {
         <planeGeometry args={[w, h]} />
         <meshBasicMaterial ref={mat} color="#dac961" transparent opacity={0.45} toneMapped={false} />
       </mesh>
-      <Label text={`${z.code} · ${z.college.short}`} position={[0, 4, 0]} bg="#003e51" fg="#ffffff" size={0.036} />
+      <Label text={`${z.code} · ${isEn() ? z.college.en : z.college.short}`} position={[0, 4, 0]} bg="#003e51" fg="#ffffff" size={0.036} />
     </group>
   );
 }
@@ -645,7 +645,7 @@ function Campus({ st, gatheringId }: { st: StadiumFile; gatheringId: string }) {
             <boxGeometry args={[6.4, 1.1, 1.2]} />
             <meshStandardMaterial color={g.id === 3 ? "#008540" : "#66727a"} />
           </mesh>
-          <Label text={`${g.id} · ${g.name}`} position={[0, 8, 0]} bg={g.id === 3 ? "#008540" : "#ffffff"} fg={g.id === 3 ? "#ffffff" : "#21272a"} size={0.03} />
+          <Label text={`${g.id} · ${tr(g.name)}`} position={[0, 8, 0]} bg={g.id === 3 ? "#008540" : "#ffffff"} fg={g.id === 3 ? "#ffffff" : "#21272a"} size={0.03} />
         </group>
       ))}
     </group>
@@ -675,7 +675,7 @@ function RouteLines({ scene, guiding }: { scene: SceneSpec; guiding: boolean }) 
       {guiding && guideLine.length > 1 && (
         <>
           <Line points={guideLine} color="#008540" lineWidth={5} transparent opacity={0.85} />
-          <Label text="البوابة 3" position={[guideLine[0].x, 5, guideLine[0].z]} bg="#008540" fg="#ffffff" size={0.032} />
+          <Label text={t("sd.gate3")} position={[guideLine[0].x, 5, guideLine[0].z]} bg="#008540" fg="#ffffff" size={0.032} />
         </>
       )}
       {scene.mode === "march" && (
@@ -773,7 +773,7 @@ function GuideWalker({ scene, dist, walking }: { scene: SceneSpec; dist: React.M
         <capsuleGeometry args={[0.7, 1.2, 6, 12]} />
         <meshStandardMaterial color="#dac961" />
       </mesh>
-      <Label text="أنت" position={[0, 5, 0]} bg="#003e51" fg="#ffffff" size={0.034} />
+      <Label text={t("sd.you")} position={[0, 5, 0]} bg="#003e51" fg="#ffffff" size={0.034} />
     </group>
   );
 }

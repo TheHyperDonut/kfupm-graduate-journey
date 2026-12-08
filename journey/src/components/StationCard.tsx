@@ -241,7 +241,7 @@ export default function StationCard({ data, me, station: s, total, now, done, on
             </section>
           )}
 
-          {s.next_deadline && deadline && (
+          {s.next_deadline && deadline && deadline > now && (
             <section className="border-t-2 border-petrol pt-3">
               <p className="text-xs text-ink3">{t("st.nextDeadline")}</p>
               <p className="font-semibold text-petrol">{s.next_deadline.label}</p>

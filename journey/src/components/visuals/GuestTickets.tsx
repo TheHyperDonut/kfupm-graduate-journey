@@ -28,7 +28,7 @@ export default function GuestTickets({ data, me }: VisualProps) {
   const meta = data.stations.meta;
   const start = riyadhDateTime(meta.ceremony.date, meta.ceremony.start);
   const date = formatDate(start);
-  const ctx: InviteCtx = { venue: meta.ceremony.venue, date, time: `الاستقبال ${formatTime(riyadhDateTime(meta.ceremony.date, data.invites.reception))} · الحفل ${formatTime(start)}`, invites: data.invites };
+  const ctx: InviteCtx = { venue: meta.ceremony.venue, date, time: tx("tk.time", { reception: formatTime(riyadhDateTime(meta.ceremony.date, data.invites.reception)), start: formatTime(start) }), invites: data.invites };
 
   useEffect(() => {
     ticketing
