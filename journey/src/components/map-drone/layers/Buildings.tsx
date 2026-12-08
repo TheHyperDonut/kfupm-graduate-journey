@@ -16,7 +16,8 @@ const WALL_KEYS: WallKey[] = ["academic", "arcade", "residence", "plain", "mosqu
  * facade type (one draw call each), with a cornice/parapet ring, a recessed
  * roof, rooftop plant, arcades and window bands painted from small canvases.
  */
-export default function Buildings({ ctx }: { ctx: CampusCtx }) {
+/** `labelsOnly`: the real campus draws the blocks; keep just the gathering label. */
+export default function Buildings({ ctx, labelsOnly = false }: { ctx: CampusCtx; labelsOnly?: boolean }) {
   const { campus, palette: p, night, shot, gatheringId, accent } = ctx;
   const st = ctx.data.stadium;
 
@@ -106,7 +107,7 @@ export default function Buildings({ ctx }: { ctx: CampusCtx }) {
       const name = en ? mine.en || tr(mine.label ?? "") : (mine.label ?? "");
       out.push({ key: mine.id, text: en ? `Gather here · ${name}` : `تجمّعك هنا · ${name}`, pos: [mine.at.x, mine.top + 7, -mine.at.y], mine: true });
     }
-    if (wide) {
+    if (wide && !labelsOnly) {
       const named = built.infos
         .filter((b) => b.label && b.id !== gatheringId)
         .sort((a, b) => b.area - a.area)
@@ -116,7 +117,16 @@ export default function Buildings({ ctx }: { ctx: CampusCtx }) {
       }
     }
     return out;
-  }, [built, shot, gatheringId]);
+  }, [built, shot, gatheringId, labelsOnly]);
+
+  if (labelsOnly)
+    return (
+      <group>
+        {labels.map((l) => (
+          <Label key={l.key} text={l.text} position={l.pos} bg={l.mine ? p.you : "#ffffff"} fg={l.mine ? p.petrol : "#3f4a50"} size={l.mine ? 0.036 : 0.03} />
+        ))}
+      </group>
+    );
 
   return (
     <group>

@@ -11,9 +11,7 @@ import GuideWalk from "./layers/GuideWalk";
 import Buildings from "./layers/Buildings";
 import Ground from "./layers/Ground";
 import Lots from "./layers/Lots";
-import Roads from "./layers/Roads";
-import Scrub from "./layers/Scrub";
-import Surroundings from "./layers/Surroundings";
+import RealCampus from "./layers/RealCampus";
 import StadiumLayer from "./layers/StadiumLayer";
 import Story from "./layers/Story";
 import Vegetation from "./layers/Vegetation";
@@ -127,11 +125,10 @@ function CampusScene({
       <HeadingReporter />
 
       <Ground ctx={ctx} />
-      <Surroundings ctx={ctx} />
-      <Scrub ctx={ctx} />
-      <Roads ctx={ctx} />
+      {/* the real campus (OSM, baked from KFUPM-campus.glb) in place of the generated city, roads and blocks */}
+      <RealCampus ctx={ctx} />
       <Lots ctx={ctx} />
-      <Buildings ctx={ctx} />
+      <Buildings ctx={ctx} labelsOnly />
       <Vegetation ctx={ctx} />
       <StadiumLayer ctx={ctx} />
       <Story ctx={ctx} guiding={!!guide} />
