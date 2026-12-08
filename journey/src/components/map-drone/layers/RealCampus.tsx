@@ -147,7 +147,17 @@ function groves(geo: Baked["geo"], campus: CampusCtx["campus"], max: number) {
     const cx = G.x0 + 40 + rnd() * (G.nx * G.cell - 80);
     const cy = G.y0 + 40 + rnd() * (G.ny * G.cell - 80);
     if (!free(cx, cy)) continue;
-    const r = 10 + rnd() * 24;
+    // shrink the grove until its whole lawn disc sits on open ground (no lawn under roads, lots or buildings)
+    let r = 10 + rnd() * 24;
+    const clear = (rr: number) => {
+      for (let a = 0; a < 12; a++) {
+        const t = (a / 12) * Math.PI * 2;
+        if (!free(cx + Math.cos(t) * rr, cy + Math.sin(t) * rr) || !free(cx + Math.cos(t) * rr * 0.5, cy + Math.sin(t) * rr * 0.5)) return false;
+      }
+      return true;
+    };
+    while (r >= 7 && !clear(r * 1.15)) r *= 0.75;
+    if (r < 7) continue;
     const disc = new THREE.CircleGeometry(r * 1.15, 18);
     disc.rotateX(-Math.PI / 2);
     disc.translate(cx, -0.065, -cy);
@@ -167,6 +177,29 @@ function groves(geo: Baked["geo"], campus: CampusCtx["campus"], max: number) {
   const lawn = lawns.length ? mergeGeometries(lawns) : null;
   lawns.forEach((g) => g.dispose());
   return { trees, lawn };
+}
+
+/**
+ * Occupancy of the real campus (OSM buildings, roads, car parks, sports
+ * pitches and the stadium; walkways stay open so palms can line them) for the plan-frame greenery: `blocked(x, y)` is true
+ * where a palm or lawn would clip into something. Built once, shared.
+ */
+let maskP: Promise<(x: number, y: number) => boolean> | null = null;
+export function loadCampusMask() {
+  maskP ??= load().then(({ geo }) => {
+    const grid = new Uint8Array(G.nx * G.ny);
+    for (const k of ["roads", "parking", "sports"] as const) if (geo[k]) markTris(grid, geo[k]!, 0);
+    if (geo.building) markTris(grid, geo.building, 1);
+    return (x: number, y: number) => {
+      // the stadium bowl and stands (track straight 84 m, outer radius ~70 m)
+      if (Math.hypot(Math.max(0, Math.abs(x) - 44), y) < 74) return true;
+      const i = Math.floor((x - G.x0) / G.cell);
+      const j = Math.floor((y - G.y0) / G.cell);
+      return i >= 0 && j >= 0 && i < G.nx && j < G.ny && grid[j * G.nx + i] === 1;
+    };
+  });
+  maskP.catch(() => (maskP = null));
+  return maskP;
 }
 
 function load() {
@@ -267,7 +300,7 @@ export default function RealCampus({ ctx }: { ctx: CampusCtx }) {
       )}
       {green.lawn && (
         <mesh geometry={green.lawn} userData={{ droneNoCast: true }}>
-          <meshStandardMaterial color={p.lawn} roughness={1} metalness={0} />
+          <meshStandardMaterial color={p.lawn} roughness={1} metalness={0} polygonOffset polygonOffsetFactor={-1} />
         </mesh>
       )}
       {green.trees.length > 0 && (
