@@ -9,8 +9,7 @@
  * get their height at runtime. The stadium and anything under it are dropped:
  * StadiumLayer draws the stadium from stadium.json.
  *
- * Output: [u32 json length][json][pad to 4][Int16 xyz positions (0.1 m)][indices], twice:
- * campus-real.bin (core) and campus-outer.bin (the rest of the expanded model).
+ * Output: [u32 json length][json][pad to 4][Int16 xyz positions (0.1 m)][indices]
  * Run: node scripts/bake-campus.mjs [path/to/KFUPM-campus-expanded.glb]
  */
 import fs from "node:fs";
@@ -19,16 +18,15 @@ import { fileURLToPath } from "node:url";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const src = process.argv[2] ?? path.join(root, "data-src/KFUPM-campus.glb");
-const OUT = {
-  core: path.join(root, "public/models/campus-real.bin"),
-  outer: path.join(root, "public/models/campus-outer.bin"),
-};
+const out = path.join(root, "public/models/campus-real.bin");
 /**
- * The core (what the drone shots frame) loads first; the outer ring of the expanded
- * 5 x 4.5 km model streams in after it. Buildings go whole by their centre, flat layers
- * (one big mesh each) are split per triangle.
+ * Keep the original campus square (the extent of the first export) plus a 50 m band of the
+ * expanded model around it; everything further out is dropped so phones stay smooth.
+ * Buildings go whole by their centre, flat layers (one big mesh each) are cut per triangle.
  */
-const inCore = (x, y) => x > -1250 && x < 420 && y > -470 && y < 1140;
+const BAND = 50;
+const KEEP = { x0: -1238.6 - BAND, x1: 382.2 + BAND, y0: -450.8 - BAND, y1: 1122.4 + BAND };
+const keep = (x, y) => x > KEEP.x0 && x < KEEP.x1 && y > KEEP.y0 && y < KEEP.y1;
 
 const b = fs.readFileSync(src);
 const jlen = b.readUInt32LE(12);
@@ -94,7 +92,7 @@ const PIV = [stadiumNode.translation[0] + cx / (sp.length / 3) + 4.5, stadiumNod
 const underStadium = (x, y) => Math.abs(x) < 150 && Math.abs(y) < 105;
 
 const LAYERS = { Building: "building", "Petroly building": "building", Gardens: "gardens", Parking: "parking", Roads: "roads", "Sports grounds": "sports", Walkways: "walkways" };
-/** acc[part][layer] = { P: flat plan xyz, I: indices, n: vertex count } */
+/** acc[layer] = { P: flat plan xyz, I: indices, n: vertex count } */
 const acc = {};
 let dropped = 0;
 for (const node of j.nodes) {
@@ -127,18 +125,16 @@ for (const node of j.nodes) {
       dropped++;
       continue;
     }
-    const whole = isB ? (inCore(mx, my) ? "core" : "outer") : null;
-    const maps = { core: new Map(), outer: new Map() };
+    if (isB && !keep(mx, my)) continue;
+    const m = new Map();
     for (let t = 0; t < idx.length; t += 3) {
-      let part = whole;
-      if (!part) {
+      if (!isB) {
         const a = idx[t] * 3;
         const b2 = idx[t + 1] * 3;
         const c = idx[t + 2] * 3;
-        part = inCore((P[a] + P[b2] + P[c]) / 3, -(P[a + 2] + P[b2 + 2] + P[c + 2]) / 3) ? "core" : "outer";
+        if (!keep((P[a] + P[b2] + P[c]) / 3, -(P[a + 2] + P[b2 + 2] + P[c + 2]) / 3)) continue;
       }
-      const L = ((acc[part] ??= {})[layer] ??= { P: [], I: [], n: 0 });
-      const m = maps[part];
+      const L = (acc[layer] ??= { P: [], I: [], n: 0 });
       for (let k = 0; k < 3; k++) {
         const v = idx[t + k];
         let w = m.get(v);
@@ -186,5 +182,4 @@ function write(out, layers) {
   console.log(out, fs.statSync(out).size, "bytes");
 }
 console.log(`pivot ${PIV.map((v) => v.toFixed(1))}, dropped ${dropped} under the stadium`);
-write(OUT.core, acc.core);
-write(OUT.outer, acc.outer);
+write(out, acc);
