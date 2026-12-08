@@ -102,7 +102,7 @@ export default function Buildings({ ctx }: { ctx: CampusCtx }) {
     const wide = shot === "overview" || shot === "parking";
     const out: { key: string; text: string; pos: [number, number, number]; mine: boolean }[] = [];
     const mine = built.infos.find((b) => b.id === gatheringId);
-    if (mine && (wide || shot === "buses" || shot === "gate")) {
+    if (mine && (shot === "overview" || shot === "buses" || shot === "gate")) {
       const name = en ? mine.en || tr(mine.label ?? "") : (mine.label ?? "");
       out.push({ key: mine.id, text: en ? `Gather here · ${name}` : `تجمّعك هنا · ${name}`, pos: [mine.at.x, mine.top + 7, -mine.at.y], mine: true });
     }

@@ -221,6 +221,9 @@ export function Ring({ at, color, radius = 9, reducedMotion }: { at: Pt; color: 
 }
 
 /** Personal route: soft wide underlay plus a dashed line that flows along it. */
+/** Petrol, under the dashed route, so every college colour stays visible. */
+const CASING = "#003e51";
+
 export function RouteLine({
   pts,
   color,
@@ -246,6 +249,7 @@ export function RouteLine({
   return (
     <group>
       <Line points={under} color={color} lineWidth={width * 3.2} transparent opacity={underlayOpacity} depthWrite={false} />
+      {dashed && <Line points={under} color={CASING} lineWidth={width + 2} />}
       {dashed && (
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         <Line ref={dash as any} points={points} color={color} lineWidth={width} dashed dashSize={5} gapSize={3.5} />
