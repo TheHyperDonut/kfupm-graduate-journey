@@ -12,7 +12,7 @@ const plex = IBM_Plex_Sans_Arabic({
 
 export const metadata: Metadata = {
   title: "رحلة الخريج | الدفعة 57",
-  description: "رحلتك محطةً بمحطة حتى استلام شهادتك في حفل تخرج الدفعة 57.",
+  description: "رحلتك محطةً بمحطة لين مسيرة حفل تخرج الدفعة 57.",
 };
 
 export const viewport: Viewport = {

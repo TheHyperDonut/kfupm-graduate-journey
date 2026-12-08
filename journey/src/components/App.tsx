@@ -7,7 +7,6 @@ import { buildMe } from "@/lib/personalize";
 import { load, remove, save } from "@/lib/storage";
 import { activeFlags } from "@/lib/flags";
 import { applyDocumentLang, t, useLang } from "@/lib/i18n";
-import { useResident } from "@/lib/resident";
 import { parseRiyadh } from "@/lib/time";
 import type { AppData, Profile } from "@/lib/types";
 import { setSimulatedTime } from "@/lib/useNow";
@@ -60,15 +59,14 @@ export default function App() {
       });
   }, []);
 
-  const resident = useResident(); // can change on the transport page without a new onboarding
   const lang = useLang();
   // getLang(), not lang: on the first pass lang is still the Arabic hydration value
   useEffect(() => applyDocumentLang(), [lang]);
   const me = useMemo(
-    () => (data && profile ? buildMe(data, { ...profile, resident: resident ?? profile.resident }) : null),
+    () => (data && profile ? buildMe(data, profile) : null),
     // lang: names, gates and rooms in `me` follow the language
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, profile, resident, lang],
+    [data, profile, lang],
   );
 
   const finishOnboarding = (p: Profile) => {

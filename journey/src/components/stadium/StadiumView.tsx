@@ -241,7 +241,7 @@ export default function StadiumView({ data, me, mode, now }: VisualProps & { mod
               exit={{ opacity: 0 }}
               className="absolute inset-x-0 bottom-16 z-10 mx-auto flex w-fit items-center gap-2 rounded-md bg-petrol px-4 py-2 text-sm font-semibold text-white"
             >
-              <Icon name="certificate" size={18} className="text-gold" />
+              <Icon name="flag" size={18} className="text-gold" />
               {t("sd.cert")}
             </motion.div>
           )}

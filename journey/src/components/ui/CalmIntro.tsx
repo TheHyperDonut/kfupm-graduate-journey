@@ -10,7 +10,7 @@ const STEPS: IconName[] = ["person", "cap", "certificate", "sealCheck"];
 
 /**
  * The calm-intro variant: a still card instead of the 3D walk. Onboarding fills
- * one octagon per answer on the way from the gate to the stage; the welcome
+ * one octagon per answer on the way from the gate to the procession; the welcome
  * screen settles on the college colour. Flat fills, one short motion per change.
  */
 export default function CalmIntro({ stage, step = 0, female = false, color = "#008540", onDone }: GradWalkProps) {
@@ -44,13 +44,13 @@ export default function CalmIntro({ stage, step = 0, female = false, color = "#0
             <Icon name="cap" size={40} />
           </span>
           <div>
-            <p className="text-sm text-white/70">من البوابة لين المنصة</p>
-            <p className="text-2xl font-bold">{female ? "جاهزة للمنصة" : "جاهز للمنصة"}</p>
+            <p className="text-sm text-white/70">من البوابة لين المسيرة</p>
+            <p className="text-2xl font-bold">{female ? "جاهزة للمسيرة" : "جاهز للمسيرة"}</p>
           </div>
         </motion.div>
       ) : (
         <div>
-          <p className="mb-4 text-sm text-white/70">من البوابة لين المنصة</p>
+          <p className="mb-4 text-sm text-white/70">من البوابة لين المسيرة</p>
           <div className="flex items-center">
             {STEPS.map((name, i) => {
               const on = i < filled;

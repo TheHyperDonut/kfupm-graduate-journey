@@ -20,6 +20,6 @@ export const STATION_ICON: Record<string, IconName> = {
   buses: "bus",
   gate: "door",
   seating: "seat",
-  certificate: "certificate",
+  certificate: "flag",
   after: "cap",
 };

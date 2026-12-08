@@ -46,7 +46,8 @@ export default function StationCard({ data, me, station: s, total, now, done, on
   // The robe album is the fun bit after pickup: open once the station is done.
   const [albumOpen, setAlbumOpen] = useState<boolean | null>(null);
   const lean = useFlag("lean"); // variant: no robe album
-  const showAlbum = s.id === "gown-pickup" && !locked && !lean;
+  // the album shows in the judges preview too, even before the earlier stations are ticked
+  const showAlbum = s.id === "gown-pickup" && (!locked || preview) && !lean;
   const albumIsOpen = albumOpen ?? done;
 
   const toggleStep = (i: number) => {
