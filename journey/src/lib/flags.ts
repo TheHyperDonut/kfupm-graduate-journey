@@ -34,7 +34,6 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     label: "زر الملاحظات",
     description: "زر \"ملاحظة\" العائم بكل صفحة، يرسل رأيك للفريق",
     issue: 35,
-    defaultOn: true,
   },
   "intro-a": {
     label: "بداية: دعوة الأهل",
@@ -56,6 +55,13 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     label: "خريطة الحرم ثلاثية الأبعاد",
     description: "خريطة وحدة للحرم والاستاد، تتحرك الكاميرا فيها من الموقف للباص للبوابة للمقعد للمسيرة",
     issue: 32,
+    defaultOn: true,
+  },
+  "map-drone": {
+    label: "خريطة تصوير درون",
+    description: "خريطة وحدة واقعية للحرم والاستاد بشمس العصر، والكاميرا تطير مثل الدرون لموقفك وباصك وبوابتك ومقعدك",
+    issue: 32,
+    defaultOn: true,
   },
   "map-satellite": {
     label: "خريطة الأقمار الصناعية",
@@ -65,6 +71,7 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     label: "شخصية أبسط",
     description: "رسم أنظف، ولبس الخريج غير عن لبس الخريجة حسب لبس الحفل",
     issue: 30,
+    defaultOn: true,
   },
 };
 

@@ -15,6 +15,7 @@ import CampusExtras from "../campus/CampusExtras";
 // lazy: the campus scene and its data load only when a place station opens
 const CampusView = dynamic(() => import("../campus/CampusView"), { ssr: false });
 const SatelliteMap = dynamic(() => import("../map-satellite/SatelliteMap"), { ssr: false });
+const DroneView = dynamic(() => import("../map-drone/CampusView"), { ssr: false });
 
 const CAMPUS_SHOTS: Record<string, ShotId> = {
   parking: "parking",
@@ -36,11 +37,19 @@ export interface VisualProps {
 export default function StationVisual(props: VisualProps) {
   const campus3d = useFlag("campus-3d");
   const satellite = useFlag("map-satellite");
+  const drone = useFlag("map-drone");
   const shot = CAMPUS_SHOTS[props.station.id];
   if (satellite && shot)
     return (
       <div className="space-y-3">
         <SatelliteMap {...props} shot={shot} />
+        <CampusExtras {...props} shot={shot} />
+      </div>
+    );
+  if (drone && shot)
+    return (
+      <div className="space-y-3">
+        <DroneView {...props} shot={shot} />
         <CampusExtras {...props} shot={shot} />
       </div>
     );

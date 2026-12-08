@@ -76,7 +76,7 @@ function copy(ctx: CampusCtx): { title: string; hint: string } {
         title: L("مسيرة كليتك قدّام المنصة", "Your college marches past the stage"),
         hint: me.marchTotal
           ? L(`ترتيب كليتك ${me.marchPosition} من ${me.marchTotal}`, `Your college is ${me.marchPosition} of ${me.marchTotal}`)
-          : L("امشِ مع كليتك واستلم شهادتك", "Walk with your college"),
+          : L("امشِ مع كليتك قدّام المنصة", "Walk with your college past the stage"),
       };
     case "exit":
       return {
