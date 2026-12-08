@@ -284,7 +284,6 @@ export default function Journey({ data, me, onReset, secure }: Props) {
                 data={data}
                 me={me}
                 station={station}
-                total={stations.length}
                 now={now}
                 done={isDone(station, done)}
                 onToggleDone={() => toggleDone(station.id)}
