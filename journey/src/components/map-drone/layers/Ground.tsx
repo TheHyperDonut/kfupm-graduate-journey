@@ -1,9 +1,26 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import type { CampusCtx } from "../types";
-import { ccw, flatGeometry, mergeAll } from "./build/geom";
+import type { Pt } from "@/lib/types";
+import { bbox } from "../geo";
+import { ccw, flatGeometry, mergeAll, pointInPoly } from "./build/geom";
+import { loadCampusMask } from "./RealCampus";
+
+/** Share of a lawn (sampled on a 3 m grid) that lies on a real building, road, car park or the stadium. */
+function blockedShare(poly: Pt[], blocked: (x: number, y: number) => boolean): number {
+  const bb = bbox(poly);
+  let n = 0;
+  let hit = 0;
+  for (let x = bb.x0 + 1.5; x < bb.x1; x += 3)
+    for (let y = bb.y0 + 1.5; y < bb.y1; y += 3) {
+      if (!pointInPoly({ x, y }, poly)) continue;
+      n++;
+      if (blocked(x, y)) hit++;
+    }
+  return n ? hit / n : 1;
+}
 
 /** Margin of open desert around campus.bounds; the scene fog swallows its edge. */
 const MARGIN = 3200;
@@ -27,12 +44,27 @@ export default function Ground({ ctx }: { ctx: CampusCtx }) {
   useEffect(() => () => plane.g.dispose(), [plane]);
 
 
+  /* plan lawns are schematic: wait for the real footprint and drop any that would paint over a road or building */
+  const [mask, setMask] = useState<((x: number, y: number) => boolean) | null>(null);
+  useEffect(() => {
+    let live = true;
+    loadCampusMask(campus).then(
+      (m) => live && setMask(() => m),
+      () => live && setMask(() => () => false),
+    );
+    return () => {
+      live = false;
+    };
+  }, [campus]);
+
   const shapes = useMemo(
     () => ({
       plazas: mergeAll((campus.plazas ?? []).filter((q) => q.length > 2).map((q) => flatGeometry(ccw(q), 0.015))),
-      lawns: mergeAll((campus.lawns ?? []).filter((q) => q.length > 2).map((q) => flatGeometry(ccw(q), 0.025))),
+      lawns: mask
+        ? mergeAll((campus.lawns ?? []).filter((q) => q.length > 2 && blockedShare(q, mask) < 0.2).map((q) => flatGeometry(ccw(q), 0.025)))
+        : null,
     }),
-    [campus.plazas, campus.lawns],
+    [campus.plazas, campus.lawns, mask],
   );
   useEffect(
     () => () => {

@@ -29,6 +29,12 @@ const QUALITY: { dpr: number; shadow: number }[] = [
   { dpr: 1, shadow: 0 },
 ];
 
+/** Touch-first or narrow screen: start lower on the quality ladder. */
+function isPhone(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia?.("(pointer: coarse)").matches || window.innerWidth < 768;
+}
+
 /** Seconds for one loop of the shot's story animation (car parks, bus drives, graduate walks). */
 const STORY_SECONDS = 9;
 
@@ -101,8 +107,11 @@ function CampusScene({
   onGuideCancel?: () => void;
 }) {
   const p = ctx.palette;
-  // start sharp; a slow GPU steps down one rung at a time and climbs back when there is headroom
-  const [level, setLevel] = useState(0);
+  // start sharp; a slow GPU steps down one rung at a time and climbs back when there is headroom.
+  // Phones start at 1x with no sun shadows (the shadow pass draws every tree, palm and building a
+  // second time) and only earn 1024 shadows back if they hold the frame rate; never past 1x.
+  const [floor] = useState(isPhone);
+  const [level, setLevel] = useState(() => (floor ? 4 : 0));
   const q = QUALITY[level];
   return (
     <Canvas
@@ -117,7 +126,7 @@ function CampusScene({
         bounds={() => [38, 58]}
         flipflops={4}
         onDecline={() => setLevel((l) => Math.min(QUALITY.length - 1, l + 1))}
-        onIncline={() => setLevel((l) => Math.max(0, l - 1))}
+        onIncline={() => setLevel((l) => Math.max(floor ? 3 : 0, l - 1))}
       />
       <color attach="background" args={[p.sky]} />
       <Atmosphere p={p} night={ctx.night} shadowSize={q.shadow} />
@@ -141,3 +150,4 @@ function CampusScene({
 }
 
 export default memo(CampusScene);
+

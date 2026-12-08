@@ -10,7 +10,7 @@
  * StadiumLayer draws the stadium from stadium.json.
  *
  * Output: [u32 json length][json][pad to 4][Int16 xyz positions (0.1 m)][indices]
- * Run: node scripts/bake-campus.mjs
+ * Run: node scripts/bake-campus.mjs [path/to/KFUPM-campus-expanded.glb]
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -19,6 +19,14 @@ import { fileURLToPath } from "node:url";
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const src = process.argv[2] ?? path.join(root, "data-src/KFUPM-campus.glb");
 const out = path.join(root, "public/models/campus-real.bin");
+/**
+ * Keep the original campus square (the extent of the first export) plus a 50 m band of the
+ * expanded model around it; everything further out is dropped so phones stay smooth.
+ * Buildings go whole by their centre, flat layers (one big mesh each) are cut per triangle.
+ */
+const BAND = 50;
+const KEEP = { x0: -1238.6 - BAND, x1: 382.2 + BAND, y0: -450.8 - BAND, y1: 1122.4 + BAND };
+const keep = (x, y) => x > KEEP.x0 && x < KEEP.x1 && y > KEEP.y0 && y < KEEP.y1;
 
 const b = fs.readFileSync(src);
 const jlen = b.readUInt32LE(12);
@@ -84,13 +92,16 @@ const PIV = [stadiumNode.translation[0] + cx / (sp.length / 3) + 4.5, stadiumNod
 const underStadium = (x, y) => Math.abs(x) < 150 && Math.abs(y) < 105;
 
 const LAYERS = { Building: "building", "Petroly building": "building", Gardens: "gardens", Parking: "parking", Roads: "roads", "Sports grounds": "sports", Walkways: "walkways" };
+/** acc[layer] = { P: flat plan xyz, I: indices, n: vertex count } */
 const acc = {};
 let dropped = 0;
 for (const node of j.nodes) {
   if (node.mesh == null || node === stadiumNode) continue;
   const t = node.translation ?? [0, 0, 0];
   for (const prim of j.meshes[node.mesh].primitives) {
-    const layer = LAYERS[j.materials[prim.material]?.name];
+    const mname = j.materials[prim.material]?.name ?? "";
+    // the expanded export names building materials "Walls 0..3", "Roof 0..3", "Academic walls/roof", "Canopies"
+    const layer = LAYERS[mname] ?? (/^(Walls|Roof|Academic|Canopies)/.test(mname) ? "building" : undefined);
     if (!layer) continue; // Terrain: the app's own sand ground replaces it
     const pos = accessor(prim.attributes.POSITION);
     const idx = prim.indices != null ? accessor(prim.indices) : Uint32Array.from({ length: pos.length / 3 }, (_, i) => i);
@@ -114,44 +125,61 @@ for (const node of j.nodes) {
       dropped++;
       continue;
     }
-    const L = (acc[layer] ??= { P: [], I: [], n: 0 });
-    L.P.push(P);
-    L.I.push(Array.from(idx, (v) => v + L.n));
-    L.n += pos.length / 3;
+    if (isB && !keep(mx, my)) continue;
+    const m = new Map();
+    for (let t = 0; t < idx.length; t += 3) {
+      if (!isB) {
+        const a = idx[t] * 3;
+        const b2 = idx[t + 1] * 3;
+        const c = idx[t + 2] * 3;
+        if (!keep((P[a] + P[b2] + P[c]) / 3, -(P[a + 2] + P[b2 + 2] + P[c + 2]) / 3)) continue;
+      }
+      const L = (acc[layer] ??= { P: [], I: [], n: 0 });
+      for (let k = 0; k < 3; k++) {
+        const v = idx[t + k];
+        let w = m.get(v);
+        if (w === undefined) {
+          w = L.n++;
+          m.set(v, w);
+          L.P.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+        }
+        L.I.push(w);
+      }
+    }
   }
 }
 
 /* ---- write ---- */
-const meta = { layers: [] };
-const chunks = [];
-let off = 0;
-const push = (typed) => {
-  const buf = Buffer.from(typed.buffer, typed.byteOffset, typed.byteLength);
-  chunks.push(buf);
-  const o = off;
-  off += buf.length;
-  if (off % 4) {
-    const pad = 4 - (off % 4);
-    chunks.push(Buffer.alloc(pad));
-    off += pad;
+function write(out, layers) {
+  const meta = { layers: [] };
+  const chunks = [];
+  let off = 0;
+  const push = (typed) => {
+    const buf = Buffer.from(typed.buffer, typed.byteOffset, typed.byteLength);
+    chunks.push(buf);
+    const o = off;
+    off += buf.length;
+    if (off % 4) {
+      const pad = 4 - (off % 4);
+      chunks.push(Buffer.alloc(pad));
+      off += pad;
+    }
+    return o;
+  };
+  for (const [name, L] of Object.entries(layers ?? {})) {
+    const P = Int16Array.from(L.P, (v) => Math.max(-32767, Math.min(32767, Math.round(v * 10))));
+    const wide = L.n > 65535;
+    const I = wide ? Uint32Array.from(L.I) : Uint16Array.from(L.I);
+    meta.layers.push({ name, verts: L.n, pos: push(P), idx: push(I), count: I.length, wide });
   }
-  return o;
-};
-for (const [name, L] of Object.entries(acc)) {
-  const P = new Int16Array(L.n * 3);
-  let k = 0;
-  for (const part of L.P) for (const v of part) P[k++] = Math.max(-32767, Math.min(32767, Math.round(v * 10)));
-  const flat = L.I.flat();
-  const wide = L.n > 65535;
-  const I = wide ? Uint32Array.from(flat) : Uint16Array.from(flat);
-  meta.layers.push({ name, verts: L.n, pos: push(P), idx: push(I), count: I.length, wide });
+  const json = Buffer.from(JSON.stringify(meta));
+  const jpad = Buffer.alloc((4 - ((4 + json.length) % 4)) % 4, 0x20);
+  const head = Buffer.alloc(4);
+  head.writeUInt32LE(json.length + jpad.length);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, Buffer.concat([head, json, jpad, ...chunks]));
+  for (const l of meta.layers) console.log(" ", l.name, l.verts, "verts", l.count / 3, "tris");
+  console.log(out, fs.statSync(out).size, "bytes");
 }
-const json = Buffer.from(JSON.stringify(meta));
-const jpad = Buffer.alloc((4 - ((4 + json.length) % 4)) % 4, 0x20);
-const head = Buffer.alloc(4);
-head.writeUInt32LE(json.length + jpad.length);
-fs.mkdirSync(path.dirname(out), { recursive: true });
-fs.writeFileSync(out, Buffer.concat([head, json, jpad, ...chunks]));
 console.log(`pivot ${PIV.map((v) => v.toFixed(1))}, dropped ${dropped} under the stadium`);
-for (const l of meta.layers) console.log(l.name, l.verts, "verts", l.count / 3, "tris");
-console.log(out, fs.statSync(out).size, "bytes");
+write(out, acc);
