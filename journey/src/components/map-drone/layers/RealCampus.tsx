@@ -68,7 +68,8 @@ function scatterTrees(g: THREE.BufferGeometry): THREE.Matrix4[] {
 }
 
 /* ---- groves on open ground: anywhere that is not road, car park, building or stadium ---- */
-const G = { x0: -720, y0: -660, cell: 4, nx: 360, ny: 330 };
+/** Covers the whole baked model (the campus square plus its 50 m band, see scripts/bake-campus.mjs). */
+const G = { x0: -1300, y0: -510, cell: 4, nx: 436, ny: 424 };
 
 /** Marks every grid cell a triangle of `g` covers (plan frame: y = -z), grown by `pad` cells. */
 function markTris(grid: Uint8Array, g: THREE.BufferGeometry, pad: number) {
@@ -123,23 +124,34 @@ function markPath(grid: Uint8Array, path: Pt[], half: number) {
   }
 }
 
+/**
+ * The plan's own lots (P71 and friends, with their parked cars), stops, bus routes and roads.
+ * They come from campus.json, not from the OSM model, and do not always sit on an OSM car park,
+ * so every tree source checks them too. `roadPad` is extra clearance beside the kerb.
+ */
+function markPlan(grid: Uint8Array, campus: CampusCtx["campus"], roadPad: number) {
+  for (const l of campus.lots ?? []) markPoly(grid, l.polygon, 6);
+  for (const r of campus.roads ?? []) markPath(grid, r.path, r.width / 2 + roadPad);
+  for (const r of campus.busRoutes ?? []) markPath(grid, r.path, 6 + roadPad);
+  for (const s of campus.stops ?? []) markPoly(grid, [{ x: s.x - 14, y: s.y - 14 }, { x: s.x + 14, y: s.y + 14 }], 0);
+}
+
+const cellFree = (grid: Uint8Array) => (x: number, y: number) => {
+  const i = Math.floor((x - G.x0) / G.cell);
+  const j = Math.floor((y - G.y0) / G.cell);
+  return i >= 0 && j >= 0 && i < G.nx && j < G.ny && !grid[j * G.nx + i];
+};
+
 function groves(geo: Baked["geo"], campus: CampusCtx["campus"], max: number) {
   const grid = new Uint8Array(G.nx * G.ny);
   for (const k of ["roads", "parking", "walkways", "sports"] as const) if (geo[k]) markTris(grid, geo[k]!, 1);
   if (geo.building) markTris(grid, geo.building, 1);
   markPoly(grid, [{ x: -178, y: -128 }, { x: 178, y: 128 }], 0); // the stadium and its forecourt
-  for (const l of campus.lots) markPoly(grid, l.polygon, 6);
-  for (const r of campus.roads) markPath(grid, r.path, r.width / 2 + 4);
-  for (const r of campus.busRoutes) markPath(grid, r.path, 8);
-  for (const s of campus.stops) markPoly(grid, [{ x: s.x - 14, y: s.y - 14 }, { x: s.x + 14, y: s.y + 14 }], 0);
+  markPlan(grid, campus, 4);
 
   let seed = 1357;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const free = (x: number, y: number) => {
-    const i = Math.floor((x - G.x0) / G.cell);
-    const j = Math.floor((y - G.y0) / G.cell);
-    return i >= 0 && j >= 0 && i < G.nx && j < G.ny && !grid[j * G.nx + i];
-  };
+  const free = cellFree(grid);
   const trees: THREE.Matrix4[] = [];
   const lawns: THREE.BufferGeometry[] = [];
   const q = new THREE.Quaternion();
@@ -177,7 +189,7 @@ function groves(geo: Baked["geo"], campus: CampusCtx["campus"], max: number) {
   }
   const lawn = lawns.length ? mergeGeometries(lawns) : null;
   lawns.forEach((g) => g.dispose());
-  return { trees, lawn };
+  return { trees, lawn, free };
 }
 
 /**
@@ -185,21 +197,25 @@ function groves(geo: Baked["geo"], campus: CampusCtx["campus"], max: number) {
  * pitches and the stadium; walkways stay open so palms can line them) for the plan-frame greenery: `blocked(x, y)` is true
  * where a palm or lawn would clip into something. Built once, shared.
  */
-let maskP: Promise<(x: number, y: number) => boolean> | null = null;
-export function loadCampusMask() {
-  maskP ??= load().then(({ geo }) => {
+const masks = new WeakMap<object, Promise<(x: number, y: number) => boolean>>();
+export function loadCampusMask(campus: CampusCtx["campus"]) {
+  let maskP = masks.get(campus);
+  if (maskP) return maskP;
+  maskP = load().then(({ geo }) => {
     const grid = new Uint8Array(G.nx * G.ny);
     for (const k of ["roads", "parking", "sports"] as const) if (geo[k]) markTris(grid, geo[k]!, 0);
     if (geo.building) markTris(grid, geo.building, 1);
+    // palms line the plan roads, so they only keep 1 m off the kerb; lots, stops and bus routes stay clear
+    markPlan(grid, campus, 1);
+    const free = cellFree(grid);
     return (x: number, y: number) => {
       // the stadium bowl and stands (track straight 84 m, outer radius ~70 m)
       if (Math.hypot(Math.max(0, Math.abs(x) - 44), y) < 74) return true;
-      const i = Math.floor((x - G.x0) / G.cell);
-      const j = Math.floor((y - G.y0) / G.cell);
-      return i >= 0 && j >= 0 && i < G.nx && j < G.ny && grid[j * G.nx + i] === 1;
+      return !free(x, y);
     };
   });
-  maskP.catch(() => (maskP = null));
+  masks.set(campus, maskP);
+  maskP.catch(() => masks.delete(campus));
   return maskP;
 }
 
@@ -263,7 +279,13 @@ export default function RealCampus({ ctx }: { ctx: CampusCtx }) {
   const green = useMemo(() => {
     if (!baked) return null;
     const g = groves(baked.geo, campus, 5200 - baked.trees.length);
-    return { trees: [...baked.trees, ...g.trees], lawn: g.lawn };
+    // OSM gardens can overlap a car park, road or the plan's lots: drop those garden trees
+    const p = new THREE.Vector3();
+    const garden = baked.trees.filter((m) => {
+      p.setFromMatrixPosition(m);
+      return g.free(p.x, -p.z);
+    });
+    return { trees: [...garden, ...g.trees], lawn: g.lawn };
   }, [baked, campus]);
   useEffect(() => () => green?.lawn?.dispose(), [green]);
   useLayoutEffect(() => {

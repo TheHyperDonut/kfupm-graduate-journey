@@ -48,14 +48,14 @@ export default function Ground({ ctx }: { ctx: CampusCtx }) {
   const [mask, setMask] = useState<((x: number, y: number) => boolean) | null>(null);
   useEffect(() => {
     let live = true;
-    loadCampusMask().then(
+    loadCampusMask(campus).then(
       (m) => live && setMask(() => m),
       () => live && setMask(() => () => false),
     );
     return () => {
       live = false;
     };
-  }, []);
+  }, [campus]);
 
   const shapes = useMemo(
     () => ({

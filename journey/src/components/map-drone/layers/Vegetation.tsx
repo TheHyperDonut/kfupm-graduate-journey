@@ -94,14 +94,14 @@ export default function Vegetation({ ctx }: { ctx: CampusCtx }) {
   const [mask, setMask] = useState<Mask | null>(null);
   useEffect(() => {
     let live = true;
-    loadCampusMask().then(
+    loadCampusMask(campus).then(
       (m) => live && setMask(() => m),
       () => live && setMask(() => () => false),
     );
     return () => {
       live = false;
     };
-  }, []);
+  }, [campus]);
   const palms = useMemo(() => {
     if (!mask) return [];
     const base = campus.palms?.length ? campus.palms : fallbackPalms(st.buildings);
