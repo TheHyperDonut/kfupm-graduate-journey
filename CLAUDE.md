@@ -1,4 +1,4 @@
-some hackathon I need to win first place in please
+KFUPM Graduate Journey: an Arabic-first web app that guides KFUPM Batch 57 graduates through every step of graduation day, from robe pickup to the ceremony seat.
 
 # Project: KFUPM graduation hackathon (Batch 57, 6–8 Dec 2026), technical track "رحلة الخريج الرقمية"
 
@@ -11,7 +11,7 @@ Goal: first place. Deliverable is a **website / web app** (not a native app): Gi
   - Live: https://kfupm-grad-journey.kfupmtm.workers.dev (Cloudflare Workers, free plan only; never enable paid products). Deploy: stop dev, then `npm run deploy`. Tester feedback lands in Workers KV; team board at `/feedback/` (code in `wrangler.jsonc`).
   - Deep links: `/?date=2027-04-15T20:30` (Riyadh time) jumps to any moment.
 - `simulation/` campus traffic simulation (Vite + Three.js). `simulation/app/dist/index.html` opens directly.
-- Organisers' brief: the two PDFs and the zip at the repo root.
+- `brief/` organisers' brief: the two PDFs and `مرفقات المسار التقني.zip` (source data and maps). Read-only.
 
 ## Design rules (keep these)
 - KFUPM Identity Guideline v3: green `#008540`, petrol `#003E51`, gold `#DAC961` used sparingly, tinted neutrals. Official college colours in `colleges.json`.

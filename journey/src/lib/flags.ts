@@ -10,8 +10,10 @@ import { load, save } from "./storage";
  * Add a flag: put an entry here, then branch on `useFlag("my-flag")` in the component.
  * Turn it on:  /?ff=my-flag   off: /?ff=-my-flag   or the toggles on /flags/.
  * The choice is remembered on that phone, and every feedback note records the active flags.
+ * `defaultOn` flags are on until someone turns them off; flipping the default changes every
+ * phone that has not touched that toggle.
  */
-export const FLAGS: Record<string, { label: string; description: string; issue?: number }> = {
+export const FLAGS: Record<string, { label: string; description: string; issue?: number; defaultOn?: boolean }> = {
   "merged-stations": {
     label: "محطات مدموجة",
     description: "موعد الروب واستلامه بمحطة وحدة، والبوابة مع المقعد بخريطة وحدة",
@@ -37,40 +39,54 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     description: "بدل قائمة الأسماء: الرقم الجامعي ورمز لمرة وحدة",
     issue: 12,
   },
+  // tester-only tool: set defaultOn to false for judging; /feedback/ keeps working either way
+  "feedback-button": {
+    label: "زر الملاحظات",
+    description: "زر \"ملاحظة\" العائم بكل صفحة، يرسل رأيك للفريق",
+    issue: 35,
+    defaultOn: true,
+  },
 };
 
 export type FlagName = keyof typeof FLAGS;
 
 const KEY = "flags";
 const listeners = new Set<() => void>();
+const DEFAULTS: Record<string, boolean> = Object.fromEntries(
+  Object.entries(FLAGS).filter(([, f]) => f.defaultOn).map(([k]) => [k, true]),
+);
+/** Only the choices made on this phone are stored, so changing a default reaches everyone else. */
+let overrides: Record<string, boolean> | null = null;
 let state: Record<string, boolean> | null = null;
-const EMPTY: Record<string, boolean> = {};
 
 function read(): Record<string, boolean> {
   if (state) return state;
-  state = { ...load<Record<string, boolean>>(KEY, {}) };
+  overrides = { ...load<Record<string, boolean>>(KEY, {}) };
   // ?ff=a,b,-c turns a and b on and c off, and remembers it
   const q = new URLSearchParams(window.location.search).get("ff");
   if (q) {
     for (const raw of q.split(",")) {
       const name = raw.trim().replace(/^-/, "");
-      if (name) state[name] = !raw.trim().startsWith("-");
+      if (name) overrides[name] = !raw.trim().startsWith("-");
     }
-    save(KEY, state);
+    save(KEY, overrides);
   }
+  state = { ...DEFAULTS, ...overrides };
   return state;
 }
 
 export function setFlag(name: string, on: boolean) {
-  state = { ...read(), [name]: on };
-  save(KEY, state);
+  read();
+  overrides = { ...overrides, [name]: on };
+  save(KEY, overrides);
+  state = { ...DEFAULTS, ...overrides };
   listeners.forEach((l) => l());
 }
 
 export function activeFlags(): string[] {
   if (typeof window === "undefined") return [];
   return Object.entries(read())
-    .filter(([k, v]) => v && k in FLAGS)
+    .filter(([k, v]) => v && k in FLAGS && !FLAGS[k].defaultOn) // notes record only the variants being tried
     .map(([k]) => k);
 }
 
@@ -80,7 +96,7 @@ const subscribe = (l: () => void) => {
 };
 
 export function useFlags(): Record<string, boolean> {
-  return useSyncExternalStore(subscribe, read, () => EMPTY);
+  return useSyncExternalStore(subscribe, read, () => DEFAULTS);
 }
 
 export function useFlag(name: FlagName): boolean {
