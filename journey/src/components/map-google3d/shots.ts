@@ -14,8 +14,8 @@ const L = (ar: string, en: string) => (isEn() ? en : ar);
 export interface MapLabel {
   at: Pt;
   text: string;
-  /** "me": the graduate's own place (college colour); "place": context. */
-  kind: "me" | "place";
+  /** "me": the graduate's own place (college colour); "place": context; "stop": a bus stop pin. */
+  kind: "me" | "place" | "stop";
 }
 
 export interface Shot {
@@ -32,6 +32,8 @@ export interface Shot {
   bearing: number;
   /** Never frame tighter than this half-size in metres. */
   minHalf: number;
+  /** Optional last leg: after showing the whole route, the drone settles on this spot. */
+  finale?: { at: Pt; minHalf: number; elev: number; focus?: Pt[] };
 }
 
 const rect = (r: { x0: number; x1: number; y0: number; y1: number }): Pt[] => [
@@ -66,6 +68,7 @@ export function buildShot(ctx: CampusCtx): Shot {
         elev: 42,
         bearing: 200,
         minHalf: 160,
+        finale: lot ? { at: centroid(lot.polygon), focus: lot.polygon, minHalf: 70, elev: 40 } : undefined,
       };
     }
     case "buses": {
@@ -73,7 +76,24 @@ export function buildShot(ctx: CampusCtx): Shot {
       const labels: MapLabel[] = [stadiumLabel];
       if (ctx.myStop) labels.push({ at: ctx.myStop, text: L(`تركب من ${ctx.myStop.label}`, `Board at ${ctx.myStop.en}`), kind: "me" });
       if (ctx.myDrop) labels.push({ at: ctx.myDrop, text: L("تنزل هنا", "Get off here"), kind: "place" });
-      return { id: "buses", route, labels, focus: route.length ? route : [{ x: 0, y: 0 }], elev: 45, bearing: 190, minHalf: 180 };
+      // every stop this graduate's buses use, so they can see the other pickups too
+      const gender = ctx.gender;
+      const used = new Set<string>();
+      for (const r of ctx.campus.busRoutes) if (r.groups.some((g) => g.startsWith(`${gender}-`))) used.add(r.from);
+      for (const st0 of ctx.campus.stops) {
+        if (!used.has(st0.id) || st0.id === ctx.myStop?.id) continue;
+        labels.push({ at: st0, text: isEn() ? st0.en : st0.label, kind: "stop" });
+      }
+      return {
+        id: "buses",
+        route,
+        labels,
+        focus: [...route, ...labels.filter((l) => l.kind !== "place").map((l) => l.at)],
+        elev: 45,
+        bearing: 190,
+        minHalf: 180,
+        finale: ctx.myStop ? { at: ctx.myStop, minHalf: 75, elev: 38 } : undefined,
+      };
     }
     case "gate": {
       const route = routes.walkToGate;
@@ -159,6 +179,18 @@ export function frame(shot: Shot, aspect: number): Pose {
   // portrait phones: the narrow side is horizontal
   const dist = half / (t * Math.min(1, aspect)) / (0.65 + 0.35 * Math.sin(shot.elev * D2R));
   return { tx, tz, dist, elev: shot.elev, bearing: shot.bearing };
+}
+
+/** The drone's stops for a shot: the whole route, then (if any) the graduate's own spot up close. */
+export function poses(shot: Shot, aspect: number): Pose[] {
+  const wide = frame(shot, aspect);
+  if (!shot.finale) return [wide];
+  const f = shot.finale;
+  const [x, z] = xz(f.at);
+  // sit on the far side of the spot from the stadium, so the stadium is in the background
+  const bearing = (Math.atan2(x, -z) * 180) / Math.PI;
+  const near = frame({ ...shot, focus: f.focus ?? [f.at], minHalf: f.minHalf, elev: f.elev, bearing }, aspect);
+  return [wide, near];
 }
 
 /** Camera position for a pose. */

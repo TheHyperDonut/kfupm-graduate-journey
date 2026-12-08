@@ -128,11 +128,9 @@ export default function Google3DView(props: VisualProps & { shot: ShotId }) {
         {ctx && <Card ctx={ctx} className="pointer-events-none absolute start-3 top-3 z-[5] hidden max-w-[19rem] sm:block" />}
 
         {ready && loading && (
-          <div
-            className="pointer-events-none absolute inset-x-0 top-1/2 z-[5] mx-auto w-fit -translate-y-1/2 border border-line bg-card px-3 py-2 text-[13px] text-ink2"
-            role="status"
-          >
-            {L("نحمّل صور الحرم", "Loading the campus")}
+          // covers the canvas until the first tiles are in, so nobody sees a half-built, empty map
+          <div className="pointer-events-none absolute inset-0 z-[5] grid place-items-center bg-[#c9d8e2]" role="status">
+            <span className="border border-line bg-card px-3 py-2 text-[13px] text-ink2">{L("نحمّل صور الحرم", "Loading the campus")}</span>
           </div>
         )}
 

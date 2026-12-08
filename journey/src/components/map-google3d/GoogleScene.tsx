@@ -6,13 +6,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Raycaster, Vector3, type Mesh, type Object3D } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { easeInOutCubic } from "../campus/geo";
-import { camPos, FOV, frame, type Pose, type Shot } from "./shots";
+import Icon from "../ui/Icon";
+import { camPos, FOV, poses, type Pose, type Shot } from "./shots";
 import { googleTiles } from "./tiles";
 import { densify, xz } from "./warp";
 
 const D2R = Math.PI / 180;
 const FLIGHT_S = 6.5;
 const DRIFT_DEG_S = 1.4;
+const SKY = "#c9d8e2";
 
 /** Where the camera was when the last station's map closed, so the next one flies on from there. */
 let lastPose: Pose | null = null;
@@ -258,9 +260,10 @@ function LabelLayer({ shot, accent, els }: { shot: Shot; accent: string; els: { 
           >
             <span
               dir="auto"
-              className={`chamfer-sm chamfer whitespace-nowrap border px-2.5 py-1 text-[13px] font-bold leading-5 ${me ? "border-transparent" : "border-line bg-card text-petrol"}`}
+              className={`chamfer-sm chamfer flex items-center gap-1 whitespace-nowrap border px-2.5 py-1 text-[13px] font-bold leading-5 ${me ? "border-transparent" : l.kind === "stop" ? "border-transparent bg-petrol text-white" : "border-line bg-card text-petrol"}`}
               style={me ? { background: accent, color: ink } : undefined}
             >
+              {(l.kind === "stop" || (me && shot.id === "buses")) && <Icon name="bus" size={14} />}
               {l.text}
             </span>
             <span className="h-5 w-0.5" style={{ background: me ? accent : "#003e51" }} />
@@ -307,15 +310,22 @@ function Drone({
   const { camera, size } = useThree();
   const controls = useRef<OrbitControlsImpl>(null);
   const aspect = size.width / Math.max(1, size.height);
-  const goal = useMemo(() => frame(shot, aspect), [shot, aspect]);
-  const flight = useRef<{ from: Pose; to: Pose; t: number; arc: number } | null>(null);
+  // the wide view of the route, then (bus, parking) the graduate's own spot up close
+  const legs = useMemo(() => poses(shot, aspect), [shot, aspect]);
+  const goal = legs[legs.length - 1];
+  const flight = useRef<{ from: Pose; to: Pose; t: number; arc: number; secs: number } | null>(null);
+  const queue = useRef<Pose[]>([]);
+  const hold = useRef(0);
   const pose = useRef<Pose | null>(null);
   const userDriving = useRef(false);
   const target = useMemo(() => new Vector3(), []);
 
-  const fly = (from: Pose | null, to: Pose) => {
+  const fly = (from: Pose | null, route: Pose[]) => {
     userDriving.current = false;
     onUserMove(false);
+    const to = reducedMotion ? route[route.length - 1] : route[0];
+    queue.current = reducedMotion ? [] : route.slice(1);
+    hold.current = 0;
     if (!from || reducedMotion) {
       // first open: rise in from a high, wide view; reduced motion: cut straight to the shot
       if (reducedMotion) {
@@ -326,20 +336,20 @@ function Drone({
       from = { ...to, dist: to.dist * 2.4, elev: 72, bearing: to.bearing - 70 };
     }
     const travel = Math.hypot(to.tx - from.tx, to.tz - from.tz);
-    flight.current = { from, to, t: 0, arc: Math.min(0.5, travel / 1200) };
+    flight.current = { from, to, t: 0, arc: Math.min(0.5, travel / 1200), secs: FLIGHT_S };
     pose.current = { ...from };
   };
 
   // a new station (or a resized viewport) starts a flight from wherever the drone is
   useEffect(() => {
-    fly(pose.current ?? lastPose, goal);
+    fly(pose.current ?? lastPose, legs);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [goal]);
+  }, [legs]);
 
   // "رجّعني"
   useEffect(() => {
     if (!recall) return;
-    fly(poseFromCamera(camera.position, controls.current?.target ?? target), goal);
+    fly(poseFromCamera(camera.position, controls.current?.target ?? target), [goal]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recall]);
 
@@ -361,7 +371,7 @@ function Drone({
     let p = pose.current;
     if (!p) return;
     if (f) {
-      f.t = Math.min(1, f.t + dt / FLIGHT_S);
+      f.t = Math.min(1, f.t + dt / f.secs);
       const k = easeInOutCubic(f.t);
       p = {
         tx: f.from.tx + (f.to.tx - f.from.tx) * k,
@@ -371,6 +381,14 @@ function Drone({
         bearing: lerpAngle(f.from.bearing, f.to.bearing, k),
       };
       if (f.t >= 1) flight.current = null;
+    } else if (queue.current.length) {
+      // a short look at the whole route, then down to the graduate's spot
+      hold.current += dt;
+      if (hold.current > 1.4) {
+        const next = queue.current.shift()!;
+        hold.current = 0;
+        flight.current = { from: { ...p }, to: next, t: 0, arc: 0, secs: 4.5 };
+      }
     } else if (!reducedMotion) {
       // a slow drone orbit around the place once it has arrived
       p = { ...p, bearing: p.bearing + DRIFT_DEG_S * dt };
@@ -451,8 +469,14 @@ export default function GoogleScene(props: SceneProps) {
 
   return (
     <div className="relative h-full w-full">
-      <Canvas camera={{ fov: FOV, near: 2, far: 30000, position: [0, 900, 900] }} dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }}>
-        <color attach="background" args={["#dfe6ea"]} />
+      <Canvas
+        camera={{ fov: FOV, near: 2, far: 30000, position: [0, 900, 900] }}
+        dpr={[1, 1.75]}
+        gl={{ antialias: true, powerPreference: "high-performance", logarithmicDepthBuffer: true }}
+      >
+        {/* hazy Gulf sky; the fog melts the far tiles into it so the horizon never ends in a hard edge */}
+        <color attach="background" args={[SKY]} />
+        <fog attach="fog" args={[SKY, 2200, 9000]} />
         {test ? (
           <TestGround />
         ) : (
