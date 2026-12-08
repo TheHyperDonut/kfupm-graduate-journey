@@ -11,6 +11,7 @@ import { useFlag } from "@/lib/flags";
 import dynamic from "next/dynamic";
 import type { ShotId } from "../campus/types";
 import CampusExtras from "../campus/CampusExtras";
+import DroneExtras from "../map-drone/CampusExtras";
 
 // lazy: the campus scene and its data load only when a place station opens
 const CampusView = dynamic(() => import("../campus/CampusView"), { ssr: false });
@@ -41,7 +42,7 @@ export default function StationVisual(props: VisualProps) {
     return (
       <div className="space-y-3">
         <DroneView {...props} shot={shot} />
-        <CampusExtras {...props} shot={shot} />
+        <DroneExtras {...props} shot={shot} />
       </div>
     );
   if (campus3d && shot)
