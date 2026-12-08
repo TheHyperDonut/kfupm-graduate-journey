@@ -2,7 +2,6 @@ import type { AppData, Station } from "./types";
 import type { IconName } from "./icons";
 import { forMe, type Me } from "./personalize";
 import { t, tr, trList, type StringKey } from "./i18n";
-import { transportGroup } from "./resident";
 import { formatDay, formatDayTime, formatTime, parseRiyadh, riyadhDateTime } from "./time";
 
 export interface Detail {
@@ -31,21 +30,14 @@ const KEY_LABELS: Record<string, { label: StringKey; icon: IconName; tone?: Deta
  */
 export function stationDetails(s: Station, me: Me, data: AppData): Detail[] {
   const out: Detail[] = [];
-  // a merged station (variant) gets the personal facts of every station it stands for
-  const personal =
-    s.merged_from && s.id !== "transport"
-      ? s.merged_from
-          .flatMap((id) => personalFacts({ ...s, id }, me, data))
-          // the merged stations can repeat a fact (e.g. the pickup day); keep it once
-          .filter((d, i, all) => all.findIndex((x) => JSON.stringify(x.value) === JSON.stringify(d.value)) === i)
-      : personalFacts(s, me, data);
+  const personal = personalFacts(s, me, data);
   out.push(...personal);
 
   const block = forMe<Record<string, unknown>>(s, me) ?? {};
   for (const [k, v] of Object.entries(block)) {
     if (v == null || v === "") continue;
     // skip what the personal record already states more precisely
-    if (k === "location" && me.gownLocation && (s.id === "gown-pickup" || s.id === "gown")) continue;
+    if (k === "location" && me.gownLocation && s.id === "gown-pickup") continue;
     if (k === "stadium_gate" && personal.some((p) => p.icon === "door")) continue;
     if (k === "exit" && personal.some((p) => p.icon === "walk")) continue;
     const meta = KEY_LABELS[k];
@@ -103,15 +95,6 @@ function personalFacts(s: Station, me: Me, data: AppData): Detail[] {
         ...(me.marchBefore ? [{ icon: "up" as const, label: t("d.after"), value: me.marchBefore.short }] : []),
         ...(me.marchAfter ? [{ icon: "down" as const, label: t("d.before"), value: me.marchAfter.short }] : []),
       ];
-    case "transport": {
-      // merged-transport variant: lots and stop by gender and campus residency
-      if (!data.transport || me.profile.resident === undefined) return [];
-      const g = data.transport.groups[transportGroup(me.isFemale, me.profile.resident)];
-      return [
-        { icon: "parking" as const, label: t("d.parking"), value: `${tr(g.lots[0].id)} · ${tr(g.lots[0].label)}`, tone: "key" },
-        { icon: "bus" as const, label: t("d.stop"), value: `${tr(g.stop.name)} · ${tr(g.stop.from)}`, tone: "key" },
-      ];
-    }
     case "after":
       return me.exit ? [{ icon: "walk" as const, label: t("d.exit"), value: me.exit, tone: "key" }] : [];
     default:

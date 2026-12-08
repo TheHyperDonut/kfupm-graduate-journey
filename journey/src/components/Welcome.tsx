@@ -43,7 +43,7 @@ export default function Welcome({ data, me, onContinue }: { data: AppData; me: M
     : [
         "من أول يوم دخلت فيه البوابة، لين هاللحظة.",
         "سهر ومشاريع واختبارات، وكلها وصلتك هنا.",
-        `أهلك بيفتخرون ${me.isFemale ? "فيكِ" : "فيك"}، واحنا معك خطوة بخطوة لين تستلم شهادتك.`,
+        `أهلك بيفتخرون ${me.isFemale ? "فيكِ" : "فيك"}، واحنا معك خطوة بخطوة لين تمشي في المسيرة.`,
       ];
   const reveal = (i: number) => ({
     initial: { opacity: 0, y: 6 },

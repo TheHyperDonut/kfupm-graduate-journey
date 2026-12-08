@@ -14,16 +14,6 @@ import { load, save } from "./storage";
  * phone that has not touched that toggle.
  */
 export const FLAGS: Record<string, { label: string; description: string; issue?: number; defaultOn?: boolean }> = {
-  "merged-stations": {
-    label: "محطات مدموجة",
-    description: "موعد الروب واستلامه بمحطة وحدة، والبوابة مع المقعد بخريطة وحدة",
-    issue: 16,
-  },
-  "merged-transport": {
-    label: "المواقف والباصات بصفحة وحدة",
-    description: "موقفك حسب جنسك وسكنك، وأقرب محطة باص منه",
-    issue: 17,
-  },
   "calm-intro": {
     label: "بداية هادية",
     description: "بطاقة ثابتة بلون كليتك بدل مشية الخريج",

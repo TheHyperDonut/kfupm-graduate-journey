@@ -2,7 +2,6 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useState } from "react";
-import { useFlag } from "@/lib/flags";
 import { candidates, localCollege } from "@/lib/personalize";
 import { t, tr, type StringKey } from "@/lib/i18n";
 import { sfx } from "@/lib/sound";
@@ -18,25 +17,21 @@ interface Props {
   onDone: (p: Profile) => void;
 }
 
-type StepId = "intro" | "gender" | "residence" | "college" | "degree" | "name";
+type StepId = "intro" | "gender" | "college" | "degree" | "name";
 const BASE_PATH: StepId[] = ["intro", "gender", "college", "degree", "name"];
 const LABEL: Record<Exclude<StepId, "intro">, StringKey> = {
   gender: "ob.step.gender",
-  residence: "ob.step.residence",
   college: "ob.step.college",
   degree: "ob.step.degree",
   name: "ob.step.name",
 };
 
 export default function Onboarding({ data, onDone }: Props) {
-  // merged-transport variant: one more question, because lots depend on campus residency
-  const askResidence = useFlag("merged-transport");
-  const path: StepId[] = askResidence ? ["intro", "gender", "residence", "college", "degree", "name"] : BASE_PATH;
+  const path: StepId[] = BASE_PATH;
   const after = (id: StepId) => path.indexOf(id) + 1;
   const [step, setStep] = useState(0);
   const at = path[step];
   const [gender, setGender] = useState<Gender | null>(null);
-  const [resident, setResident] = useState<boolean | null>(null);
   const [college, setCollege] = useState<string | null>(null);
   const [degree, setDegree] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
@@ -57,7 +52,7 @@ export default function Onboarding({ data, onDone }: Props) {
   const finish = (name: string, graduate_id?: string) => {
     if (!gender || !college || !degree) return;
     sfx.complete();
-    onDone({ gender, college_code: college, degree, name, graduate_id, ...(askResidence && resident !== null ? { resident } : {}) });
+    onDone({ gender, college_code: college, degree, name, graduate_id });
   };
 
   const meta = data.stations.meta;
@@ -105,7 +100,7 @@ export default function Onboarding({ data, onDone }: Props) {
                 </p>
                 <h1 className="mb-2 text-[32px] font-bold leading-tight text-petrol">{t("ob.title")}</h1>
                 <p className="mb-6 leading-relaxed text-ink2">
-                  {t(askResidence ? "ob.lead5" : "ob.lead4")}
+                  {t("ob.lead4")}
                 </p>
 
                 <button onClick={() => go(1)} className={`${btnPrimary} h-12 w-full text-base`}>
@@ -126,23 +121,6 @@ export default function Onboarding({ data, onDone }: Props) {
                     ] as const
                   ).map(([g, label]) => (
                     <Option key={g} selected={gender === g} onClick={() => pick(setGender, g as Gender, after("gender"))}>
-                      <span className="text-lg font-semibold">{label}</span>
-                    </Option>
-                  ))}
-                </Options>
-              </Question>
-            )}
-
-            {at === "residence" && (
-              <Question title={t(gender === "أنثى" ? "ob.res.q.f" : "ob.res.q.m")} hint={t("ob.res.hint")}>
-                <Options>
-                  {(
-                    [
-                      [true, t(gender === "أنثى" ? "ob.res.yes.f" : "ob.res.yes.m")],
-                      [false, t("ob.res.no")],
-                    ] as const
-                  ).map(([v, label]) => (
-                    <Option key={String(v)} selected={resident === v} onClick={() => pick(setResident, v as boolean, after("residence"))}>
                       <span className="text-lg font-semibold">{label}</span>
                     </Option>
                   ))}

@@ -67,7 +67,7 @@
     "البوابة الشرقية": "East gate",
     "البوابة الجنوبية": "South gate",
     "بوابة الخروج": "Exit gate",
-    "استلام الشهادة": "Certificate handover",
+    "قدّام المنصة": "In front of the stage",
     "بوابة المسيرة": "Procession gate",
     "مدخل الطلاب": "Graduates' entrance",
     "تأكيد الحضور": "Confirm attendance",
@@ -209,13 +209,13 @@
       ]
     },
     "certificate": {
-      "title": "Certificate",
-      "question": "How do I reach the stage and get my certificate?",
-      "summary": "Your college walks to the stage in its turn; you take your certificate and go back to your seat.",
+      "title": "The procession",
+      "question": "When is my turn in the procession, and where do I walk?",
+      "summary": "Your college walks in the procession past the stage in its turn, then back to your seats. Nobody goes up on stage and no certificates are handed out at the ceremony.",
       "steps": [
         "Wait for your college's turn (college_order_in_march).",
-        "Walk with the march to the stage.",
-        "Take your certificate and go back to your seat."
+        "Walk with your college in the procession past the stage.",
+        "Go back to your seat with your college."
       ]
     },
     "after": {
