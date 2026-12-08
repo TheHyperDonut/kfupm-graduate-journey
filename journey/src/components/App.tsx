@@ -123,7 +123,7 @@ export default function App() {
         )}
         {stage === "boarding" && (
           <motion.div key="boarding" className="grid min-h-dvh place-items-center px-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <BusLoader label="اركب، رايحين لمحطتك" />
+            <BusLoader label={t("j.boarding")} />
           </motion.div>
         )}
         {stage === "journey" && data && me && (

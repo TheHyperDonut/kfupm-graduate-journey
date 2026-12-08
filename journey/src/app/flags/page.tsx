@@ -13,7 +13,7 @@ export default function FlagsPage() {
   const share = typeof window === "undefined" ? "" : `${location.origin}/?ff=${names.map((n) => (flags[n] ? n : `-${n}`)).join(",")}`;
 
   return (
-    <main className="min-h-dvh pb-24">
+    <main className="min-h-dvh pb-48">
       <AppBar batch={57} />
       <div className="mx-auto max-w-xl px-4 pt-5">
         <h1 className="text-[26px] font-bold text-petrol">تجارب</h1>
@@ -38,7 +38,7 @@ export default function FlagsPage() {
                   aria-checked={!!flags[n]}
                   aria-label={FLAGS[n].label}
                   onClick={() => setFlag(n, !flags[n])}
-                  className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${flags[n] ? "bg-green" : "bg-line2"}`}
+                  className={`relative h-8 w-14 shrink-0 rounded-full transition-colors after:absolute after:-inset-1.5 after:content-[''] ${flags[n] ? "bg-green" : "bg-line2"}`}
                 >
                   <span className={`absolute top-1 h-6 w-6 rounded-full bg-white transition-all ${flags[n] ? "right-7" : "right-1"}`} />
                 </button>

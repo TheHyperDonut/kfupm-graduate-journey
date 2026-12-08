@@ -27,7 +27,7 @@ import type { VisualProps } from "../visuals/StationVisual";
 import Icon from "../ui/Icon";
 import Stadium2D from "./Stadium2D";
 import type { SceneSpec } from "./scene";
-import { t, tr, type StringKey } from "@/lib/i18n";
+import { isEn, t, tr, type StringKey } from "@/lib/i18n";
 
 const Stadium3D = dynamic(() => import("./Stadium3D"), {
   ssr: false,
@@ -208,7 +208,7 @@ export default function StadiumView({ data, me, mode, now }: VisualProps & { mod
           <button
             onClick={() => setNightPick(!night)}
             aria-pressed={night}
-            className={`rounded-md border px-3 py-1.5 text-xs font-semibold ${night ? "border-petrol bg-petrol text-white" : "border-line bg-card text-ink2 hover:bg-sunk"}`}
+            className={`h-11 min-w-11 rounded-md border px-3 text-[13px] font-semibold ${night ? "border-petrol bg-petrol text-white" : "border-line bg-card text-ink2 hover:bg-sunk"}`}
           >
             {t(night ? "sd.night" : "sd.day")}
           </button>
@@ -219,7 +219,7 @@ export default function StadiumView({ data, me, mode, now }: VisualProps & { mod
                 role="tab"
                 aria-selected={view === v}
                 onClick={() => switchView(v)}
-                className={`px-3 py-1.5 font-semibold ${view === v ? "bg-petrol text-white" : "text-ink2 hover:bg-sunk"}`}
+                className={`h-11 min-w-11 px-3 font-semibold ${view === v ? "bg-petrol text-white" : "text-ink2 hover:bg-sunk"}`}
               >
                 {v === "3d" ? "3D" : "2D"}
               </button>
@@ -253,7 +253,7 @@ export default function StadiumView({ data, me, mode, now }: VisualProps & { mod
               if (progressRef.current >= 1) scrub(0);
               setPlaying((p) => !p);
             }}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-green text-white hover:bg-forest"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-green text-white hover:bg-forest"
             aria-label={t(playing ? "sd.pause" : "sd.play")}
           >
             <Icon name={playing ? "pause" : "play"} size={18} />
@@ -287,7 +287,7 @@ function MarchOrder({ data, me }: Pick<VisualProps, "data" | "me">) {
   return (
     <div className="rounded-md border border-line p-4">
       <p className="text-[13px] font-semibold text-petrol">{t("sd.order", { group: tr(g.id) })}</p>
-      <p className="mb-3 text-xs text-ink3">{g.flag}</p>
+      <p className="mb-3 text-xs text-ink3">{tr(g.flag)}</p>
       <ol className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
         {g.order.map((code, i) => {
           const c = data.colleges.colleges.find((x) => x.code === code)!;
@@ -302,7 +302,7 @@ function MarchOrder({ data, me }: Pick<VisualProps, "data" | "me">) {
               style={{ borderTopColor: c.color }}
             >
               <span className="tnum text-lg font-bold text-petrol">{i + 1}</span>
-              <span className="text-xs font-medium leading-snug">{c.short}</span>
+              <span className="text-xs font-medium leading-snug">{isEn() ? c.en : c.short}</span>
               {mine && <span className="mt-1 text-xs font-semibold text-forest">{t("sd.yourCollege")}</span>}
             </motion.li>
           );
@@ -319,7 +319,7 @@ function Legend({ layout, myZone }: { layout: Layout; myZone: string }) {
       {cols.map((c) => (
         <span key={c.code} className={`flex items-center gap-1.5 ${myZone.startsWith(c.code) ? "font-semibold text-petrol" : "text-ink2"}`}>
           <span className="pennant h-3.5 w-2" style={{ background: c.color }} />
-          {c.short}
+          {isEn() ? c.en : c.short}
         </span>
       ))}
     </div>

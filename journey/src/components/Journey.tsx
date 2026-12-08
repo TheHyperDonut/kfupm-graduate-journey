@@ -144,7 +144,7 @@ export default function Journey({ data, me, onReset, secure }: Props) {
     const opened = after.findIndex((u, k) => u && !before[k]);
     const target = opened !== -1 ? opened : frontierIndex(stations, nextIds);
     if (target < stations.length && target !== index) {
-      setToast({ i: target, text: opened !== -1 ? `انفتحت المحطة ${stations[target].order}: ${stations[target].title}` : `باقي لك: ${stations[target].title}` });
+      setToast({ i: target, text: opened !== -1 ? t("j.opened", { n: stations[target].order, title: stations[target].title }) : t("j.left", { title: stations[target].title }) });
     }
   };
 
@@ -173,14 +173,14 @@ export default function Journey({ data, me, onReset, secure }: Props) {
   const progress = doneIds.length / stations.length;
 
   return (
-    <div className="min-h-dvh pb-36">
+    <div className="min-h-dvh pb-48">
       <AppBar batch={data.stations.meta.batch}>
         <button
           onClick={() => setSocial("studio")}
           className={`${iconBtn} overflow-hidden text-white hover:bg-white/10`}
-          aria-label="شخصيتي والزملاء"
+          aria-label={t("j.studio")}
         >
-          {mii ? <MiiAvatar config={mii} size={34} title="شخصيتي" className="chamfer chamfer-sm" /> : <Icon name="user" size={24} />}
+          {mii ? <MiiAvatar config={mii} size={34} title={t("j.myAvatar")} className="chamfer chamfer-sm" /> : <Icon name="user" size={24} />}
         </button>
         <button
           onClick={() => {
@@ -204,8 +204,8 @@ export default function Journey({ data, me, onReset, secure }: Props) {
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center lg:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             {mii ? (
-              <button onClick={() => setSocial("studio")} className="shrink-0" aria-label="عدّل شخصيتك">
-                <MiiAvatar config={mii} size={44} title="شخصيتي" className="chamfer chamfer-sm" />
+              <button onClick={() => setSocial("studio")} className="shrink-0" aria-label={t("j.editAvatar")}>
+                <MiiAvatar config={mii} size={44} title={t("j.myAvatar")} className="chamfer chamfer-sm" />
               </button>
             ) : (
               <span className="pennant h-10 w-3 shrink-0" style={{ background: me.college.color }} aria-hidden />
@@ -236,7 +236,7 @@ export default function Journey({ data, me, onReset, secure }: Props) {
 
       {offset !== 0 && (
         <button onClick={() => setTimeOpen(true)} className="w-full border-b border-line bg-sand">
-          <span className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 text-start text-sm text-ink2 lg:px-8">
+          <span className="mx-auto flex min-h-11 max-w-6xl items-center gap-2 px-4 py-2 text-start text-sm text-ink2 lg:px-8">
             <Icon name="clock" size={18} className="shrink-0 text-stone" />
             <span className="flex-1">
               {t("j.viewingAt")} <b className="font-semibold text-ink">{formatDayTime(now)}</b>
@@ -250,9 +250,9 @@ export default function Journey({ data, me, onReset, secure }: Props) {
         <div className="w-full border-b border-line bg-sand">
           <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 text-sm text-ink2 lg:px-8">
             <Icon name="unlock" size={18} className="shrink-0 text-stone" />
-            <span className="flex-1">وضع المعاينة: كل المحطات مفتوحة</span>
-            <button onClick={() => togglePreview(false)} className="font-semibold text-petrol underline underline-offset-4">
-              قفّلها
+            <span className="flex-1">{t("j.previewAll")}</span>
+            <button onClick={() => togglePreview(false)} className="-my-2 min-h-11 shrink-0 px-2 font-semibold text-petrol underline underline-offset-4">
+              {t("j.lockAgain")}
             </button>
           </div>
         </div>
@@ -289,6 +289,7 @@ export default function Journey({ data, me, onReset, secure }: Props) {
                 done={isDone(station, done)}
                 onToggleDone={() => toggleDone(station.id)}
                 locked={!unlocked[index]}
+                preview={previewAll}
                 waitFor={stations[front]}
                 onGoTo={goToId}
               />
@@ -335,9 +336,9 @@ export default function Journey({ data, me, onReset, secure }: Props) {
                 setToast(null);
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
-              className={`${btn} h-9 shrink-0 bg-green px-3 text-sm text-white hover:bg-forest`}
+              className={`${btn} h-11 shrink-0 bg-green px-4 text-sm text-white hover:bg-forest`}
             >
-              يلّا
+              {t("j.go")}
             </button>
           </motion.div>
         )}
@@ -359,12 +360,12 @@ export default function Journey({ data, me, onReset, secure }: Props) {
         onToggleLang={() => setLang(getLang() === "en" ? "ar" : "en")}
       />
 
-      <Sheet open={social === "studio"} onClose={() => setSocial(null)} title="شخصيتي والزملاء">
+      <Sheet open={social === "studio"} onClose={() => setSocial(null)} title={t("j.studio")}>
         <div className="pb-4">
           <MiiStudio graduate={grad} graduates={data.graduates} colleges={data.colleges.colleges} />
         </div>
       </Sheet>
-      <Sheet open={social === "cup" && !lean} onClose={() => setSocial(null)} title="سباق الكليات">
+      <Sheet open={social === "cup" && !lean} onClose={() => setSocial(null)} title={t("j.cup")}>
         <div className="pb-4">
           <CollegeCup graduate={grad} graduates={data.graduates} colleges={data.colleges.colleges} completedStationIds={doneIds} />
         </div>
@@ -381,14 +382,14 @@ function WrappedCta({ ready, onOpen }: { ready: boolean; onOpen: () => void }) {
         <Icon name={ready ? "cap" : "lock"} size={24} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="font-bold">ملخص رحلتك في البترول</p>
+        <p className="font-bold">{t("wr.title")}</p>
         <p className="text-sm text-white/75">
-          {ready ? "اسمك، كليتك، ليلتك بالأرقام، وكلمة أخيرة لك." : "خلّص هالمحطة وينفتح لك ملخص رحلتك."}
+          {ready ? t("wr.ready") : t("wr.locked")}
         </p>
       </div>
       <button onClick={onOpen} disabled={!ready} className={`${btn} h-11 shrink-0 bg-gold px-5 text-petrol hover:bg-[#cfbd52]`}>
         <Icon name="confetti" size={18} />
-        شوف ملخصك
+        {t("wr.cta")}
       </button>
     </section>
   );

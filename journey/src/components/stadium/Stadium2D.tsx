@@ -211,8 +211,8 @@ export default function Stadium2D({ scene }: { scene: SceneSpec }) {
       </svg>
 
       <div className="absolute bottom-16 left-3 flex flex-col gap-1.5">
-        <button onClick={() => zoom(0.75)} className="grid h-9 w-9 place-items-center rounded-md border border-line bg-card text-lg text-petrol" aria-label={t("sd.zoomIn")}>+</button>
-        <button onClick={() => zoom(1.33)} className="grid h-9 w-9 place-items-center rounded-md border border-line bg-card text-lg text-petrol" aria-label={t("sd.zoomOut")}>−</button>
+        <button onClick={() => zoom(0.75)} className="grid h-11 w-11 place-items-center rounded-md border border-line bg-card text-lg text-petrol" aria-label={t("sd.zoomIn")}>+</button>
+        <button onClick={() => zoom(1.33)} className="grid h-11 w-11 place-items-center rounded-md border border-line bg-card text-lg text-petrol" aria-label={t("sd.zoomOut")}>−</button>
         {zone && (
           <button
             onClick={() => {
@@ -222,7 +222,7 @@ export default function Stadium2D({ scene }: { scene: SceneSpec }) {
               const h = (w * base.h) / base.w;
               setVb({ x: cx - w / 2, y: cy - h / 2, w, h });
             }}
-            className="grid h-9 w-9 place-items-center rounded-md bg-petrol text-white"
+            className="grid h-11 w-11 place-items-center rounded-md bg-petrol text-white"
             aria-label={t("sd.toSeat")}
           >
             <Icon name="target" size={18} />

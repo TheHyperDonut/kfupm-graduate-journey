@@ -106,7 +106,7 @@ export default function ScanPage() {
   return (
     <div className="min-h-dvh">
       <AppBar batch={57} />
-      <main className="mx-auto max-w-xl px-5 pb-12 pt-6">
+      <main className="mx-auto max-w-xl px-5 pb-48 pt-6">
         <h1 className="mb-1 text-2xl font-bold text-petrol">ماسح البوابة</h1>
         <p className="mb-5 text-sm text-ink3">امسح رمز تذكرة الضيف، وسجّل وصوله.</p>
 
