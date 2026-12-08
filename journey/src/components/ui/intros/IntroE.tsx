@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, type CSSProperties, type JSX } from "react";
+import { useLang } from "@/lib/i18n";
 
 export interface GradWalkProps {
   stage: "arrive" | "graduate";
@@ -269,7 +270,7 @@ function StudyNight() {
   );
 }
 
-function ProjectBook() {
+function ProjectBook({ en }: { en: boolean }) {
   return (
     <g>
       <path d="M0 0H198V224H0Z" fill="#E6F3EC" />
@@ -280,8 +281,8 @@ function ProjectBook() {
         <path d="M-65 -79H53L62 -71V77H-65Z" fill="#003E51" stroke="#21272A" strokeWidth="1.2" />
         <path d="M-65 -79H-53V77H-65Z" className="ge-accent" stroke="#E6F3EC" strokeWidth="1" />
         <path d="M-44 -61H43M-44 -56H18" stroke="#DAC961" strokeWidth="1.1" />
-        <text direction="rtl" textAnchor="middle" x="0" y="-15" fontSize="24" fontWeight="600" fill="#F6F2E9">
-          مشروعي
+        <text direction={en ? "ltr" : "rtl"} textAnchor="middle" x="0" y="-15" fontSize={en ? 19 : 24} fontWeight="600" fill="#F6F2E9">
+          {en ? "My project" : "مشروعي"}
         </text>
         <path d="M-37 12H33M-37 20H12" stroke="#E6F3EC" strokeWidth="1" />
         <path d="M-37 50L-26 39L-18 47L-4 32L10 44L27 26" fill="none" stroke="#DAC961" strokeWidth="1.4" />
@@ -448,19 +449,30 @@ export default function IntroE({ stage, step, female = false, color, onDone }: G
     "--played": 0.12 + index * 0.21,
   };
   // one memory per onboarding step, each with its own line; the last one is home's voice note
-  const lines: { small: string; big: [string, string] }[] = [
+  const en = useLang() === "en";
+  const lines: { small: string; big: [string, string] }[] = en
+    ? [
+        { small: "From home, day one", big: ["Arrived?", "Text us."] },
+        { small: "Prep year", big: ["Which", "hall?"] },
+        { small: "3 a.m.", big: ["Major", "tomorrow!"] },
+        { small: "Senior project", big: ["Finally", "submitted."] },
+        { small: "The night before", big: ["So proud", "of you."] },
+      ]
+    : [
     { small: "من البيت، أول يوم", big: ["إذا وصلت،", "طمّنّا."] },
     { small: "السنة التحضيرية", big: ["وين", "القاعة؟"] },
     { small: "الساعة ٣ الفجر", big: ["بكرة", "الميجر!"] },
     { small: "مشروع التخرّج", big: ["سلّمناه", "أخيرًا."] },
     { small: "من البيت، قبل الحفل", big: ["فخورين", female ? "فيكِ." : "فيك."] },
-  ];
+      ];
+  // text column: RTL hangs from the right edge, LTR starts at the photo's side
+  const tx = en ? 240 : 428;
   const line = lines[Math.min(index, lines.length - 1)];
   const memories = [
     { name: "home", picture: <Doorway /> },
     { name: "gate", picture: <CampusGate /> },
     { name: "night", picture: <StudyNight /> },
-    { name: "book", picture: <ProjectBook /> },
+    { name: "book", picture: <ProjectBook en={en} /> },
     { name: "ready", picture: <CeremonyClothes female={known ? female : undefined} /> },
     { name: "stage", picture: <StageMicrophone /> },
   ];
@@ -495,17 +507,17 @@ export default function IntroE({ stage, step, female = false, color, onDone }: G
         </g>
         <path d={photo} fill="none" stroke="#66727A" strokeWidth=".8" />
       </g>
-      <g direction="rtl" textAnchor="start">
+      <g direction={en ? "ltr" : "rtl"} textAnchor="start">
         <g className="ge-family">
-          <text x="428" y="55" fontSize="19" fill="#3F4A50">
+          <text x={tx} y="55" fontSize={en ? 17 : 19} fill="#3F4A50">
             {line.small}
           </text>
-          <path d="M409 68H428" stroke="#DAC961" strokeWidth="2" />
-          <g fill="#003E51" fontSize="36" fontWeight="650">
-            <text x="428" y="113">
+          <path d={en ? "M240 68H259" : "M409 68H428"} stroke="#DAC961" strokeWidth="2" />
+          <g fill="#003E51" fontSize={en ? 32 : 36} fontWeight="650">
+            <text x={tx} y="113">
               {line.big[0]}
             </text>
-            <text x="428" y="159">
+            <text x={tx} y="159">
               {line.big[1]}
             </text>
           </g>
@@ -517,12 +529,12 @@ export default function IntroE({ stage, step, female = false, color, onDone }: G
           </g>
         </g>
         <g className="ge-reply">
-          <text x="428" y="55" fontSize="19" fill="#3F4A50">
-            للبيت، يوم التخرّج
+          <text x={tx} y="55" fontSize={en ? 17 : 19} fill="#3F4A50">
+            {en ? "To home, graduation day" : "للبيت، يوم التخرّج"}
           </text>
-          <path d="M409 68H428" stroke="#DAC961" strokeWidth="2" />
-          <text x="431" y="151" fontSize="58" fontWeight="650" fill="#00573F">
-            وصلت.
+          <path d={en ? "M240 68H259" : "M409 68H428"} stroke="#DAC961" strokeWidth="2" />
+          <text x={en ? 238 : 431} y="151" fontSize={en ? 48 : 58} fontWeight="650" fill="#00573F">
+            {en ? "Made it." : "وصلت."}
           </text>
           <g stroke="#00573F" strokeWidth="3.2" strokeLinecap="round">
             <path d={answerWave} />
