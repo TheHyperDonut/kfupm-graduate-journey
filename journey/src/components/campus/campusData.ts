@@ -46,7 +46,8 @@ export function lotFor(data: AppData, me: Me, campus: CampusData): CampusLot | u
   }
   const st = data.stations.stations.find((s) => s.id === "parking");
   const raw = st ? (forMe<{ parking?: string }>(st, me)?.parking ?? "") : "";
-  const id = raw.split(" ")[0];
+  // "P71 للطلاب الساكنين خارج الجامعة" -> "P71"
+  const id = (raw.match(/P\d+/i)?.[0] ?? raw.split(" ")[0]).toUpperCase();
   const fromStation = campus.lots.find((l) => l.id === id);
   if (fromStation) return fromStation;
   const first = data.transport?.groups?.[key]?.lots?.[0]?.id;
@@ -55,7 +56,11 @@ export function lotFor(data: AppData, me: Me, campus: CampusData): CampusLot | u
 
 export function busFor(me: Me, campus: CampusData): CampusBusRoute | undefined {
   const key = transportKey(me);
-  return campus.busRoutes.find((r) => r.groups.includes(key));
+  const gender = key.split("-")[0];
+  return (
+    campus.busRoutes.find((r) => r.groups.includes(key)) ??
+    campus.busRoutes.find((r) => r.groups.some((g) => g.startsWith(`${gender}-`)))
+  );
 }
 
 export function stopById(campus: CampusData, id?: string): CampusStop | undefined {

@@ -1,7 +1,8 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useEffect } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { Vector3 } from "three";
 import CameraDirector from "./camera/CameraDirector";
 import Buildings from "./layers/Buildings";
 import Ground from "./layers/Ground";
@@ -25,6 +26,22 @@ function StoryClock({ ctx }: { ctx: CampusCtx }) {
   return null;
 }
 
+/** Tells the DOM north arrow how far north is turned on screen (clockwise degrees). */
+function HeadingReporter() {
+  const last = useRef(999);
+  const dir = useMemo(() => new Vector3(), []);
+  useFrame(({ camera }) => {
+    camera.getWorldDirection(dir);
+    if (dir.x * dir.x + dir.z * dir.z < 1e-6) return;
+    const bearing = (Math.atan2(dir.x, -dir.z) * 180) / Math.PI; // clockwise from north
+    const deg = Math.round(-bearing);
+    if (Math.abs(deg - last.current) < 1) return;
+    last.current = deg;
+    window.dispatchEvent(new CustomEvent("campus:heading", { detail: deg }));
+  });
+  return null;
+}
+
 /**
  * The one campus scene. Every station renders this with a different `ctx.shot`;
  * only the camera and the highlights change.
@@ -42,6 +59,7 @@ export default function CampusScene({ ctx, recall, onUserMove }: { ctx: CampusCt
       <hemisphereLight args={p.hemi} />
       <directionalLight position={[120, 260, 90]} intensity={p.sun} />
       <StoryClock ctx={ctx} />
+      <HeadingReporter />
 
       <Ground ctx={ctx} />
       <Roads ctx={ctx} />
