@@ -57,6 +57,10 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     description: "خريطة وحدة للحرم والاستاد، تتحرك الكاميرا فيها من الموقف للباص للبوابة للمقعد للمسيرة",
     issue: 32,
   },
+  "map-satellite": {
+    label: "خريطة الأقمار الصناعية",
+    description: "صورة جوية حقيقية للحرم والاستاد، والكاميرا تطير مثل الدرون من الموقف لين الطلعة",
+  },
   "simple-avatar": {
     label: "شخصية أبسط",
     description: "رسم أنظف، ولبس الخريج غير عن لبس الخريجة حسب لبس الحفل",
