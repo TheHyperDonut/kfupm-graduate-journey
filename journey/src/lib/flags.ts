@@ -52,6 +52,11 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     label: "بداية: الطريق للمنصة",
     description: "طريق من البوابة للمنصة يتقدم مع كل جواب",
   },
+  "campus-3d": {
+    label: "خريطة الحرم ثلاثية الأبعاد",
+    description: "خريطة وحدة للحرم والاستاد، تتحرك الكاميرا فيها من الموقف للباص للبوابة للمقعد للمسيرة",
+    issue: 32,
+  },
   "simple-avatar": {
     label: "شخصية أبسط",
     description: "رسم أنظف، ولبس الخريج غير عن لبس الخريجة حسب لبس الحفل",

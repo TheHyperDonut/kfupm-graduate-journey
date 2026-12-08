@@ -7,6 +7,22 @@ import GuestTickets from "./GuestTickets";
 import BusRoute from "./BusRoute";
 import CampusMap from "./CampusMap";
 import StadiumView from "../stadium/StadiumView";
+import { useFlag } from "@/lib/flags";
+import dynamic from "next/dynamic";
+import type { ShotId } from "../campus/types";
+import CampusExtras from "../campus/CampusExtras";
+
+// lazy: the campus scene and its data load only when a place station opens
+const CampusView = dynamic(() => import("../campus/CampusView"), { ssr: false });
+
+const CAMPUS_SHOTS: Record<string, ShotId> = {
+  parking: "parking",
+  buses: "buses",
+  gate: "gate",
+  seating: "seat",
+  certificate: "march",
+  after: "exit",
+};
 
 export interface VisualProps {
   data: AppData;
@@ -17,6 +33,15 @@ export interface VisualProps {
 
 /** Picks the illustration for a station; unknown stations get none. */
 export default function StationVisual(props: VisualProps) {
+  const campus3d = useFlag("campus-3d");
+  const shot = CAMPUS_SHOTS[props.station.id];
+  if (campus3d && shot)
+    return (
+      <div className="space-y-3">
+        <CampusView {...props} shot={shot} />
+        <CampusExtras {...props} shot={shot} />
+      </div>
+    );
   switch (props.station.id) {
     case "graduation-status":
       return <VerifyVisual {...props} />;
