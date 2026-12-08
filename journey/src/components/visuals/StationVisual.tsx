@@ -17,6 +17,7 @@ import DroneExtras from "../map-drone/CampusExtras";
 const CampusView = dynamic(() => import("../campus/CampusView"), { ssr: false });
 const SatelliteMap = dynamic(() => import("../map-satellite/SatelliteMap"), { ssr: false });
 const DroneView = dynamic(() => import("../map-drone/CampusView"), { ssr: false });
+const Google3DView = dynamic(() => import("../map-google3d/Google3DView"), { ssr: false });
 
 const CAMPUS_SHOTS: Record<string, ShotId> = {
   parking: "parking",
@@ -39,7 +40,16 @@ export default function StationVisual(props: VisualProps) {
   const campus3d = useFlag("campus-3d");
   const satellite = useFlag("map-satellite");
   const drone = useFlag("map-drone");
+  const google3d = useFlag("map-google3d");
   const shot = CAMPUS_SHOTS[props.station.id];
+  // the Google map shows the drone map itself when there is no key
+  if (google3d && shot)
+    return (
+      <div className="space-y-3">
+        <Google3DView {...props} shot={shot} />
+        <DroneExtras {...props} shot={shot} />
+      </div>
+    );
   if (satellite && shot)
     return (
       <div className="space-y-3">

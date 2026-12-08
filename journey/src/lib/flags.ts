@@ -63,6 +63,10 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     issue: 32,
     defaultOn: true,
   },
+  "map-google3d": {
+    label: "خريطة الحرم الحقيقية",
+    description: "صور Google ثلاثية الأبعاد للحرم والاستاد، والكاميرا تطير مثل الدرون لموقفك وباصك وبوابتك ومقعدك",
+  },
   "map-satellite": {
     label: "خريطة الأقمار الصناعية",
     description: "صورة جوية حقيقية للحرم والاستاد، والكاميرا تطير مثل الدرون من الموقف لين الطلعة",
