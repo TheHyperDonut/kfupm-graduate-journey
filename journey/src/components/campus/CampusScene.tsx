@@ -93,8 +93,10 @@ function CampusScene({
   return (
     <Canvas
       dpr={dpr}
-      camera={{ position: [420, 360, 260], fov: 42, near: 0.5, far: 4000 }}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      camera={{ position: [420, 360, 260], fov: 42, near: 2, far: 4000 }}
+      // log depth + a 2 m near plane: the flat layers (ground, roads, lots, track) sit 1-5 cm apart
+      // and z-fought into flicker from drone height with a linear buffer
+      gl={{ antialias: true, powerPreference: "high-performance", logarithmicDepthBuffer: true }}
     >
       <PerformanceMonitor
         bounds={() => [38, 58]}

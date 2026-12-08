@@ -34,7 +34,6 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     label: "زر الملاحظات",
     description: "زر \"ملاحظة\" العائم بكل صفحة، يرسل رأيك للفريق",
     issue: 35,
-    defaultOn: true,
   },
   "intro-a": {
     label: "بداية: دعوة الأهل",
