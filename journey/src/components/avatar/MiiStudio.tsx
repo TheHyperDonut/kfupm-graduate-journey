@@ -5,6 +5,7 @@ import {
   Check,
   FloppyDisk,
   GraduationCap,
+  Info,
   MagnifyingGlass,
   SealCheck,
   Shuffle,
@@ -15,6 +16,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { celebrateStep } from "@/lib/celebrate";
 import { loadData } from "@/lib/data";
+import { useFlag } from "@/lib/flags";
 import { sfx } from "@/lib/sound";
 import type { College, Graduate } from "@/lib/types";
 import Sheet from "../ui/Sheet";
@@ -29,6 +31,7 @@ import {
   deterministicMiiForGraduate,
   EYE_STYLES,
   FACE_SHAPES,
+  genderFromProfile,
   getCollegeColor,
   getCollegeShort,
   GLASSES_OPTIONS,
@@ -39,9 +42,20 @@ import {
   normalizeArabic,
   OUTFIT_OPTIONS,
   randomMiiConfig,
+  randomSimpleConfig,
   SASH_COLORS,
   saveMii,
+  SIMPLE_BEARDS,
+  SIMPLE_DRESS_CODE,
+  SIMPLE_EYE_STYLES,
+  SIMPLE_FACE_SHAPES,
+  SIMPLE_FEMALE_OUTFITS,
+  SIMPLE_GLASSES,
+  SIMPLE_MALE_HEADWEAR,
+  SIMPLE_MALE_OUTFITS,
+  type SimpleGender,
   SKIN_TONES,
+  toSimpleConfig,
 } from "./miiData";
 
 export interface MiiStudioProps {
@@ -60,6 +74,14 @@ const CATEGORIES: { id: EditorCategory; label: string }[] = [
   { id: "head", label: "الرأس" },
   { id: "features", label: "الملامح" },
   { id: "attire", label: "الزي والوشاح" },
+  { id: "backdrop", label: "الخلفية" },
+];
+
+type SimpleCategory = "face" | "attire" | "backdrop";
+
+const SIMPLE_CATEGORIES: { id: SimpleCategory; label: string }[] = [
+  { id: "face", label: "الوجه" },
+  { id: "attire", label: "لبس الحفل" },
   { id: "backdrop", label: "الخلفية" },
 ];
 
@@ -84,6 +106,11 @@ export default function MiiStudio({
           },
     [graduate],
   );
+
+  const simple = useFlag("simple-avatar");
+  // Guests pick خريج or خريجة; a signed-in graduate gets the wardrobe for their profile.
+  const [guestGender, setGuestGender] = useState<SimpleGender>("m");
+  const gender: SimpleGender = graduate ? genderFromProfile(graduate.gender) : guestGender;
 
   const [tab, setTab] = useState<StudioTab>(initialTab);
   const [category, setCategory] = useState<EditorCategory>("face");
@@ -164,6 +191,9 @@ export default function MiiStudio({
 
   const visibleGraduates = filteredGraduates.slice(0, visibleCount);
 
+  // With simple-avatar on, every config is coerced onto one gender's wardrobe.
+  const shown = simple ? toSimpleConfig(config, gender) : config;
+
   const patch = <K extends keyof MiiConfig>(key: K, value: MiiConfig[K]) => {
     sfx.tap();
     setJustSaved(false);
@@ -173,7 +203,11 @@ export default function MiiStudio({
   const handleRandomize = () => {
     sfx.tap();
     setJustSaved(false);
-    setConfig(randomMiiConfig(graduate?.gender, graduate?.college_code));
+    setConfig(
+      simple
+        ? randomSimpleConfig(gender, graduate?.college_code)
+        : randomMiiConfig(graduate?.gender, graduate?.college_code),
+    );
   };
 
   const handleReset = () => {
@@ -183,10 +217,11 @@ export default function MiiStudio({
   };
 
   const handleSave = () => {
-    saveMii(gradId, config);
+    saveMii(gradId, shown);
+    setConfig(shown);
     setHasSaved(true);
     setJustSaved(true);
-    onSave?.(config);
+    onSave?.(shown);
     celebrateStep();
   };
 
@@ -255,13 +290,13 @@ export default function MiiStudio({
             <div className="flex flex-col items-center gap-3 px-4 py-5 sm:flex-row sm:justify-between sm:px-6">
               <div className="flex flex-col items-center gap-3 sm:flex-row sm:gap-5">
                 <div className="chamfer bg-sunk p-1.5">
-                  <MiiAvatar config={config} size={136} title={`شخصية ${previewName}`} />
+                  <MiiAvatar config={shown} size={136} title={`شخصية ${previewName}`} />
                 </div>
                 <div className="text-center sm:text-start">
                   <div className="flex items-center justify-center gap-2 sm:justify-start">
                     <span
                       className="pennant h-5 w-2 shrink-0"
-                      style={{ background: config.sashColor }}
+                      style={{ background: shown.sashColor }}
                       aria-hidden
                     />
                     <h3 className="text-base font-bold text-petrol">{previewName}</h3>
@@ -318,6 +353,19 @@ export default function MiiStudio({
           </div>
 
           {/* Customization Controls */}
+          {simple ? (
+            <SimpleEditor
+              config={shown}
+              gender={gender}
+              canPickGender={!graduate}
+              onGender={(g) => {
+                sfx.tap();
+                setJustSaved(false);
+                setGuestGender(g);
+              }}
+              patch={patch}
+            />
+          ) : (
           <div className={`${card} overflow-hidden`}>
             {/* Category chips */}
             <div
@@ -450,6 +498,7 @@ export default function MiiStudio({
               )}
             </div>
           </div>
+          )}
         </div>
       ) : (
         /* Classmate Search Tab */
@@ -542,7 +591,7 @@ export default function MiiStudio({
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {visibleGraduates.map((g) => {
               const isSelf = graduate?.graduate_id === g.graduate_id;
-              const mateConfig = isSelf ? config : deterministicMiiForGraduate(g);
+              const mateConfig = isSelf ? shown : deterministicMiiForGraduate(g);
               const colColor = getCollegeColor(g.college_code);
               return (
                 <button
@@ -599,7 +648,7 @@ export default function MiiStudio({
               <MiiAvatar
                 config={
                   graduate?.graduate_id === selectedMate.graduate_id
-                    ? config
+                    ? shown
                     : deterministicMiiForGraduate(selectedMate)
                 }
                 size={132}
@@ -640,6 +689,193 @@ export default function MiiStudio({
           </div>
         )}
       </Sheet>
+    </div>
+  );
+}
+
+/** simple-avatar editor: three short sections, and only the wardrobe for one gender. */
+function SimpleEditor({
+  config,
+  gender,
+  canPickGender,
+  onGender,
+  patch,
+}: {
+  config: MiiConfig;
+  gender: SimpleGender;
+  canPickGender: boolean;
+  onGender: (g: SimpleGender) => void;
+  patch: <K extends keyof MiiConfig>(key: K, value: MiiConfig[K]) => void;
+}) {
+  const [category, setCategory] = useState<SimpleCategory>("face");
+  const female = gender === "f";
+
+  return (
+    <div className={`${card} overflow-hidden`}>
+      <div
+        className="no-scrollbar flex gap-1.5 overflow-x-auto border-b border-line bg-sunk p-2"
+        role="tablist"
+        aria-label="أقسام التعديل"
+      >
+        {SIMPLE_CATEGORIES.map((c) => {
+          const active = category === c.id;
+          return (
+            <button
+              key={c.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                sfx.tap();
+                setCategory(c.id);
+              }}
+              className={`min-h-10 shrink-0 rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
+                active
+                  ? "bg-green text-white"
+                  : "border border-line bg-card text-ink2 hover:bg-mist/60"
+              }`}
+            >
+              {c.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="space-y-4 p-4">
+        {canPickGender && (
+          <ChipRow
+            label="الشخصية"
+            items={[
+              { id: "m" as SimpleGender, label: "خريج" },
+              { id: "f" as SimpleGender, label: "خريجة" },
+            ]}
+            selected={gender}
+            onSelect={onGender}
+          />
+        )}
+
+        {category === "face" && (
+          <>
+            <SwatchRow
+              label="لون البشرة"
+              items={SKIN_TONES}
+              selected={config.skinTone}
+              onSelect={(hex) => patch("skinTone", hex)}
+            />
+            <ChipRow
+              label="شكل الوجه"
+              items={SIMPLE_FACE_SHAPES}
+              selected={config.faceShape}
+              onSelect={(id) => patch("faceShape", id)}
+            />
+            <ChipRow
+              label="العيون"
+              items={SIMPLE_EYE_STYLES}
+              selected={config.eyes}
+              onSelect={(id) => patch("eyes", id)}
+            />
+            <ChipRow
+              label="النظارة"
+              items={SIMPLE_GLASSES}
+              selected={config.glasses}
+              onSelect={(id) => patch("glasses", id)}
+            />
+            {!female && (
+              <>
+                <ChipRow
+                  label="اللحية"
+                  items={SIMPLE_BEARDS}
+                  selected={config.beard}
+                  onSelect={(id) => patch("beard", id)}
+                />
+                {config.beard !== "none" && (
+                  <SwatchRow
+                    label="لون اللحية"
+                    items={HAIR_COLORS}
+                    selected={config.hairColor}
+                    onSelect={(hex) => patch("hairColor", hex)}
+                  />
+                )}
+              </>
+            )}
+          </>
+        )}
+
+        {category === "attire" && (
+          <>
+            {female ? (
+              <>
+                <ChipRow
+                  label="الرداء"
+                  items={SIMPLE_FEMALE_OUTFITS}
+                  selected={config.outfit}
+                  onSelect={(id) => patch("outfit", id)}
+                />
+                <div>
+                  <p className="mb-2 text-xs font-semibold text-petrol">قبعة التخرج</p>
+                  <button
+                    type="button"
+                    onClick={() => patch("cap", !config.cap)}
+                    aria-pressed={config.cap}
+                    className={`inline-flex min-h-11 items-center gap-2 rounded-md border px-4 py-2 text-sm font-semibold transition-colors ${
+                      config.cap
+                        ? "border-green bg-mist text-forest"
+                        : "border-line2 bg-card text-ink2 hover:bg-sunk"
+                    }`}
+                  >
+                    <GraduationCap size={18} weight="fill" aria-hidden />
+                    <span>{config.cap ? "مع القبعة" : "بدون قبعة"}</span>
+                  </button>
+                </div>
+                <SwatchRow
+                  label="وشاح الكلية"
+                  items={SASH_COLORS}
+                  selected={config.sashColor}
+                  onSelect={(hex) => patch("sashColor", hex)}
+                />
+              </>
+            ) : (
+              <>
+                <ChipRow
+                  label="غطاء الراس"
+                  items={SIMPLE_MALE_HEADWEAR}
+                  selected={config.headwear}
+                  onSelect={(id) => patch("headwear", id)}
+                />
+                <ChipRow
+                  label="البشت"
+                  items={SIMPLE_MALE_OUTFITS}
+                  selected={config.outfit}
+                  onSelect={(id) => patch("outfit", id)}
+                />
+              </>
+            )}
+            <p className="flex items-start gap-2 rounded-md border border-line bg-sunk px-3 py-2.5 text-xs text-ink2">
+              <Info size={16} weight="fill" className="mt-px shrink-0 text-petrol" aria-hidden />
+              <span>{SIMPLE_DRESS_CODE[gender]}</span>
+            </p>
+          </>
+        )}
+
+        {category === "backdrop" && (
+          <>
+            <SwatchRow
+              label="خلفية البطاقة"
+              items={BG_TINTS}
+              selected={config.bgTint}
+              onSelect={(hex) => patch("bgTint", hex)}
+            />
+            {!female && (
+              <SwatchRow
+                label="لون الكلية"
+                items={SASH_COLORS}
+                selected={config.sashColor}
+                onSelect={(hex) => patch("sashColor", hex)}
+              />
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

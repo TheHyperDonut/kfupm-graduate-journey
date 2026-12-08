@@ -57,6 +57,11 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     label: "بداية: طمّنّا",
     description: "رسالة صوتية للأهل، وردّهم يوم التخرج",
   },
+  "simple-avatar": {
+    label: "شخصية أبسط",
+    description: "رسم أنظف، ولبس الخريج غير عن لبس الخريجة حسب لبس الحفل",
+    issue: 30,
+  },
 };
 
 export type FlagName = keyof typeof FLAGS;

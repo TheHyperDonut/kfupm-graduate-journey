@@ -92,6 +92,8 @@ export interface MiiConfig {
   cap: boolean;
   sashColor: string;
   bgTint: string;
+  /** Set by the simple-avatar studio; older saved configs lack it and are inferred. */
+  gender?: "m" | "f";
 }
 
 export const SKIN_TONES = [
@@ -237,6 +239,7 @@ export function deterministicMiiForGraduate(
       cap: (seed2 & 3) !== 0,
       sashColor,
       bgTint,
+      gender: "f",
     };
   }
 
@@ -266,6 +269,7 @@ export function deterministicMiiForGraduate(
     cap,
     sashColor,
     bgTint,
+    gender: "m",
   };
 }
 
@@ -301,7 +305,119 @@ export function randomMiiConfig(gender?: Gender, collegeCode?: string): MiiConfi
     cap,
     sashColor: getCollegeColor(collegeCode),
     bgTint: BG_TINTS[rand(BG_TINTS.length)].hex,
+    gender: isFemale ? "f" : "m",
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* simple-avatar variant (issue 30): fewer choices, one wardrobe per   */
+/* gender, ceremony dress code only (white shmagh or ghutra, black     */
+/* agal; black hijab, gown, cap and college sash).                     */
+/* ------------------------------------------------------------------ */
+
+export type SimpleGender = "m" | "f";
+
+export const SIMPLE_FACE_SHAPES: { id: FaceShape; label: string }[] = [
+  { id: "oval", label: "بيضاوي" },
+  { id: "round", label: "دائري" },
+];
+
+export const SIMPLE_EYE_STYLES: { id: EyeStyle; label: string }[] = [
+  { id: "classic", label: "عادية" },
+  { id: "happy", label: "مبتسمة" },
+];
+
+export const SIMPLE_GLASSES: { id: GlassesStyle; label: string }[] = [
+  { id: "none", label: "بدون" },
+  { id: "round", label: "دائرية" },
+  { id: "rect", label: "مربعة" },
+];
+
+export const SIMPLE_BEARDS: { id: BeardStyle; label: string }[] = [
+  { id: "none", label: "بدون" },
+  { id: "trimmed", label: "خفيفة" },
+  { id: "full", label: "كاملة" },
+];
+
+export const SIMPLE_MALE_HEADWEAR: { id: Headwear; label: string }[] = [
+  { id: "shemagh-white", label: "شماغ أبيض" },
+  { id: "ghutra-white", label: "غترة بيضاء" },
+];
+
+export const SIMPLE_MALE_OUTFITS: { id: OutfitStyle; label: string }[] = [
+  { id: "bisht-black", label: "بشت أسود" },
+  { id: "bisht-brown", label: "بشت بني" },
+];
+
+export const SIMPLE_FEMALE_OUTFITS: { id: OutfitStyle; label: string }[] = [
+  { id: "gown-black", label: "رداء أسود" },
+  { id: "gown-petrol", label: "رداء بترولي" },
+];
+
+export const SIMPLE_DRESS_CODE: Record<SimpleGender, string> = {
+  m: "حسب لبس الحفل: شماغ أو غترة بيضاء مع عقال أسود.",
+  f: "حسب لبس الحفل: رداء وقبعة ووشاح، وحجاب أسود.",
+};
+
+export function genderFromProfile(gender?: Gender): SimpleGender {
+  return gender === "أنثى" ? "f" : "m";
+}
+
+/** Older configs have no gender: a hijab or long hair means the graduate is female. */
+export function inferGender(config: MiiConfig): SimpleGender {
+  if (config.gender) return config.gender;
+  return config.headwear === "hijab" || config.headwear === "long" ? "f" : "m";
+}
+
+/** Coerces any config onto the simple wardrobe for one gender, so nothing mixes. */
+export function toSimpleConfig(config: MiiConfig, gender: SimpleGender = inferGender(config)): MiiConfig {
+  const faceShape: FaceShape =
+    config.faceShape === "round" || config.faceShape === "heart" ? "round" : "oval";
+  const eyes: EyeStyle = config.eyes === "happy" ? "happy" : "classic";
+  const glasses: GlassesStyle =
+    config.glasses === "none" ? "none" : config.glasses === "round" ? "round" : "rect";
+
+  if (gender === "f") {
+    return {
+      ...config,
+      gender,
+      faceShape,
+      eyes,
+      glasses,
+      headwear: "hijab",
+      beard: "none",
+      outfit: config.outfit === "gown-petrol" ? "gown-petrol" : "gown-black",
+    };
+  }
+  return {
+    ...config,
+    gender,
+    faceShape,
+    eyes,
+    glasses,
+    headwear: config.headwear === "ghutra-white" ? "ghutra-white" : "shemagh-white",
+    beard: config.beard === "none" ? "none" : config.beard === "full" ? "full" : "trimmed",
+    outfit: config.outfit === "bisht-brown" ? "bisht-brown" : "bisht-black",
+    cap: false,
+  };
+}
+
+export function randomSimpleConfig(gender: SimpleGender, collegeCode?: string): MiiConfig {
+  const rand = <T,>(arr: readonly T[]) => arr[Math.floor(Math.random() * arr.length)];
+  const base: MiiConfig = {
+    skinTone: rand(SKIN_TONES).hex,
+    faceShape: rand(SIMPLE_FACE_SHAPES).id,
+    headwear: rand(SIMPLE_MALE_HEADWEAR).id,
+    hairColor: rand(HAIR_COLORS).hex,
+    eyes: rand(SIMPLE_EYE_STYLES).id,
+    glasses: Math.random() < 0.3 ? rand(SIMPLE_GLASSES.slice(1)).id : "none",
+    beard: rand(SIMPLE_BEARDS).id,
+    outfit: gender === "f" ? rand(SIMPLE_FEMALE_OUTFITS).id : rand(SIMPLE_MALE_OUTFITS).id,
+    cap: gender === "f" ? Math.random() < 0.75 : false,
+    sashColor: getCollegeColor(collegeCode),
+    bgTint: rand(BG_TINTS).hex,
+  };
+  return toSimpleConfig(base, gender);
 }
 
 /** Normalizes Arabic text for forgiving classmate search across hamza, taa marbuta, and diacritics. */
