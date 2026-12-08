@@ -71,7 +71,7 @@ export default function FeedbackButton() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="chamfer chamfer-sm fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] end-3 z-40 flex h-11 items-center gap-1.5 bg-petrol px-3 text-sm font-semibold text-white hover:bg-[#0b5266]"
+        className="chamfer chamfer-sm fixed bottom-[calc(8.25rem+env(safe-area-inset-bottom))] end-4 z-40 flex h-11 items-center gap-1.5 bg-petrol px-3 text-sm font-semibold text-white hover:bg-[#0b5266]"
         aria-label={t("fb.aria")}
       >
         <Icon name="chat" size={18} />
