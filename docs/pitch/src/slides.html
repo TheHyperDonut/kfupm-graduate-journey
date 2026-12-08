@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رحلة الخريج · العرض</title>
+<style>
+{{FONTS}}
+:root{
+  --green:#008540; --forest:#00573f; --petrol:#003e51; --gold:#dac961;
+  --page:#f2f4f8; --card:#ffffff; --sunk:#f6f7f9; --line:#dde1e6; --line-2:#c4cad1;
+  --ink:#21272a; --ink-2:#3f4a50; --ink-3:#66727a; --mist:#e6f3ec; --sky:#e5edf0;
+  --petrol-ink:#d7e3e7; --petrol-line:#1f5a6b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0d1b20;overflow:hidden}
+body{font-family:"IBM Plex Sans Arabic",Arial,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#viewport{position:fixed;inset:0;overflow:hidden}
+#stage{width:1920px;height:1080px;position:absolute;left:50%;top:50%;transform-origin:center center}
+.slide{position:absolute;inset:0;background:var(--page);display:none;overflow:hidden}
+.slide.active{display:block;animation:in .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes in{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:none}}
+.slide.back.active{animation-name:inback}
+@keyframes inback{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.slide.active{animation:none}}
+
+.stripe{position:absolute;top:0;left:0;right:0;height:8px;background:linear-gradient(90deg,#c6a41a 0%,#3f8f48 40%,#9bc43d 70%,#d2b83d 100%)}
+.pad{position:absolute;inset:0;padding:110px 120px 100px}
+.foot{position:absolute;bottom:44px;left:120px;right:120px;display:flex;justify-content:space-between;align-items:center;font-size:24px;color:var(--ink-3)}
+.foot .num{font-variant-numeric:tabular-nums;font-weight:600}
+.dark{background:var(--petrol);color:#fff}
+.dark .foot{color:var(--petrol-ink)}
+
+.chamfer{--c:14px;clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c))}
+.chamfer-lg{--c:28px}
+.pennant{--c:12px;clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)))}
+
+.kicker{font-size:30px;font-weight:600;color:var(--green);margin-bottom:18px}
+.dark .kicker{color:var(--gold)}
+h1{font-size:96px;line-height:1.15;font-weight:700;color:var(--petrol);letter-spacing:0}
+h2{font-size:72px;line-height:1.2;font-weight:700;color:var(--petrol)}
+.dark h1,.dark h2{color:#fff}
+.lead{font-size:38px;line-height:1.55;color:var(--ink-2);margin-top:28px;max-width:1100px}
+.dark .lead{color:var(--petrol-ink)}
+.mono{font-family:Consolas,"Courier New",monospace;direction:ltr;unicode-bidi:isolate}
+
+/* two-column with phone */
+.split{display:grid;grid-template-columns:1fr auto;gap:96px;align-items:center;height:100%}
+.phone{background:var(--petrol);padding:14px;width:430px}
+.phone img{display:block;width:100%;height:auto}
+.extras .phone img{max-height:600px;object-fit:cover;object-position:top}
+.pad.center{display:flex;flex-direction:column;justify-content:center;padding-bottom:140px}
+.center .stat .n{font-size:76px;white-space:nowrap}
+.center .stat .l{font-size:28px}
+.phone.wide{width:640px}
+.cap{font-size:24px;color:var(--ink-3);margin-top:16px;text-align:center}
+
+/* lists */
+.ticks{list-style:none;margin-top:40px;display:grid;gap:22px}
+.ticks li{font-size:34px;line-height:1.45;color:var(--ink-2);padding-right:44px;position:relative}
+.ticks li::before{content:"";position:absolute;right:0;top:.5em;width:18px;height:18px;background:var(--green);clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+.ticks b{color:var(--petrol);font-weight:700}
+
+/* slide 2 questions */
+.qs{display:flex;gap:40px;margin-top:70px}
+.q{flex:1;background:var(--card);border:2px solid var(--line);padding:56px 48px}
+.q .w{font-size:104px;font-weight:700;color:var(--petrol);line-height:1;white-space:nowrap}
+.q .s{font-size:30px;color:var(--ink-3);margin-top:22px}
+.scatter{display:flex;gap:20px;margin-top:56px;align-items:center;font-size:32px;color:var(--ink-2)}
+.chip{background:var(--sky);color:var(--petrol);padding:12px 26px;font-weight:600}
+
+/* slide 3 stations */
+.phases{display:grid;gap:26px;margin-top:44px}
+.phase .pt{font-size:26px;font-weight:600;color:var(--ink-3);margin-bottom:12px}
+.st{display:flex;flex-wrap:wrap;gap:12px}
+.st span{display:inline-flex;align-items:center;gap:12px;background:var(--card);border:2px solid var(--line);padding:10px 20px 10px 22px;font-size:28px;font-weight:600;color:var(--ink-2)}
+.st span i{font-style:normal;display:inline-grid;place-items:center;width:40px;height:40px;background:var(--petrol);color:#fff;font-size:22px;font-weight:700;--c:8px;clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c))}
+.st span.today{border-color:var(--green);color:var(--petrol)}
+.st span.today i{background:var(--green)}
+.st span em{font-style:normal;background:var(--gold);color:var(--petrol);font-size:22px;padding:2px 12px;font-weight:700}
+
+/* slide 4 facts grid */
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:44px}
+.fact{background:var(--card);border:2px solid var(--line);padding:22px 28px}
+.fact .k{font-size:24px;color:var(--ink-3)}
+.fact .v{font-size:34px;font-weight:700;color:var(--petrol);margin-top:4px}
+.quote{margin-top:34px;font-size:32px;color:var(--ink-2);border-right:6px solid var(--gold);padding-right:24px}
+
+/* stats */
+.stats{display:flex;gap:28px;margin-top:48px}
+.stat{flex:1;border-top:6px solid var(--green);background:var(--card);padding:26px 28px}
+.stat .n{font-size:68px;font-weight:700;color:var(--petrol);line-height:1.1;font-variant-numeric:tabular-nums}
+.stat .l{font-size:26px;color:var(--ink-3);margin-top:8px;line-height:1.4}
+.dark .stat{background:#0b4d61;border-top-color:var(--gold)}
+.dark .stat .n{color:#fff}
+.dark .stat .l{color:var(--petrol-ink)}
+
+/* slide 6 motion rows */
+.rows{margin-top:40px;display:grid;gap:0;border-top:2px solid var(--line)}
+.row{display:grid;grid-template-columns:520px 1fr;gap:48px;padding:22px 0;border-bottom:2px solid var(--line);align-items:baseline}
+.row .m{font-size:38px;font-weight:700;color:var(--petrol)}
+.row .why{font-size:32px;color:var(--ink-2)}
+.demo{margin-top:30px;display:inline-flex;gap:18px;align-items:center;background:var(--mist);color:var(--forest);padding:18px 30px;font-size:28px;font-weight:600}
+
+/* slide 7 extras */
+.extras{display:grid;grid-template-columns:1fr 1fr 1fr;gap:48px;height:100%;align-items:start}
+.cards{display:grid;gap:16px;margin-top:36px}
+.card{background:var(--card);border:2px solid var(--line);padding:22px 26px}
+.card .t{font-size:32px;font-weight:700;color:var(--petrol)}
+.card .d{font-size:26px;color:var(--ink-2);margin-top:6px;line-height:1.45}
+.card.hl{border-color:var(--green)}
+.big{font-size:30px;color:var(--ink-2);line-height:1.5}
+.big b{color:var(--green);font-size:44px}
+
+/* slide 9 layers */
+.layers{display:flex;gap:28px;align-items:stretch;margin-top:60px;direction:rtl}
+.layer{flex:1;background:var(--card);border:2px solid var(--line);padding:32px 34px}
+.layer .h{font-size:34px;font-weight:700;color:var(--petrol)}
+.layer .p{font-size:26px;color:var(--ink-3);margin-top:6px}
+.layer ul{list-style:none;margin-top:20px;display:grid;gap:10px}
+.layer li{font-size:25px;color:var(--ink-2)}
+.arrow{align-self:center;font-size:56px;color:var(--green);font-weight:700}
+.proof{margin-top:44px;background:var(--petrol);color:#fff;padding:30px 40px;font-size:36px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:30px}
+.proof span{color:var(--gold)}
+
+/* slide 11 scorecard */
+.score{margin-top:40px;border-top:2px solid var(--line)}
+.sr{display:grid;grid-template-columns:120px 360px 1fr 120px;gap:30px;align-items:center;padding:20px 0;border-bottom:2px solid var(--line)}
+.sr .w{font-size:44px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums}
+.sr .c{font-size:34px;font-weight:700;color:var(--petrol)}
+.sr .e{font-size:28px;color:var(--ink-2)}
+.sr .s{font-size:24px;color:var(--ink-3);text-align:left}
+
+/* slide 12 */
+.qrbox{background:#fff;padding:36px;width:460px}
+.qrbox svg{display:block;width:100%;height:auto}
+.url{font-size:40px;font-weight:600;color:#fff;margin-top:40px}
+.url2{font-size:30px;color:var(--petrol-ink);margin-top:20px}
+
+/* title */
+.title-wrap{position:absolute;inset:0;padding:0 160px;display:flex;flex-direction:column;justify-content:center}
+.title-wrap h1{font-size:150px}
+.title-wrap .sub{font-size:44px;color:var(--petrol-ink);margin-top:30px}
+.title-wrap .meta{margin-top:70px;display:flex;gap:24px;font-size:28px}
+.tag{background:#0b4d61;color:#fff;padding:12px 26px}
+.tag.gold{background:var(--gold);color:var(--petrol);font-weight:700}
+.octa{position:absolute;left:150px;top:50%;width:420px;height:420px;transform:translateY(-50%);background:var(--petrol-line);clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+.octa::before,.octa::after{content:"";position:absolute;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+.octa::before{inset:4px;background:var(--petrol)}
+.octa::after{inset:60px;background:var(--green)}
+.octa b{position:absolute;inset:0;display:grid;place-items:center;z-index:1;font-size:120px;font-weight:700;color:#fff}
+
+/* notes + hud */
+.notes{display:none}
+#notes{position:fixed;left:0;right:0;bottom:0;max-height:42vh;overflow:auto;background:#0d1b20;color:#e8eef0;border-top:2px solid var(--green);padding:18px 28px 22px;font-size:20px;line-height:1.7;display:none;z-index:5}
+#notes.on{display:block}
+#notes .hd{display:flex;justify-content:space-between;color:#9fb3ba;font-size:16px;margin-bottom:6px}
+#hint{position:fixed;left:16px;bottom:12px;color:#7d9097;font-size:14px;z-index:4;transition:opacity .4s}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+<!-- 1 -->
+<section class="slide dark" data-t="0:15">
+  <div class="stripe"></div>
+  <div class="octa"><b>57</b></div>
+  <div class="title-wrap">
+    <div class="kicker">رحلة الخريج الرقمية · الدفعة 57</div>
+    <h1>رحلتك حتى المنصة</h1>
+    <div class="sub">كل اللي يخصك، في وقته. من حالة التخرج لين تطلع من الاستاد.</div>
+    <div class="meta"><span class="tag mono">kfupm-grad-journey.kfupmtm.workers.dev</span><span class="tag gold">شغّال الحين</span></div>
+  </div>
+  <aside class="notes">السلام عليكم. كل خريج يسأل نفس الأسئلة: متى؟ وين؟ وش أسوي الحين؟ بنينا صفحة وحدة تجاوبه في وقتها، من حالة التخرج لين ما يطلع من الاستاد.</aside>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-t="0:25">
+  <div class="stripe"></div>
+  <div class="pad">
+    <div class="kicker">المشكلة</div>
+    <h2>المعلومة موجودة، بس متفرقة</h2>
+    <div class="qs">
+      <div class="q chamfer-lg chamfer"><div class="w">متى؟</div><div class="s">موعد الروب، البروفة، الحفل</div></div>
+      <div class="q chamfer-lg chamfer"><div class="w">وين؟</div><div class="s">الاستلام، الموقف، البوابة، المقعد</div></div>
+      <div class="q chamfer-lg chamfer"><div class="w">وش أسوي؟</div><div class="s">الحين، وبعدين</div></div>
+    </div>
+    <div class="scatter">الجواب اليوم موزّع بين <span class="chip pennant">الإيميلات</span><span class="chip pennant">الإعلانات</span><span class="chip pennant">القروبات</span></div>
+  </div>
+  <div class="foot"><span>تجربة المستخدم</span><span class="num">2</span></div>
+  <aside class="notes">المعلومة موجودة، بس متفرقة. الخريج يدور بين الإيميلات والإعلانات والقروبات. وهذا بالضبط اللي يقول دليل التحكيم إنه يجيب تقييم منخفض: «يضطر الخريج إلى قراءة كل شيء ليجد ما يخصه».</aside>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-t="0:35">
+  <div class="stripe"></div>
+  <div class="pad">
+    <div class="split">
+      <div>
+        <div class="kicker">الفكرة</div>
+        <h2>صفحة وحدة، 11 محطة، تفتح على محطة اليوم</h2>
+        <div class="phases">
+          <div class="phase"><div class="pt">قبل الحفل</div><div class="st"><span><i>1</i>حالة التخرج</span><span><i>2</i>موعد الزي</span><span class="today"><i>3</i>استلام الزي <em>اليوم</em></span><span><i>4</i>الدعوات</span></div></div>
+          <div class="phase"><div class="pt">البروفة والوصول</div><div class="st"><span><i>5</i>البروفة</span><span><i>6</i>المواقف</span><span><i>7</i>الحافلات</span><span><i>8</i>طريقك للبوابة</span></div></div>
+          <div class="phase"><div class="pt">داخل الاستاد وبعده</div><div class="st"><span><i>9</i>الجلوس</span><span><i>10</i>الشهادة</span><span><i>11</i>بعد الحفل</span></div></div>
+        </div>
+        <ul class="ticks">
+          <li><b>4 أسئلة بس</b> مرة وحدة: الجنس، الكلية، الدرجة، الاسم</li>
+          <li>كل محطة: <b>وش تسوي الحين</b>، وش تجيب، والموعد الجاي مع عد تنازلي</li>
+        </ul>
+      </div>
+      <div><div class="phone chamfer"><img src="img/station.jpg" alt="محطة استلام الزي على الجوال"></div><div class="cap">محطة استلام الزي، 4 أبريل</div></div>
+    </div>
+  </div>
+  <div class="foot"><span>تجربة المستخدم 30%</span><span class="num">3</span></div>
+  <aside class="notes">أربع أسئلة بس: خريج ولا خريجة، الكلية، الدرجة، الاسم. بعدها تفتح الرحلة على محطة اليوم بتوقيت الرياض. كل محطة تقول لك وش تسوي الحين، وش تجيب، ومتى الموعد الجاي، مع عد تنازلي. المحطات الجاية مقفلة لين يجي وقتها، والتنقل بالسحب أو بنقرة على أي محطة.</aside>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-t="0:30">
+  <div class="stripe"></div>
+  <div class="pad">
+    <div class="split">
+      <div>
+        <div class="kicker">مخصصة لك</div>
+        <h2>ما تشوف إلا اللي يخصك</h2>
+        <div class="facts">
+          <div class="fact chamfer"><div class="k">وين تستلم الروب</div><div class="v">مبنى 54، غرفة 004</div></div>
+          <div class="fact chamfer"><div class="k">يومك</div><div class="v">4 أبريل</div></div>
+          <div class="fact chamfer"><div class="k">بوابتك</div><div class="v">البوابة الشرقية (3)</div></div>
+          <div class="fact chamfer"><div class="k">منطقتك</div><div class="v mono" style="text-align:right">CCM-MB</div></div>
+          <div class="fact chamfer"><div class="k">دور كليتك في المسيرة</div><div class="v">2 من 6</div></div>
+          <div class="fact chamfer"><div class="k">تذاكر ضيوفك</div><div class="v">2 + دعوة البروفة</div></div>
+        </div>
+        <div class="quote">كل الكلام باللهجة السعودية: «وين أستلم الروب؟»</div>
+      </div>
+      <div><div class="phone chamfer"><img src="img/welcome.jpg" alt="شاشة الترحيب باسم الخريج"></div><div class="cap">لحظة الترحيب بعد آخر سؤال</div></div>
+    </div>
+  </div>
+  <div class="foot"><span>تجربة المستخدم · الإبداع</span><span class="num">4</span></div>
+  <aside class="notes">ما فيه نص عام. موقع الاستلام يتغير حسب جنسك، ويومك من البيانات، وبوابتك ومقعدك ودور كليتك في المسيرة. حتى النصوص في ملف المنظمين اللي فيها (seat_zone) تتحول لقيمتك أنت. وكل الكلام باللهجة السعودية: «وين أستلم الروب؟»</aside>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-t="0:45">
+  <div class="stripe"></div>
+  <div class="pad">
+    <div class="split">
+      <div>
+        <div class="kicker">الاستاد ثلاثي الأبعاد · Three.js</div>
+        <h2>تشوف مقعدك وطريقك للمنصة قبل يوم الحفل</h2>
+        <ul class="ticks">
+          <li>مبني من <b>مخطط التجليس V5</b>: المنصة غرب، الخريجات شمال، والكليات صفوف</li>
+          <li><b>«وديني لمقعدي»</b>: تكبير وتدوير لين مقعدك</li>
+          <li><b>محاكاة المسيرة</b> بكل الكليات بترتيبها، والعلامة الذهبية هي أنت</li>
+          <li>جوال ضعيف؟ يتحول <b>تلقائيًا لنسخة 2D</b> بنفس البيانات</li>
+        </ul>
+        <div class="stats">
+          <div class="stat chamfer"><div class="n">2,986</div><div class="l">مقعد بلون الكلية</div></div>
+          <div class="stat chamfer"><div class="n">4</div><div class="l">مشاهد: الوصول، المقعد، المسيرة، الخروج</div></div>
+        </div>
+      </div>
+      <div><div class="phone wide chamfer"><img src="img/stadium.jpg" alt="الاستاد ثلاثي الأبعاد مع مقعد الخريج ومحاكاة المسيرة"></div><div class="cap">ليلة الحفل، 8:30 م: محاكاة المسيرة</div></div>
+    </div>
+  </div>
+  <div class="foot"><span>الواجهة والحركة 20% · الإبداع</span><span class="num">5</span></div>
+  <aside class="notes">هنا الخريج يشوف الاستاد قبل ما يدخله. المنصة غرب، الخريجات شمال، وكل كلية بصفوفها. فيه 2,986 مقعد بلون الكلية، وزر «وديني لمقعدي». وليلة الحفل يشغّل محاكاة المسيرة بكل الكليات بترتيبها، والعلامة الذهبية هي أنت، ولما توصل المنصة تطلع لحظة احتفال. وعلى الجوال الضعيف يتحول تلقائيًا لنسخة ثنائية الأبعاد بنفس البيانات.</aside>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-t="0:25">
+  <div class="stripe"></div>
+  <div class="pad">
+    <div class="kicker">الحركة</div>
+    <h2>حركة تشرح، مو زينة</h2>
+    <div class="rows">
+      <div class="row"><div class="m">الطالب يمشي خطوة</div><div class="why">مع كل جواب في البداية، فتعرف كم باقي</div></div>
+      <div class="row"><div class="m">الانتقال بين المحطات</div><div class="why">بنفس اتجاه السحب، يمين للتالي كما يناسب العربي</div></div>
+      <div class="row"><div class="m">عد تنازلي وشريط تقدم</div><div class="why">دايم تعرف وين أنت وكم باقي على الحفل</div></div>
+      <div class="row"><div class="m">احتفال وصوت</div><div class="why">عند كل محطة تخلصها، والأكبر على المنصة</div></div>
+      <div class="row"><div class="m">تقليل الحركة</div><div class="why">لو مفعّل في جوالك، نحترمه</div></div>
+    </div>
+    <div class="demo chamfer">عرض مباشر اختياري، 60 ثانية: <span class="mono">/?date=2027-04-15T20:30</span></div>
+  </div>
+  <div class="foot"><span>الواجهة والحركة 20%</span><span class="num">6</span></div>
+  <aside class="notes">الحركة عندنا لها معنى. الطالب يمشي خطوة مع كل جواب، والانتقال بين المحطات بنفس اتجاه السحب، والاحتفال على قد الإنجاز. ولو الجهاز مفعّل تقليل الحركة، نحترمه. [اختياري: افتح الرابط على الجوال المعروض وشغّل المسيرة 60 ثانية. السكربت والخطة البديلة في docs/demo.]</aside>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-t="0:45">
+  <div class="stripe"></div>
+  <div class="pad">
+    <div class="kicker">فوق المطلوب</div>
+    <h2>أفكار نبيها في الموقع الفعلي</h2>
+    <div class="extras" style="height:auto;margin-top:36px">
+      <div class="cards" style="margin-top:0">
+        <div class="card chamfer hl"><div class="t">تذاكر الضيوف بـ QR</div><div class="d">بالاسم، توصل واتساب، والبوابة تمسحها من <span class="mono">/scan</span></div></div>
+        <div class="card chamfer"><div class="t">بطاقة دعوة للعائلة</div><div class="d">صورة جاهزة فيها الموعد والبوابة وقواعد الدخول</div></div>
+        <div class="card chamfer"><div class="t">مواعيدي في التقويم</div><div class="d">ملف .ics بمواعيدك أنت مع تذكير قبلها</div></div>
+        <div class="card chamfer"><div class="t">وضع يوم الحفل</div><div class="d">الرحلة تمشي معك ساعة بساعة</div></div>
+      </div>
+      <div><div class="phone chamfer" style="width:100%"><img src="img/ticket.jpg" alt="تذكرة ضيف برمز QR"></div><div class="cap">تذكرة ضيف (Vibook محاكى في المتصفح)</div></div>
+      <div>
+        <div class="phone chamfer" style="width:100%"><img src="img/traffic.jpg" alt="محاكاة زحمة ليلة الحفل"></div>
+        <div class="cap">محاكاة زحمة ليلة الحفل من خطط المنظمين</div>
+        <div class="big" style="margin-top:30px">طابور البوابة 2 يوصل <b>~198</b> سيارة. التصريح الرقمي من نفس التذكرة ينزله إلى <b>~7</b>.</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>الإبداع 15%</span><span class="num">7</span></div>
+  <aside class="notes">فوق المطلوب: الخريج يوزّع تذاكر ضيوفه بالاسم، كل ضيف له QR يوصله واتساب، والبوابة تمسحه من /scan. وVibook هنا محاكاة في المتصفح خلف واجهة وحدة، فالربط الحقيقي ما يغيّر أي شاشة. وسوينا محاكاة لزحمة ليلة الحفل من خطط المنظمين نفسها: البوابة 2 هي عنق الزجاجة، وطابورها يوصل حوالي 198 سيارة، والتصريح الرقمي من نفس التذكرة ينزله لحوالي 7.</aside>
+</section>
+
+<!-- 8 -->
+<section class="slide dark" data-t="0:25">
+  <div class="stripe"></div>
+  <div class="pad center">
+    <div class="kicker">كل الأجهزة</div>
+    <h2>مصمم للجوال أول</h2>
+    <div class="stats" style="margin-top:70px">
+      <div class="stat chamfer"><div class="n"><bdi dir="ltr">186 KB</bdi></div><div class="l">التحميل الأول، تقريبًا</div></div>
+      <div class="stat chamfer"><div class="n">عند الطلب</div><div class="l">Three.js ما ينزل إلا في محطات الاستاد</div></div>
+      <div class="stat chamfer"><div class="n">رسم واحد</div><div class="l">لآلاف المقاعد والخريجين (InstancedMesh)</div></div>
+      <div class="stat chamfer"><div class="n">2D تلقائي</div><div class="l">بدون WebGL، جهاز ضعيف، أو توفير البيانات</div></div>
+    </div>
+    <div class="lead" style="margin-top:60px">ملفات ثابتة على Cloudflare. الرابط شغّال الحين على الجوال والآيباد واللابتوب.</div>
+  </div>
+  <div class="foot"><span>التوافق مع الأجهزة والأداء 15%</span><span class="num">8</span></div>
+  <aside class="notes">صممناه للجوال أول. التحميل الأول تقريبًا 186 كيلوبايت، والثري دي ما ينزل إلا لما تفتح محطة الاستاد. ولو الجهاز ضعيف أو مفعّل توفير البيانات، يطلع البديل الثنائي تلقائيًا. والرابط شغال الحين، جربوه.</aside>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-t="0:25">
+  <div class="stripe"></div>
+  <div class="pad">
+    <div class="kicker">تصميم النظام</div>
+    <h2>المحتوى بيانات، مو كود</h2>
+    <div class="layers">
+      <div class="layer chamfer"><div class="h">البيانات</div><div class="p mono" style="text-align:right">public/data/*.json</div>
+        <ul><li>stations.json و mock_graduates.json كما هي من المنظمين</li><li>colleges.json، stadium.json</li><li>voice.json: صياغة اللهجة فوقها</li></ul></div>
+      <div class="arrow">←</div>
+      <div class="layer chamfer"><div class="h">المنطق</div><div class="p mono" style="text-align:right">src/lib</div>
+        <ul><li>data: تحميل من مكان واحد</li><li>personalize: دمج سجلك بالمحطات</li><li>time: توقيت الرياض ومحطة اليوم</li><li>stadium: المقاعد والمسارات</li></ul></div>
+      <div class="arrow">←</div>
+      <div class="layer chamfer"><div class="h">الواجهة</div><div class="p mono" style="text-align:right">src/components</div>
+        <ul><li>Journey، StationCard، ProgressRail</li><li>Stadium3D و Stadium2D</li><li>ticketing.ts: مزود التذاكر قابل للاستبدال</li></ul></div>
+    </div>
+    <div class="proof chamfer">غيّر موعد في stations.json، تتغير الرحلة. <span>بدون سطر كود.</span></div>
+    <div class="lead" style="font-size:30px;margin-top:26px">للربط بالموقع الفعلي: <span class="mono">NEXT_PUBLIC_DATA_URL</span> يوجّه البيانات لواجهة برمجية بنفس الصيغة.</div>
+  </div>
+  <div class="foot"><span>تصميم النظام 10%</span><span class="num">9</span></div>
+  <aside class="notes">كل المحتوى في ملفات JSON، وملفات المنظمين ما عدّلناها، صياغة اللهجة طبقة فوقها في voice.json. حتى أحجام مناطق الجلوس تنحسب من أعداد الكليات. وللربط بالموقع الفعلي: متغير واحد يوجّه البيانات لواجهة برمجية بنفس الصيغة.</aside>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-t="0:15">
+  <div class="stripe"></div>
+  <div class="pad center">
+    <div class="kicker">الجودة</div>
+    <h2>بنيناه مع مجربين حقيقيين</h2>
+    <div class="stats" style="margin-top:56px">
+      <div class="stat chamfer"><div class="n">28</div><div class="l">ملاحظة من المجربين عبر زر «ملاحظة»</div></div>
+      <div class="stat chamfer"><div class="n">17</div><div class="l">issue على GitHub من الملاحظات</div></div>
+      <div class="stat chamfer"><div class="n">5</div><div class="l">نسخ A/B نقارنها على <span class="mono">/flags/</span></div></div>
+    </div>
+    <ul class="ticks" style="margin-top:50px">
+      <li><b>README</b> يشغّله مطور جديد بأمرين: <span class="mono">npm install &amp;&amp; npm run dev</span></li>
+      <li>TypeScript، و ESLint بصفر تحذيرات، وكل تغيير عبر Pull Request</li>
+    </ul>
+  </div>
+  <div class="foot"><span>جودة الكود والتوثيق 10% · تجربة المستخدم</span><span class="num">10</span></div>
+  <aside class="notes">ما بنيناه لحالنا. فيه زر «ملاحظة» في كل صفحة، وكل ملاحظة صارت issue، والتغييرات الكبيرة نزلت كنسختين نقارن بينهم على /flags/. ومطور جديد يشغّله بأمرين من الـREADME.</aside>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-t="0:10">
+  <div class="stripe"></div>
+  <div class="pad">
+    <div class="kicker">معايير التقييم</div>
+    <h2>كيف غطينا المعايير الست</h2>
+    <div class="score">
+      <div class="sr"><div class="w">30%</div><div class="c">تجربة المستخدم</div><div class="e">تفتح على محطة اليوم، ولا تعرض إلا اللي يخصك</div><div class="s">3 · 4</div></div>
+      <div class="sr"><div class="w">20%</div><div class="c">الواجهة والحركة</div><div class="e">استاد 3D بمقعدك ومسيرتك، وحركة تشرح الخطوة</div><div class="s">5 · 6</div></div>
+      <div class="sr"><div class="w">15%</div><div class="c">الأجهزة والأداء</div><div class="e">أول تحميل <bdi dir="ltr">186 KB</bdi> تقريبًا، وبديل 2D تلقائي، ورابط حي</div><div class="s">8 · 12</div></div>
+      <div class="sr"><div class="w">15%</div><div class="c">الإبداع</div><div class="e">تذاكر QR، دعوة العائلة، محاكاة الزحمة</div><div class="s">7</div></div>
+      <div class="sr"><div class="w">10%</div><div class="c">تصميم النظام</div><div class="e">كل المحتوى JSON، وتغيير الملف يحدّث الموقع</div><div class="s">9</div></div>
+      <div class="sr"><div class="w">10%</div><div class="c">جودة الكود</div><div class="e">README بخطوتين، TypeScript، مراجعة بالـPR</div><div class="s">10</div></div>
+    </div>
+  </div>
+  <div class="foot"><span>الشريحة المرجعية لكل معيار على اليسار</span><span class="num">11</span></div>
+  <aside class="notes">باختصار، هذي المعايير الست وكيف غطيناها. [وقفة قصيرة، وبعدها التالي.]</aside>
+</section>
+
+<!-- 12 -->
+<section class="slide dark" data-t="0:05">
+  <div class="stripe"></div>
+  <div class="pad">
+    <div class="split">
+      <div>
+        <div class="kicker">جربوها الحين</div>
+        <h1>امسحوا الرمز بجوالاتكم</h1>
+        <div class="url mono">kfupm-grad-journey.kfupmtm.workers.dev</div>
+        <div class="url2">ليلة الحفل مباشرة: <span class="mono">/?date=2027-04-15T20:30</span></div>
+        <div class="lead" style="margin-top:60px">شكرًا لكم.</div>
+      </div>
+      <div class="qrbox chamfer-lg chamfer">{{QR}}</div>
+    </div>
+  </div>
+  <div class="foot"><span>رحلة الخريج الرقمية · الدفعة 57</span><span class="num">12</span></div>
+  <aside class="notes">امسحوا الرمز وجربوها على جوالاتكم الحين. ولو تبون تشوفون ليلة الحفل، الرابط الثاني يوديكم لها مباشرة. شكرًا لكم.</aside>
+</section>
+
+</div></div>
+<div id="notes"><div class="hd"><span id="nh"></span><span id="clock"></span></div><div id="nt"></div></div>
+<div id="hint">→ التالي · ← السابق · F ملء الشاشة · N الملاحظات</div>
+<script>
+(function(){
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var stage=document.getElementById('stage'), notes=document.getElementById('notes');
+  var i=0, t0=null;
+  function fit(){var s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform='translate(-50%,-50%) scale('+s+')';}
+  function show(n,back){
+    n=Math.max(0,Math.min(slides.length-1,n));
+    slides[i].classList.remove('active','back');
+    i=n; var el=slides[i];
+    el.classList.toggle('back',!!back); el.classList.add('active');
+    var nt=el.querySelector('.notes');
+    document.getElementById('nt').textContent=nt?nt.textContent:'';
+    document.getElementById('nh').textContent='الشريحة '+(i+1)+' من '+slides.length+' · المدة '+(el.dataset.t||'');
+    try{history.replaceState(null,'','#'+(i+1));}catch(e){}
+  }
+  function next(){if(t0===null)t0=Date.now();show(i+1,false);}
+  function prev(){show(i-1,true);}
+  addEventListener('keydown',function(e){
+    var k=e.key;
+    if(k==='ArrowRight'||k==='ArrowDown'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();next();}
+    else if(k==='ArrowLeft'||k==='ArrowUp'||k==='PageUp'||k==='Backspace'){e.preventDefault();prev();}
+    else if(k==='Home'){show(0,true);}
+    else if(k==='End'){show(slides.length-1,false);}
+    else if(k==='f'||k==='F'){if(!document.fullscreenElement){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}else{document.exitFullscreen();}}
+    else if(k==='n'||k==='N'){notes.classList.toggle('on');}
+  });
+  document.getElementById('viewport').addEventListener('click',function(e){ if(e.shiftKey)prev(); else next(); });
+  var sx=null;
+  addEventListener('touchstart',function(e){sx=e.touches[0].clientX;},{passive:true});
+  addEventListener('touchend',function(e){if(sx===null)return;var dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50){dx<0?next():prev();}sx=null;});
+  setInterval(function(){var c=document.getElementById('clock');if(t0===null){c.textContent='0:00';return;}var s=Math.floor((Date.now()-t0)/1000);c.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');},500);
+  setTimeout(function(){document.getElementById('hint').style.opacity='0';},6000);
+  addEventListener('resize',fit); fit();
+  addEventListener('hashchange',function(){var n=parseInt(location.hash.slice(1),10);if(!isNaN(n)&&n-1!==i)show(n-1,n-1<i);});
+  var h=parseInt(location.hash.slice(1),10); show(isNaN(h)?0:h-1,false);
+})();
+</script>
+</body>
+</html>
