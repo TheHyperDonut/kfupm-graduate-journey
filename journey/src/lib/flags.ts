@@ -60,6 +60,8 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
   "map-drone": {
     label: "خريطة تصوير درون",
     description: "خريطة وحدة واقعية للحرم والاستاد بشمس العصر، والكاميرا تطير مثل الدرون لموقفك وباصك وبوابتك ومقعدك",
+    issue: 32,
+    defaultOn: true,
   },
   "simple-avatar": {
     label: "شخصية أبسط",
