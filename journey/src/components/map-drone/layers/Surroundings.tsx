@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { CampusCtx } from "../types";
 import { hash, lerpHex } from "./build/geom";
-import { palmCrown, palmTrunk } from "./build/palm";
+import { PALM_H } from "./build/palm";
 
 /**
  * Generated city around the campus, so a drone shot never shows the edge of the model:
@@ -20,7 +20,7 @@ const ROAD = 14;
 /** Filler reaches this far from the campus centre; the haze hides what is beyond. */
 const REACH = 1700;
 /** Cars and palms only nearer than this (the far ones are sub-pixel anyway). */
-const DETAIL = 1050;
+const DETAIL = 820;
 /** Gap kept clear around campus.bounds. */
 const CLEAR = 12;
 
@@ -73,10 +73,10 @@ function build(b: CampusCtx["campus"]["bounds"]) {
     if (Math.hypot((ax + bx) / 2 - cx, (ay + by) / 2 - cy) < DETAIL) {
       const nx = -uy;
       const ny = ux;
-      for (let s = 10; s < len - 10; s += 16) {
+      for (let s = 10; s < len - 10; s += 24) {
         for (const side of [-1, 1]) {
           const k = hash(Math.round(ax + s * ux), Math.round(ay + s * uy) * 7 + side);
-          if (k < 0.35) continue;
+          if (k < 0.45) continue;
           const off = (w / 2 + 3) * side;
           palms.push({ x: ax + ux * s + nx * off, z: -(ay + uy * s + ny * off), s: 0.8 + k * 0.4, r: k * 6.28 });
         }
@@ -214,6 +214,8 @@ function build(b: CampusCtx["campus"]["bounds"]) {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
+/** Atmosphere skips casting for these: thousands of tiny far props in the shadow pass cost more than they show. */
+const NO_SHADOW = { droneNoCast: true };
 
 export default function Surroundings({ ctx }: { ctx: CampusCtx }) {
   const { campus, palette: p } = ctx;
@@ -227,7 +229,14 @@ export default function Surroundings({ ctx }: { ctx: CampusCtx }) {
     box.translate(0, 0.5, 0);
     const car = new THREE.BoxGeometry(1, 1, 1);
     car.translate(0, 0.5, 0);
-    return { flat, box, car, trunk: palmTrunk(), crown: palmCrown() };
+    // backdrop palms are seen from far away: a 4-sided trunk and a flattened 20-face crown
+    // (about 30 triangles instead of 220) keep thousands of them cheap
+    const trunk = new THREE.CylinderGeometry(0.2, 0.32, PALM_H, 4, 1, true);
+    trunk.translate(0, PALM_H / 2, 0);
+    const crown = new THREE.IcosahedronGeometry(2.7, 0);
+    crown.scale(1, 0.38, 1);
+    crown.translate(0.3, PALM_H - 0.2, 0);
+    return { flat, box, car, trunk, crown };
   }, []);
   useEffect(() => () => Object.values(geo).forEach((g) => g.dispose()), [geo]);
 
@@ -335,11 +344,11 @@ export default function Surroundings({ ctx }: { ctx: CampusCtx }) {
       {n.marks.length > 0 && <instancedMesh key={`mk${n.marks.length}`} ref={refs.mark} args={[geo.flat, mats.mark, n.marks.length]} />}
       {n.buildings.length > 0 && <instancedMesh key={`bd${n.buildings.length}`} ref={refs.building} args={[geo.box, mats.building, n.buildings.length]} />}
       {n.caps.length > 0 && <instancedMesh key={`cp${n.caps.length}`} ref={refs.cap} args={[geo.box, mats.cap, n.caps.length]} />}
-      {n.cars.length > 0 && <instancedMesh key={`cr${n.cars.length}`} ref={refs.car} args={[geo.car, mats.car, n.cars.length]} />}
+      {n.cars.length > 0 && <instancedMesh key={`cr${n.cars.length}`} ref={refs.car} args={[geo.car, mats.car, n.cars.length]} userData={NO_SHADOW} />}
       {n.palms.length > 0 && (
         <>
-          <instancedMesh key={`tk${n.palms.length}`} ref={refs.trunk} args={[geo.trunk, mats.trunk, n.palms.length]} />
-          <instancedMesh key={`cn${n.palms.length}`} ref={refs.crown} args={[geo.crown, mats.leaf, n.palms.length]} />
+          <instancedMesh key={`tk${n.palms.length}`} ref={refs.trunk} args={[geo.trunk, mats.trunk, n.palms.length]} userData={NO_SHADOW} />
+          <instancedMesh key={`cn${n.palms.length}`} ref={refs.crown} args={[geo.crown, mats.leaf, n.palms.length]} userData={NO_SHADOW} />
         </>
       )}
     </group>
