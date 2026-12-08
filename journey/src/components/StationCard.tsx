@@ -11,6 +11,7 @@ import type { AppData, Station } from "@/lib/types";
 import StationVisual from "./visuals/StationVisual";
 import RobeAlbum from "./album/RobeAlbum";
 import MemoryBoard from "./board/MemoryBoard";
+import SafeBoundary from "./ui/SafeBoundary";
 import { graduateFor } from "@/lib/social";
 import { setSimulatedTime } from "@/lib/useNow";
 import { t, tr } from "@/lib/i18n";
@@ -134,7 +135,12 @@ export default function StationCard({ data, me, station: s, total, now, done, on
           if ((e.target as HTMLElement).closest("canvas,[data-no-swipe]")) e.stopPropagation();
         }}
       >
-        <StationVisual data={data} me={me} station={s} now={now} />
+        <SafeBoundary
+          resetKey={`${s.id}:${Math.floor(+now / 3_600_000)}`}
+          fallback={<p className="chamfer bg-sand px-4 py-6 text-center text-sm text-ink2">ما قدرنا نعرض هالجزء الحين. غيّر المحطة أو التاريخ ويرجع.</p>}
+        >
+          <StationVisual data={data} me={me} station={s} now={now} />
+        </SafeBoundary>
       </div>
 
       <div className="grid gap-x-8 gap-y-6 px-5 pb-6 pt-5 sm:px-7 md:grid-cols-[1.15fr_1fr]">
