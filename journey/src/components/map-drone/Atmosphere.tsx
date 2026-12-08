@@ -195,7 +195,7 @@ export default function Atmosphere({ p, night, shadowSize }: { p: CampusPalette;
 
     // haze: clear near the subject, thickening toward the horizon; scales with altitude
     fog.near = dist * 1.05;
-    fog.far = dist * 6 + 900;
+    fog.far = dist * 4.5 + 750;
     dome.current?.position.copy(camera.position);
   });
 

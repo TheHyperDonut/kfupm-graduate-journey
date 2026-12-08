@@ -1,0 +1,27 @@
+/* satellite drone map (flag map-satellite). Flat cards, hairline borders, 13px minimum. */
+.sat-map .maplibregl-ctrl-attrib,
+.sat-map .maplibregl-ctrl-attrib a {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.sat-map .maplibregl-ctrl-attrib.maplibregl-compact {
+  max-width: calc(100% - 24px);
+}
+.sat-label {
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 5px 9px;
+  color: #003e51;
+  background: #ffffff;
+  border: 1px solid #d5dbe0;
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+}
+.sat-label-me {
+  font-size: 14px;
+  color: #ffffff;
+  background: #003e51;
+  border-color: #003e51;
+}
