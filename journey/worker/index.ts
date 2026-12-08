@@ -2,8 +2,8 @@
  * Cloudflare Worker in front of the static site.
  * - Everything except /api/* is served straight from the static export (journey/out).
  * - /api/feedback stores tester feedback in Workers KV so the team can read it at /feedback.
- * - /api/messages stores a guest's message to the graduate (written on /ticket, shown at the
- *   end of the journey). Same KV namespace, "msg:" prefix.
+ * - /api/messages stores a message to the graduate (written on /ticket or the /board invite page,
+ *   shown after the ceremony). Same KV namespace, "msg:" prefix; an attached photo sits under "msgimg:".
  */
 
 interface KV {
@@ -43,6 +43,19 @@ const worker = {
 
     if (url.pathname === "/api/health") return json({ ok: true, feedback: !!env.FEEDBACK });
 
+    if (url.pathname === "/api/messages/photo") {
+      const kv = env.FEEDBACK;
+      if (!kv) return json({ error: "storage is not configured" }, 503);
+      const o = clip(url.searchParams.get("owner"), 80);
+      const id = (clip(url.searchParams.get("id"), 40) ?? "").replace(/[^\w-]/g, "");
+      if (!o || !id) return json({ error: "owner and id required" }, 400);
+      const data = await kv.get(`msgimg:${o}:${id}`);
+      const m = data?.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+      if (!m) return json({ error: "not found" }, 404);
+      const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+      return new Response(bytes, { headers: { "content-type": m[1], "cache-control": "public, max-age=31536000, immutable" } });
+    }
+
     if (url.pathname === "/api/messages") {
       const kv = env.FEEDBACK;
       if (!kv) return json({ error: "storage is not configured" }, 503);
@@ -56,11 +69,14 @@ const worker = {
           return json({ error: "bad json" }, 400);
         }
         const o = clip(body.owner, 80);
-        const text = clip(body.text, 280);
+        const text = clip(body.text, 500);
         const from = clip(body.from, 60) || "ضيف";
         const id = (clip(body.id, 40) || crypto.randomUUID().slice(0, 12)).replace(/[^\w-]/g, "");
         if (!o || !text) return json({ error: "empty" }, 400);
-        const item = { id, owner: o, from, text, at: new Date().toISOString() };
+        // optional photo: a small JPEG data URL, compressed in the browser; kept apart so lists stay light
+        const photo = typeof body.photo === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(body.photo) && body.photo.length <= 700_000 ? body.photo : undefined;
+        const item = { id, owner: o, from, text, at: new Date().toISOString(), ...(photo ? { photo: true } : {}) };
+        if (photo) await kv.put(`msgimg:${o}:${id}`, photo);
         await kv.put(`msg:${o}:${id}`, JSON.stringify(item));
         return json({ ok: true, id });
       }
