@@ -114,6 +114,7 @@ const STRINGS = {
   "st.markDone": { ar: "خلّصت هالمحطة", en: "Mark station done" },
   "st.isDone": { ar: "خلّصتها", en: "Done" },
   "st.unlocks": { ar: "تنفتح {when}", en: "Opens {when}" },
+  "st.previewDay": { ar: "وريني إياها يوم تنفتح", en: "Show me it on its day" },
 
   // countdown
   "cd.now": { ar: "حان الموعد", en: "It's time" },
