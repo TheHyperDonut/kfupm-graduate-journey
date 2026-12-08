@@ -67,6 +67,10 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     label: "خريطة الحرم الحقيقية",
     description: "صور Google ثلاثية الأبعاد للحرم والاستاد، والكاميرا تطير مثل الدرون لموقفك وباصك وبوابتك ومقعدك",
   },
+  "map-satellite": {
+    label: "خريطة الأقمار الصناعية",
+    description: "صورة جوية حقيقية للحرم والاستاد، والكاميرا تطير مثل الدرون من الموقف لين الطلعة",
+  },
   "simple-avatar": {
     label: "شخصية أبسط",
     description: "رسم أنظف، ولبس الخريج غير عن لبس الخريجة حسب لبس الحفل",
