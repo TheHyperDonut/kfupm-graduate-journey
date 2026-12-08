@@ -447,6 +447,15 @@ export default function IntroE({ stage, step, female = false, color, onDone }: G
     "--college": color ?? GREEN,
     "--played": 0.12 + index * 0.21,
   };
+  // one memory per onboarding step, each with its own line; the last one is home's voice note
+  const lines: { small: string; big: [string, string] }[] = [
+    { small: "من البيت، أول يوم", big: ["درب", "السلامة."] },
+    { small: "السنة التحضيرية", big: ["وين", "القاعة؟"] },
+    { small: "الساعة ٣ الفجر", big: ["بكرة", "الميجر!"] },
+    { small: "مشروع التخرّج", big: ["سلّمناه", "أخيرًا."] },
+    { small: "من البيت، قبل الحفل", big: [female ? "إذا وصلتي،" : "إذا وصلت،", female ? "طمّنينا." : "طمّنّا."] },
+  ];
+  const line = lines[Math.min(index, lines.length - 1)];
   const memories = [
     { name: "home", picture: <Doorway /> },
     { name: "gate", picture: <CampusGate /> },
@@ -489,15 +498,15 @@ export default function IntroE({ stage, step, female = false, color, onDone }: G
       <g direction="rtl" textAnchor="start">
         <g className="ge-family">
           <text x="428" y="55" fontSize="19" fill="#3F4A50">
-            من البيت، أول يوم
+            {line.small}
           </text>
           <path d="M409 68H428" stroke="#DAC961" strokeWidth="2" />
           <g fill="#003E51" fontSize="36" fontWeight="650">
             <text x="428" y="113">
-              {known ? (female ? "إذا وصلتي،" : "إذا وصلت،") : "درب"}
+              {line.big[0]}
             </text>
             <text x="428" y="159">
-              {known ? (female ? "طمّنينا." : "طمّنّا.") : "السلامة."}
+              {line.big[1]}
             </text>
           </g>
           <g stroke="#DDE1E6" strokeWidth="2.8" strokeLinecap="round">
