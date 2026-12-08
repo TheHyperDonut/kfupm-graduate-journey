@@ -1,0 +1,40 @@
+{
+  "note": "SKELETON: replaced by the geography pass. Metres, x east, y north, stadium centre at 0,0.",
+  "attribution": "© OpenStreetMap contributors",
+  "bounds": { "x0": -420, "x1": 420, "y0": -360, "y1": 320 },
+  "buildings": [],
+  "roads": [],
+  "lots": [
+    { "id": "P54", "label": "مواقف 54", "en": "Lot 54", "polygon": [{ "x": 148, "y": -86 }, { "x": 192, "y": -86 }, { "x": 192, "y": -46 }, { "x": 148, "y": -46 }] },
+    { "id": "P60", "label": "مواقف 60", "en": "Lot 60", "polygon": [{ "x": -95, "y": -153 }, { "x": 15, "y": -153 }, { "x": 15, "y": -103 }, { "x": -95, "y": -103 }] },
+    { "id": "P59", "label": "مواقف 59", "en": "Lot 59", "polygon": [{ "x": -225, "y": 70 }, { "x": -155, "y": 70 }, { "x": -155, "y": 130 }, { "x": -225, "y": 130 }] },
+    { "id": "P71", "label": "مواقف الخريجين P71", "en": "Graduates' lot P71", "polygon": [{ "x": 230, "y": -40 }, { "x": 320, "y": -40 }, { "x": 320, "y": 30 }, { "x": 230, "y": 30 }] },
+    { "id": "P74", "label": "مواقف P74", "en": "Lot P74", "polygon": [{ "x": 230, "y": 60 }, { "x": 320, "y": 60 }, { "x": 320, "y": 120 }, { "x": 230, "y": 120 }] },
+    { "id": "P1", "label": "مواقف مدارس الجامعة", "en": "University schools lot", "polygon": [{ "x": -300, "y": -260 }, { "x": -200, "y": -260 }, { "x": -200, "y": -190 }, { "x": -300, "y": -190 }] },
+    { "id": "سكن-ذكر", "label": "مواقف سكن الطلاب", "en": "Student housing lot", "polygon": [{ "x": 120, "y": 200 }, { "x": 220, "y": 200 }, { "x": 220, "y": 260 }, { "x": 120, "y": 260 }] },
+    { "id": "سكن-أنثى", "label": "مواقف سكن الطالبات", "en": "Female housing lot", "polygon": [{ "x": -330, "y": -60 }, { "x": -250, "y": -60 }, { "x": -250, "y": 0 }, { "x": -330, "y": 0 }] }
+  ],
+  "stops": [
+    { "id": "303", "label": "محطة 303", "en": "Stop 303", "x": 225, "y": -55 },
+    { "id": "P1-stop", "label": "باصات الطالبات", "en": "Female buses", "x": -250, "y": -185 },
+    { "id": "stadium-drop-male", "label": "نزول الباص", "en": "Bus drop-off", "x": 150, "y": -110 },
+    { "id": "stadium-drop-female", "label": "نزول الباص", "en": "Bus drop-off", "x": 95, "y": -135 }
+  ],
+  "busRoutes": [
+    { "id": "male", "groups": ["male-commuter", "male-resident"], "from": "303", "to": "stadium-drop-male", "path": [{ "x": 225, "y": -55 }, { "x": 225, "y": -110 }, { "x": 150, "y": -110 }] },
+    { "id": "female", "groups": ["female-commuter", "female-resident"], "from": "P1-stop", "to": "stadium-drop-female", "path": [{ "x": -250, "y": -185 }, { "x": -250, "y": -170 }, { "x": 95, "y": -170 }, { "x": 95, "y": -135 }] }
+  ],
+  "palms": [],
+  "lawns": [],
+  "plazas": [],
+  "driveIn": {},
+  "walkFromStop": {
+    "stadium-drop-male": [{ "x": 150, "y": -110 }, { "x": 160, "y": -101 }],
+    "stadium-drop-female": [{ "x": 95, "y": -135 }, { "x": 98, "y": -120 }]
+  },
+  "meeting": {
+    "ذكر": { "x": -125, "y": -40, "label": "نقطة لقاء الأهل", "en": "Family meeting point" },
+    "أنثى": { "x": 128, "y": -30, "label": "نقطة لقاء الأهل", "en": "Family meeting point" }
+  },
+  "landmarks": []
+}
