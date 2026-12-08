@@ -23,8 +23,6 @@ interface Props {
   data: AppData;
   me: Me;
   station: Station;
-  /** stations in the journey as shown (variants can merge some) */
-  total: number;
   now: Date;
 
   done: boolean;
@@ -39,7 +37,7 @@ interface Props {
 
 const fade = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { duration: 0.2 } } };
 
-export default function StationCard({ data, me, station: s, total, now, done, onToggleDone, locked = false, preview = false, waitFor, onGoTo }: Props) {
+export default function StationCard({ data, me, station: s, now, done, onToggleDone, locked = false, preview = false, waitFor, onGoTo }: Props) {
   const status = stationStatus(s, now);
   const fill = (t: string) => fillTokens(t, me, (iso) => formatDay(parseRiyadh(iso)));
   const details = stationDetails(s, me, data);
@@ -77,11 +75,8 @@ export default function StationCard({ data, me, station: s, total, now, done, on
   return (
     <motion.article variants={fade} initial="hidden" animate="show" className={`${card} overflow-hidden`}>
       <header className="px-5 pb-4 pt-5 sm:px-7 sm:pt-6">
-        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px]">
           <span className="chamfer chamfer-sm grid h-8 w-8 place-items-center bg-petrol text-sm font-bold text-white">{s.order}</span>
-          <span className="text-ink3">
-            {t("st.position", { phase: s.phase, n: s.order, total })}
-          </span>
           {locked && (
             <span className="inline-flex items-center gap-1 rounded-sm bg-sunk px-1.5 py-0.5 font-semibold text-ink3">
               <Icon name="lock" size={14} />
@@ -102,7 +97,6 @@ export default function StationCard({ data, me, station: s, total, now, done, on
           )}
         </div>
         <h2 className="text-[26px] font-bold leading-snug text-petrol sm:text-[32px]">{s.question}</h2>
-        <p className="mt-1 text-sm text-ink3">{s.title}</p>
         {locked && waitFor && (
           <motion.div
             initial={{ opacity: 0, y: -4 }}
