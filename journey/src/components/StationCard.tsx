@@ -11,6 +11,7 @@ import type { AppData, Station } from "@/lib/types";
 import StationVisual from "./visuals/StationVisual";
 import RobeAlbum from "./album/RobeAlbum";
 import { graduateFor } from "@/lib/social";
+import { setSimulatedTime } from "@/lib/useNow";
 import { t, tr } from "@/lib/i18n";
 import { useFlag } from "@/lib/flags";
 import Icon from "./ui/Icon";
@@ -359,6 +360,11 @@ function Locked({ station: s, now }: { station: Station; now: Date }) {
       <p className="text-lg font-bold text-petrol">{t("st.unlocks", { when: formatDayTime(opens) })}</p>
       <p className="text-sm font-medium text-ink3">{relativeLabel(opens, now)}</p>
       <p className="mx-auto mt-3 max-w-sm text-sm text-ink2">{s.summary}</p>
+      {/* One tap to see the station as it will be on its day (judges open the site months early). */}
+      <button type="button" onClick={() => setSimulatedTime(opens)} className={`${btnSecondary} mt-5`}>
+        <Icon name="calendar" size={18} />
+        {t("st.previewDay")}
+      </button>
     </div>
   );
 }
