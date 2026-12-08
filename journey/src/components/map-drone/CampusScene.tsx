@@ -98,7 +98,8 @@ function CampusScene({
       dpr={dpr}
       shadows={{ type: PCFShadowMap }}
       camera={{ position: [420, 360, 260], fov: 42, near: 2, far: 5000 }}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      // log depth: the flat ground layers sit cm apart and z-fight into flicker otherwise
+      gl={{ antialias: true, powerPreference: "high-performance", logarithmicDepthBuffer: true }}
     >
       <PerformanceMonitor
         bounds={() => [38, 58]}
