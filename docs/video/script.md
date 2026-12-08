@@ -70,9 +70,9 @@ Type "أبوي", issue the ticket, then cut to phone B on `/scan/` showing the a
 
 ## S9 · 1:46–2:04 · The march
 
-> **AR:** وليلة الحفل، تعيش المسيرة قبل لا تمشيها. العلامة الذهبية هي أنت، لين توصل المنصة… وتشوف اسمك على الشاشة.
+> **AR:** وليلة الحفل، تعيش المسيرة قبل لا تمشيها. العلامة الذهبية هي أنت، لين تمر كليتك قدّام المنصة… وتشوف اسمك على الشاشة.
 >
-> **EN:** On the night, you live the march before you walk it. The gold marker is you, all the way to the stage, and your name on the screen.
+> **EN:** On the night, you live the march before you walk it. The gold marker is you, as your college passes the stage, and your name on the screen.
 
 Let the "مبروك عبدالله البقمي" stage screen breathe for 2 seconds with no voice.
 
@@ -92,9 +92,9 @@ Land on "مبروك يا بطل، فخورين فيك · أمي". Pause the voic
 
 ## S12 · 2:26–2:30 · End card
 
-> **AR:** رحلة الخريج. من الترشيح لين المنصة.
+> **AR:** رحلة الخريج. من الترشيح لين المسيرة.
 >
-> **EN:** The Graduate Journey. From nomination to the stage.
+> **EN:** The Graduate Journey. From nomination to the procession.
 
 On screen: KFUPM green stripe, the live link, "الدفعة 57".
 

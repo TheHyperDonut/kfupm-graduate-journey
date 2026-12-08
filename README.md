@@ -2,7 +2,7 @@
 
 # رحلة الخريج الرقمية · الدفعة 57
 
-**موقع جوال يمشي مع الخريج محطةً بمحطة، من التحقق من تخرجه حتى يمشي على المنصة ويستلم شهادته.**
+**موقع جوال يمشي مع الخريج محطةً بمحطة، من التحقق من تخرجه لين يمشي في مسيرة الحفل.**
 
 هاكاثون تطوير حفل التخرج، جامعة الملك فهد للبترول والمعادن · المسار التقني «رحلة الخريج الرقمية» · 6–8 ديسمبر 2026
 
@@ -30,7 +30,7 @@
 
 صفحة واحدة تعرف مين أنت وتعرف كم الساعة. تسألك **أربعة أسئلة مرة وحدة** (الجنس، الكلية، الدرجة، الاسم)، وبعدها:
 
-- **تفتح على محطة اليوم** بتوقيت الرياض، من إحدى عشرة محطة: حالة التخرج، موعد الزي، استلام الزي، الدعوات، البروفة، المواقف، الحافلات، الطريق إلى البوابة، الجلوس، الشهادة، وبعد الحفل.
+- **تفتح على محطة اليوم** بتوقيت الرياض، من إحدى عشرة محطة: حالة التخرج، موعد الزي، استلام الزي، الدعوات، البروفة، المواقف، الحافلات، الطريق إلى البوابة، الجلوس، المسيرة، وبعد الحفل.
 - **تعرض اللي يخصك أنت بس**: مبنى استلامك وغرفته ويومك، تذاكر ضيوفك، موقفك، باصك، بوابتك، صفك ومقعدك، ودور كليتك في المسيرة.
 - **كل محطة تقول لك ثلاثة أشياء**: وش تسوي الحين، وش تجيب معك، ومتى الموعد الجاي (مع عدّ تنازلي).
 - **تريك مكانك في استاد ثلاثي الأبعاد** فيه 2,986 مقعدًا، وتمشّيك من البوابة إلى مقعدك، ثم **تحاكي المسيرة** كلها والعلامة الذهبية هي أنت.
@@ -53,7 +53,7 @@
 <tr>
 <td align="center"><img src="docs/submission/img/05-buses.jpg" width="190" alt=""><br><b>الحافلات</b><br>من وين تركب ووين تنزل، وأول وآخر باص<br><a href="https://kfupm-grad-journey.kfupmtm.workers.dev/?date=2027-04-15T16:00">?date=2027-04-15T16:00</a></td>
 <td align="center"><img src="docs/submission/img/06-seating-3d.jpg" width="190" alt=""><br><b>الجلوس</b><br>استاد ثلاثي الأبعاد، منطقة كليتك ومقعدك، وزر «وصّلني لمقعدي»</td>
-<td align="center"><img src="docs/submission/img/07-procession.jpg" width="190" alt=""><br><b>المسيرة والشهادة</b><br>محاكاة المسيرة بكل الكليات بترتيبها، و«أنت» علامة ذهبية<br><a href="https://kfupm-grad-journey.kfupmtm.workers.dev/?date=2027-04-15T20:30">?date=2027-04-15T20:30</a></td>
+<td align="center"><img src="docs/submission/img/07-procession.jpg" width="190" alt=""><br><b>المسيرة</b><br>محاكاة المسيرة بكل الكليات بترتيبها، و«أنت» علامة ذهبية<br><a href="https://kfupm-grad-journey.kfupmtm.workers.dev/?date=2027-04-15T20:30">?date=2027-04-15T20:30</a></td>
 <td align="center"><img src="docs/submission/img/09-gate-scanner.jpg" width="190" alt=""><br><b>ماسح البوابة</b><br>كاميرا تقرأ QR الضيف وتسجّل وصوله<br><a href="https://kfupm-grad-journey.kfupmtm.workers.dev/scan/">/scan/</a></td>
 </tr>
 </table>
@@ -123,8 +123,9 @@
 | `calm-intro` | بطاقة ثابتة بلون الكلية بدل مشية الخريج في البداية |
 | `lean` | يخفي سباق الكليات وألبوم الروب |
 | `secure-login` | دخول بالرقم الجامعي ورمز لمرة واحدة (تجريبي) بدل قائمة الأسماء، كما سيكون في الموقع الفعلي |
-| `merged-stations` | موعد الزي واستلامه بمحطة وحدة، والبوابة مع المقعد بخريطة وحدة |
-| `merged-transport` | المواقف والباصات بصفحة وحدة حسب جنسك وسكنك |
+| `simple-avatar` | شخصية أبسط، ولبس الخريج غير عن لبس الخريجة حسب لبس الحفل |
+| `intro-a` إلى `intro-e` | خمس تصاميم مسطحة لبداية التسجيل وشاشة الترحيب بدل مشية الخريج |
+| `feedback-button` | زر «ملاحظة» العائم (مفعّل افتراضيًا للمختبرين) |
 
 ---
 
@@ -259,7 +260,7 @@ Ceremony information used to reach graduates scattered across emails, announceme
 ## Solution
 
 One page that knows who you are and what time it is. It asks four questions once (gender, college, degree, name). Then it:
-- **opens on today's station** (Riyadh time), out of 11: graduation status, gown date, gown pickup, invitations, rehearsal, parking, buses, route to the gate, seating, certificate, after the ceremony;
+- **opens on today's station** (Riyadh time), out of 11: graduation status, gown date, gown pickup, invitations, rehearsal, parking, buses, route to the gate, seating, the procession, after the ceremony;
 - **shows only what applies to you**: your pickup room and day, your guest tickets, parking, bus, gate, row and seat, and your college's place in the procession;
 - tells you, at every station, **what to do now, what to bring, and what comes next** (with a countdown);
 - shows your seat in a **3D stadium** (2,986 instanced seats), walks you from the gate to it, and **simulates the whole procession** with you marked in gold.
