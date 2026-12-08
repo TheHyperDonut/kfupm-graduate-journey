@@ -14,6 +14,7 @@ import CampusExtras from "../campus/CampusExtras";
 
 // lazy: the campus scene and its data load only when a place station opens
 const CampusView = dynamic(() => import("../campus/CampusView"), { ssr: false });
+const DroneView = dynamic(() => import("../map-drone/CampusView"), { ssr: false });
 const Google3DView = dynamic(() => import("../map-google3d/Google3DView"), { ssr: false });
 
 const CAMPUS_SHOTS: Record<string, ShotId> = {
@@ -35,12 +36,28 @@ export interface VisualProps {
 /** Picks the illustration for a station; unknown stations get none. */
 export default function StationVisual(props: VisualProps) {
   const campus3d = useFlag("campus-3d");
+  const drone = useFlag("map-drone");
   const google3d = useFlag("map-google3d");
   const shot = CAMPUS_SHOTS[props.station.id];
-  if ((campus3d || google3d) && shot)
+  // the Google map shows the drone map itself when there is no key
+  if (google3d && shot)
     return (
       <div className="space-y-3">
-        {google3d ? <Google3DView {...props} shot={shot} /> : <CampusView {...props} shot={shot} />}
+        <Google3DView {...props} shot={shot} />
+        <CampusExtras {...props} shot={shot} />
+      </div>
+    );
+  if (drone && shot)
+    return (
+      <div className="space-y-3">
+        <DroneView {...props} shot={shot} />
+        <CampusExtras {...props} shot={shot} />
+      </div>
+    );
+  if (campus3d && shot)
+    return (
+      <div className="space-y-3">
+        <CampusView {...props} shot={shot} />
         <CampusExtras {...props} shot={shot} />
       </div>
     );

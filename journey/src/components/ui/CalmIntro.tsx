@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef } from "react";
 import type { IconName } from "@/lib/icons";
 import Icon from "./Icon";
+import { useLang } from "@/lib/i18n";
 import type { GradWalkProps } from "./GradWalk";
 
 const STEPS: IconName[] = ["person", "cap", "certificate", "sealCheck"];
@@ -17,6 +18,7 @@ export default function CalmIntro({ stage, step = 0, female = false, color = "#0
   const reduce = useReducedMotion();
   const graduate = stage === "graduate";
   // onboarding step 1 is the first question, so answered = step - 1
+  const en = useLang() === "en";
   const filled = graduate ? STEPS.length : Math.max(0, Math.min(step - 1, STEPS.length));
 
   const onDoneRef = useRef(onDone);
@@ -44,13 +46,13 @@ export default function CalmIntro({ stage, step = 0, female = false, color = "#0
             <Icon name="cap" size={40} />
           </span>
           <div>
-            <p className="text-sm text-white/70">من البوابة لين المسيرة</p>
-            <p className="text-2xl font-bold">{female ? "جاهزة للمسيرة" : "جاهز للمسيرة"}</p>
+            <p className="text-sm text-white/70">{en ? "From the gate to the procession" : "من البوابة لين المسيرة"}</p>
+            <p className="text-2xl font-bold">{en ? "Ready for the procession" : female ? "جاهزة للمسيرة" : "جاهز للمسيرة"}</p>
           </div>
         </motion.div>
       ) : (
         <div>
-          <p className="mb-4 text-sm text-white/70">من البوابة لين المسيرة</p>
+          <p className="mb-4 text-sm text-white/70">{en ? "From the gate to the procession" : "من البوابة لين المسيرة"}</p>
           <div className="flex items-center">
             {STEPS.map((name, i) => {
               const on = i < filled;
@@ -71,7 +73,7 @@ export default function CalmIntro({ stage, step = 0, female = false, color = "#0
               );
             })}
           </div>
-          <p className="mt-4 text-sm text-white/70">{filled === 0 ? "أربعة أسئلة بس" : filled >= STEPS.length ? "خلصت" : `باقي ${STEPS.length - filled}`}</p>
+          <p className="mt-4 text-sm text-white/70">{en ? (filled === 0 ? "Just four questions" : filled >= STEPS.length ? "Done" : `${STEPS.length - filled} to go`) : filled === 0 ? "أربعة أسئلة بس" : filled >= STEPS.length ? "خلصت" : `باقي ${STEPS.length - filled}`}</p>
         </div>
       )}
 

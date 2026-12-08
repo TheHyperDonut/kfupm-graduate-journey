@@ -103,7 +103,7 @@ function Parking({ ctx }: { ctx: CampusCtx }) {
           <Mover ctx={ctx} track={walkTrack} phase={afterParkPhase} walk>
             <Person color={ctx.palette.you} cap={PETROL} />
           </Mover>
-          <Label text={tr("محطتك", "Your stop")} position={[stop.x, 9, -stop.y]} bg={PETROL} fg={WHITE} size={LABEL} />
+          <Label text={tr("محطتك", "Your stop")} position={[stop.x, 24, -stop.y]} bg={PETROL} fg={WHITE} size={LABEL} />
         </>
       )}
     </>

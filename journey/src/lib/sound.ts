@@ -1,4 +1,6 @@
-// Tiny synthesized sound effects (no audio files to download).
+// Sound effects are switched off app-wide (the team decided the app stays silent).
+// The calls stay in place so turning them back on is one line: SOUND_ON = true.
+const SOUND_ON = false;
 
 let ctx: AudioContext | null = null;
 let muted = false;
@@ -8,7 +10,7 @@ export const setMuted = (m: boolean) => {
 };
 
 function ac(): AudioContext | null {
-  if (muted || typeof window === "undefined") return null;
+  if (!SOUND_ON || muted || typeof window === "undefined") return null;
   try {
     ctx ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
     if (ctx.state === "suspended") void ctx.resume();

@@ -1,13 +1,16 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
+import { useLang } from "@/lib/i18n";
 
 /**
  * Loading moment: the campus shuttle drives right-to-left (forward in RTL)
  * along a minimal route, lighting each stop as it passes. Original flat
  * drawing in the brand palette, not a logo.
  */
-export default function BusLoader({ label = "الباص في الطريق، نجهّز رحلتك", loop = true }: { label?: string; loop?: boolean }) {
+export default function BusLoader({ label, loop = true }: { label?: string; loop?: boolean }) {
+  const en = useLang() === "en";
+  label ??= en ? "The bus is on its way, getting your journey ready" : "الباص في الطريق، نجهّز رحلتك";
   const reduce = useReducedMotion();
   const LAP = 2.6;
   const stops = [250, 160, 70];

@@ -186,7 +186,7 @@ export function frameFor(ctx: CampusCtx, aspect: number): Frame {
 /** High above the campus, looking down: where the first flight of a visit starts. */
 export function arrivalFrame(ctx: CampusCtx, aspect: number): Frame {
   const o = fit({ pts: overviewPts(ctx), elev: 52, azim: 32, pad: 20, minHalf: 160 }, aspect);
-  const dist = Math.min(2100, o.pos.distanceTo(o.target) * 1.35);
+  const dist = Math.min(650, o.pos.distanceTo(o.target) * 1.1); // below the fog start (700) so the fly-in never opens on haze
   const el = 74 * D2R;
   const az = 70 * D2R;
   const pos = new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)).multiplyScalar(dist).add(o.target);

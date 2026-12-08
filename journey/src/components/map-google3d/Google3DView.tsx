@@ -20,13 +20,13 @@ import { buildShot } from "./shots";
  *
  * The key is read at build time from NEXT_PUBLIC_GOOGLE_MAPS_KEY. Without a key, on a
  * device that can't run WebGL, or if Google refuses (bad key, quota used up), it shows
- * the campus-3d map instead.
+ * the drone map (map-drone) instead.
  */
 
 const KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY ?? "";
 
 const GoogleScene = dynamic(() => import("./GoogleScene"), { ssr: false, loading: () => <Loading /> });
-const CampusView = dynamic(() => import("../campus/CampusView"), { ssr: false });
+const Fallback = dynamic(() => import("../map-drone/CampusView"), { ssr: false });
 
 const L = (ar: string, en: string) => (isEn() ? en : ar);
 
@@ -100,7 +100,7 @@ export default function Google3DView(props: VisualProps & { shot: ShotId }) {
   const onFail = useCallback(() => setFailed(true), []);
   const onProgress = useCallback((p: number) => setProgress((old) => (Math.abs(old - p) > 0.05 || p >= 1 ? p : old)), []);
 
-  if (ready === false || failed) return <CampusView {...props} />;
+  if (ready === false || failed) return <Fallback {...props} />;
 
   const loading = !!KEY && progress < 0.35;
   return (

@@ -101,8 +101,8 @@ export default function Stadium3D({ scene }: { scene: SceneSpec }) {
     <div className="relative h-full w-full">
       <Canvas
         dpr={[1, 1.75]}
-        camera={{ position: [180, 160, 120], fov: FOV, near: 0.5, far: 2500 }}
-        gl={{ antialias: true, powerPreference: "high-performance" }}
+        camera={{ position: [180, 160, 120], fov: FOV, near: 2, far: 2500 }}
+        gl={{ antialias: true, powerPreference: "high-performance", logarithmicDepthBuffer: true }}
       >
         <color attach="background" args={[p.sky]} />
         <fog attach="fog" args={[p.sky, 320, 1150]} />

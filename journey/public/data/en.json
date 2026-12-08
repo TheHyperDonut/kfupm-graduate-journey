@@ -109,7 +109,22 @@
     "علوم الحاسب": "Computer Science",
     "الهندسة الميكانيكية": "Mechanical Engineering",
     "الكيمياء": "Chemistry",
-    "هندسة البرمجيات": "Software Engineering"
+    "هندسة البرمجيات": "Software Engineering",
+    "إدارة الأعمال": "Business Administration",
+    "التخطيط الحضري": "Urban Planning",
+    "التمويل": "Finance",
+    "الجيوفيزياء": "Geophysics",
+    "الجيولوجيا": "Geology",
+    "الذكاء الاصطناعي": "Artificial Intelligence",
+    "العمارة": "Architecture",
+    "المالية": "Finance",
+    "الهندسة الكيميائية": "Chemical Engineering",
+    "الهندسة المدنية": "Civil Engineering",
+    "علوم الأرض": "Earth Sciences",
+    "نظم المعلومات الإدارية": "Management Information Systems",
+    "هندسة البترول": "Petroleum Engineering",
+    "هندسة الحاسب": "Computer Engineering",
+    "هندسة المواد": "Materials Engineering"
   },
   "stations": {
     "graduation-status": {
