@@ -56,11 +56,13 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     label: "خريطة الحرم ثلاثية الأبعاد",
     description: "خريطة وحدة للحرم والاستاد، تتحرك الكاميرا فيها من الموقف للباص للبوابة للمقعد للمسيرة",
     issue: 32,
+    defaultOn: true,
   },
   "simple-avatar": {
     label: "شخصية أبسط",
     description: "رسم أنظف، ولبس الخريج غير عن لبس الخريجة حسب لبس الحفل",
     issue: 30,
+    defaultOn: true,
   },
 };
 

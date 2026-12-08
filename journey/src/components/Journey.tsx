@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { celebrateGrand, celebrateStep } from "@/lib/celebrate";
 import { frontierIndex, unlockedFlags } from "@/lib/progress";
 import type { Me } from "@/lib/personalize";
-import { setMuted, sfx } from "@/lib/sound";
+import { sfx } from "@/lib/sound";
 import { isDone, toggleDoneIds } from "@/lib/mergeStations";
 import { load, save } from "@/lib/storage";
 import { currentStationIndex, formatDayTime, riyadhDateKey, riyadhDateTime } from "@/lib/time";
@@ -50,8 +50,7 @@ export default function Journey({ data, me, onReset, secure }: Props) {
   const [done, setDone] = useState<string[]>(() => load<string[]>("done", []));
   const [timeOpen, setTimeOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [muted, setMutedState] = useState(() => load<boolean>("muted", false));
-  const [previewAll, setPreviewAll] = useState(() => load<boolean>("previewAll", false));
+  const [previewAll, setPreviewAll] = useState(() => load<boolean>("previewAll", true));
   const [wrappedOpen, setWrappedOpen] = useState(false);
   const [toast, setToast] = useState<{ i: number; text: string } | null>(null);
   const [social, setSocial] = useState<"studio" | "cup" | null>(null);
@@ -59,7 +58,7 @@ export default function Journey({ data, me, onReset, secure }: Props) {
   const grad = useMemo(() => graduateFor(me), [me]);
   const mii = useSavedMii(grad.graduate_id);
 
-  // Smart unlocking: the date tool or the judges' switch opens everything.
+  // Every station is open by default; the date tool's switch (or ?unlock=0) brings back step-by-step locking.
   const preview = previewAll || offset !== 0;
   const doneIds = useMemo(() => stations.filter((s) => isDone(s, done)).map((s) => s.id), [stations, done]);
   const unlocked = useMemo(() => unlockedFlags(stations, doneIds, todayIdx, preview), [stations, doneIds, todayIdx, preview]);
@@ -77,7 +76,6 @@ export default function Journey({ data, me, onReset, secure }: Props) {
     return () => clearTimeout(t);
   }, [toast]);
 
-  useEffect(() => setMuted(muted), [muted]);
 
   // When the date tool moves the clock, open on that day's station.
   const lastOffset = useRef(offset);
@@ -182,18 +180,6 @@ export default function Journey({ data, me, onReset, secure }: Props) {
         >
           {mii ? <MiiAvatar config={mii} size={34} title={t("j.myAvatar")} className="chamfer chamfer-sm" /> : <Icon name="user" size={24} />}
         </button>
-        <button
-          onClick={() => {
-            setMutedState((m) => {
-              save("muted", !m);
-              return !m;
-            });
-          }}
-          className={`${iconBtn} text-white hover:bg-white/10`}
-          aria-label={muted ? t("j.unmute") : t("j.mute")}
-        >
-          <Icon name={muted ? "mute" : "sound"} />
-        </button>
         <button onClick={() => setMenuOpen(true)} className={`${iconBtn} text-white hover:bg-white/10`} aria-label={t("j.menu")}>
           <Icon name="menu" weight="bold" />
         </button>
@@ -246,17 +232,6 @@ export default function Journey({ data, me, onReset, secure }: Props) {
         </button>
       )}
 
-      {previewAll && offset === 0 && (
-        <div className="w-full border-b border-line bg-sand">
-          <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 text-sm text-ink2 lg:px-8">
-            <Icon name="unlock" size={18} className="shrink-0 text-stone" />
-            <span className="flex-1">{t("j.previewAll")}</span>
-            <button onClick={() => togglePreview(false)} className="-my-2 min-h-11 shrink-0 px-2 font-semibold text-petrol underline underline-offset-4">
-              {t("j.lockAgain")}
-            </button>
-          </div>
-        </div>
-      )}
 
       <div className="mx-auto max-w-6xl px-4 pt-4 lg:grid lg:grid-cols-[272px_1fr] lg:gap-6 lg:px-8 lg:pt-6">
         <ProgressRail stations={stations} index={index} todayIdx={todayIdx} done={doneIds} unlocked={unlocked} front={front} onSelect={goTo} />
