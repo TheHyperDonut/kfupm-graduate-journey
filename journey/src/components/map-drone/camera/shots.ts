@@ -10,7 +10,7 @@
  * so moving between them feels like one place.
  */
 import * as THREE from "three";
-import { polyLength } from "@/lib/stadium";
+import { pointAt, polyLength } from "@/lib/stadium";
 import type { Pt } from "@/lib/types";
 import { myDistance } from "../../stadium/scene";
 import type { CampusCtx, ShotId } from "../types";
@@ -145,7 +145,16 @@ export function planFor(ctx: CampusCtx, aspect: number): ShotStep[] {
       const stops = [ctx.myStop, ctx.myDrop].filter((s): s is NonNullable<typeof s> => !!s);
       // frame the ride itself (not the whole bowl) and look down more, so the route reads on a phone
       const pts = bus.length > 1 ? [...bus, ...stops] : [...stops, ...B];
-      return [step(fit({ pts, elev: 56, azim: 30, pad: 18, minHalf: 90, tall: 14 }, aspect))];
+      const steps: ShotStep[] = [step(fit({ pts, elev: 56, azim: 30, pad: 18, minHalf: 90, tall: 14 }, aspect), 2.2)];
+      // then the drone drops down onto the graduate's own stop, with the start of the ride leaving it
+      const at = ctx.myStop ?? (bus.length ? bus[0] : undefined);
+      if (at) {
+        const lead: Pt[] = [];
+        for (let d = 0; d <= 60 && bus.length > 1; d += 10) lead.push(pointAt(bus, d));
+        const box = rectPts(at.x - 22, at.x + 22, at.y - 22, at.y + 22);
+        steps.push(step(fit({ pts: [...box, ...lead], elev: 48, azim: 30, pad: 12, minHalf: 40, tall: 12 }, aspect)));
+      }
+      return steps;
     }
 
     case "gate": {

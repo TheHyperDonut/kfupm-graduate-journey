@@ -143,9 +143,43 @@ function Buses({ ctx }: { ctx: CampusCtx }) {
       </Mover>
       <Shelter at={from} angle={ends.a0} roof={PETROL} wall={p.paving} />
       <Shelter at={to} angle={ends.a1} roof={PETROL} wall={p.paving} />
+      <OtherStops ctx={ctx} />
       <Ring at={ends.from} color={p.you} radius={10} reducedMotion={ctx.reducedMotion} />
-      <Label text={tr("اركب من هنا", "Board here")} position={[from.x, 12, -from.y]} bg={PETROL} fg={WHITE} size={LABEL} />
+      <Label
+        text={ctx.myStop ? tr(`اركب من هنا · ${ctx.myStop.label}`, `Board here · ${ctx.myStop.en}`) : tr("اركب من هنا", "Board here")}
+        position={[from.x, 12, -from.y]}
+        bg={PETROL}
+        fg={WHITE}
+        size={LABEL}
+      />
       <Label text={tr("انزل هنا", "Get off here")} position={[to.x, 12, -to.y]} bg={GREEN} fg={WHITE} size={LABEL} />
+    </>
+  );
+}
+
+/**
+ * The rest of the bus network for the graduate's own ceremony (men and women ride
+ * separate buses): the other routes as thin lines on the roads, and a shelter with a
+ * name tag at every other stop, so the graduate sees where their stop sits among them.
+ */
+function OtherStops({ ctx }: { ctx: CampusCtx }) {
+  const { campus, gender, myBus } = ctx;
+  const mine = (g: string) => g.startsWith(`${gender}-`);
+  const routes = campus.busRoutes.filter((r) => r.id !== myBus?.id && r.groups.some(mine) && r.path.length > 1);
+  const ids = new Set<string>();
+  for (const r of campus.busRoutes) if (r.groups.some(mine)) [r.from, r.to].forEach((id) => ids.add(id));
+  const stops = campus.stops.filter((st) => ids.has(st.id) && st.id !== ctx.myStop?.id && st.id !== ctx.myDrop?.id);
+  return (
+    <>
+      {routes.map((r) => (
+        <RouteLine key={r.id} pts={r.path} color={PETROL} reducedMotion dashed={false} underlayOpacity={0.35} width={2} />
+      ))}
+      {stops.map((st) => (
+        <group key={st.id}>
+          <Shelter at={st} angle={0} roof={PETROL} wall={ctx.palette.paving} />
+          <Label text={tr(st.label, st.en)} position={[st.x, 11, -st.y]} bg={WHITE} fg={PETROL} size={LABEL * 0.9} />
+        </group>
+      ))}
     </>
   );
 }

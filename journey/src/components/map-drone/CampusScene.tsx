@@ -12,6 +12,8 @@ import Buildings from "./layers/Buildings";
 import Ground from "./layers/Ground";
 import Lots from "./layers/Lots";
 import Roads from "./layers/Roads";
+import Scrub from "./layers/Scrub";
+import Surroundings from "./layers/Surroundings";
 import StadiumLayer from "./layers/StadiumLayer";
 import Story from "./layers/Story";
 import Vegetation from "./layers/Vegetation";
@@ -98,7 +100,9 @@ function CampusScene({
       dpr={dpr}
       shadows={{ type: PCFShadowMap }}
       camera={{ position: [420, 360, 260], fov: 42, near: 2, far: 5000 }}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      // log depth + a 2 m near plane: the flat layers (ground, roads, lots, track) sit a few cm apart
+      // and z-fought into flicker from drone height with a linear buffer
+      gl={{ antialias: true, powerPreference: "high-performance", logarithmicDepthBuffer: true }}
     >
       <PerformanceMonitor
         bounds={() => [38, 58]}
@@ -115,6 +119,8 @@ function CampusScene({
       <HeadingReporter />
 
       <Ground ctx={ctx} />
+      <Surroundings ctx={ctx} />
+      <Scrub ctx={ctx} />
       <Roads ctx={ctx} />
       <Lots ctx={ctx} />
       <Buildings ctx={ctx} />
