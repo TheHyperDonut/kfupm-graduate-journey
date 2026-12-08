@@ -449,11 +449,11 @@ export default function IntroE({ stage, step, female = false, color, onDone }: G
   };
   // one memory per onboarding step, each with its own line; the last one is home's voice note
   const lines: { small: string; big: [string, string] }[] = [
-    { small: "من البيت، أول يوم", big: ["درب", "السلامة."] },
+    { small: "من البيت، أول يوم", big: ["إذا وصلت،", "طمّنّا."] },
     { small: "السنة التحضيرية", big: ["وين", "القاعة؟"] },
     { small: "الساعة ٣ الفجر", big: ["بكرة", "الميجر!"] },
     { small: "مشروع التخرّج", big: ["سلّمناه", "أخيرًا."] },
-    { small: "من البيت، قبل الحفل", big: [female ? "إذا وصلتي،" : "إذا وصلت،", female ? "طمّنينا." : "طمّنّا."] },
+    { small: "من البيت، قبل الحفل", big: ["فخورين", female ? "فيكِ." : "فيك."] },
   ];
   const line = lines[Math.min(index, lines.length - 1)];
   const memories = [
