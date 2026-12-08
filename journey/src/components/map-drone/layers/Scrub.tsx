@@ -90,5 +90,5 @@ export default function Scrub({ ctx }: { ctx: CampusCtx }) {
   }, [list]);
 
   if (!list.length) return null;
-  return <instancedMesh key={list.length} ref={ref} args={[geo, mats, list.length]} />;
+  return <instancedMesh key={list.length} ref={ref} args={[geo, mats, list.length]} userData={{ droneNoCast: true }} />;
 }
