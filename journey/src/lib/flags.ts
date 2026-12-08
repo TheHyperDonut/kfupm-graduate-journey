@@ -37,6 +37,11 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     description: "بدل قائمة الأسماء: الرقم الجامعي ورمز لمرة وحدة",
     issue: 12,
   },
+  "simple-avatar": {
+    label: "شخصية أبسط",
+    description: "رسم أنظف، ولبس الخريج غير عن لبس الخريجة حسب لبس الحفل",
+    issue: 30,
+  },
 };
 
 export type FlagName = keyof typeof FLAGS;

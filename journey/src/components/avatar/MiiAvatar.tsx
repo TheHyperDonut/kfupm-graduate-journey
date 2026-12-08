@@ -1,6 +1,8 @@
 "use client";
 
 import { useId } from "react";
+import { useFlag } from "@/lib/flags";
+import SimpleAvatar from "./SimpleAvatar";
 import {
   DEFAULT_MII_CONFIG,
   deterministicMiiForGraduate,
@@ -33,6 +35,7 @@ export default function MiiAvatar({
   className = "",
   title = "شخصية الخريج",
 }: MiiAvatarProps) {
+  const simple = useFlag("simple-avatar");
   const uid = useId().replace(/:/g, "");
   const clipId = `mii-clip-${uid}`;
   const shemaghPatternId = `mii-shemagh-${uid}`;
@@ -42,6 +45,10 @@ export default function MiiAvatar({
   const isHijab = config.headwear === "hijab";
   const earsHidden = isGhutra || isHijab;
   const isBisht = config.outfit === "bisht-black" || config.outfit === "bisht-brown";
+
+  if (simple) {
+    return <SimpleAvatar config={config} size={size} className={className} title={title} />;
+  }
 
   const robeColor =
     config.outfit === "bisht-black"
