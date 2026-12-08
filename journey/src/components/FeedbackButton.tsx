@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { activeFlags } from "@/lib/flags";
+import { activeFlags, useFlag } from "@/lib/flags";
 import { load, save } from "@/lib/storage";
 import Icon from "./ui/Icon";
 import { t, useLang, type StringKey } from "@/lib/i18n";
@@ -31,9 +31,11 @@ function context(): Record<string, string> {
   };
 }
 
-/** Floating "ملاحظة" button on every screen: testers send a note straight to the team board. */
+/** Floating "ملاحظة" button on every screen: testers send a note straight to the team board.
+ *  Behind the `feedback-button` flag so it can be hidden for judging. */
 export default function FeedbackButton() {
   useLang(); // re-render when the language changes
+  const enabled = useFlag("feedback-button");
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<Kind>("bug");
   const [text, setText] = useState("");
@@ -60,7 +62,7 @@ export default function FeedbackButton() {
 
   const path = usePathname() ?? "";
   // the team board and the Vibook-styled guest ticket stay clean
-  if (path.startsWith("/feedback") || path.startsWith("/ticket")) return null;
+  if (!enabled || path.startsWith("/feedback") || path.startsWith("/ticket")) return null;
 
   const close = () => {
     setOpen(false);

@@ -3,7 +3,6 @@
 
 export type Gender = "ذكر" | "أنثى";
 export type Level = "B" | "G"; // bachelor | graduate studies
-export type ZoneCode = `${string}-${"M" | "F"}${Level}`;
 
 export interface Graduate {
   graduate_id: string;

@@ -6,7 +6,6 @@ let muted = false;
 export const setMuted = (m: boolean) => {
   muted = m;
 };
-export const isMuted = () => muted;
 
 function ac(): AudioContext | null {
   if (muted || typeof window === "undefined") return null;

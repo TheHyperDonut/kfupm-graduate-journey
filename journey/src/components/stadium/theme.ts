@@ -3,15 +3,6 @@
  * gold #DAC961 (used only to mark "you"). College colours come from data/colleges.json.
  * Change the palette here; nothing else in the stadium hard-codes colours.
  */
-export const BRAND = {
-  green: "#008540",
-  forest: "#00573f",
-  petrol: "#003e51",
-  gold: "#dac961", // the graduate's zone, seat and figure
-  ink: "#21272a",
-  line: "#c4cad1",
-};
-
 export interface Palette {
   sky: string;
   ground: string;

@@ -180,16 +180,6 @@ export function guidePath(data: AppData, seat: Pt): Pt[] {
   return [...data.stadium.entry_path, ...seatPath(data, seat).slice(1)];
 }
 
-/** Seat → march start → full procession loop past the stage → back to seat. */
-export function marchPath(data: AppData, seat?: Pt): Pt[] {
-  const route = data.stadium.march_route;
-  const pts: Pt[] = [];
-  if (seat) pts.push(seat, { x: data.stadium.seating.x1 + 2, y: seat.y });
-  pts.push(...route);
-  if (seat) pts.push({ x: data.stadium.seating.x1 + 2, y: route[route.length - 1].y }, { x: data.stadium.seating.x1 + 2, y: seat.y }, seat);
-  return pts;
-}
-
 export function exitPath(data: AppData, me: Me, seat?: Pt): Pt[] {
   const ex = data.stadium.exits.find((e) => e.gender === me.profile.gender) ?? data.stadium.exits[0];
   const pts: Pt[] = [];
