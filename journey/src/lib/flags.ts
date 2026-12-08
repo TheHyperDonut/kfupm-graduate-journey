@@ -16,7 +16,7 @@ import { load, save } from "./storage";
 export const FLAGS: Record<string, { label: string; description: string; issue?: number; defaultOn?: boolean }> = {
   "calm-intro": {
     label: "بداية هادية",
-    description: "بطاقة ثابتة بلون كليتك بدل مشية الخريج",
+    description: "بطاقة ثابتة بلون كليتك بدل رسمة البداية",
     issue: 31,
   },
   lean: {
@@ -51,10 +51,6 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
   "intro-d": {
     label: "بداية: الطريق للمنصة",
     description: "طريق من البوابة للمنصة يتقدم مع كل جواب",
-  },
-  "intro-e": {
-    label: "بداية: طمّنّا",
-    description: "رسالة صوتية للأهل، وردّهم يوم التخرج",
   },
   "campus-3d": {
     label: "خريطة الحرم ثلاثية الأبعاد",
