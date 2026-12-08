@@ -99,10 +99,17 @@ function style(): StyleSpecification {
         },
       },
       {
+        id: "areas-building",
+        type: "fill-extrusion",
+        source: "areas",
+        filter: ["get", "building"],
+        paint: { "fill-extrusion-color": ["get", "color"], "fill-extrusion-height": 12, "fill-extrusion-opacity": 0.95, "fill-extrusion-vertical-gradient": true },
+      },
+      {
         id: "areas-mine",
         type: "fill-extrusion",
         source: "areas",
-        filter: ["get", "mine"],
+        filter: ["get", "raise"],
         paint: { "fill-extrusion-color": ["get", "color"], "fill-extrusion-height": 3, "fill-extrusion-opacity": 0.85 },
       },
       { id: "walk", type: "line", source: "walk", layout: { "line-cap": "round" }, paint: { "line-color": "#ffffff", "line-width": 3, "line-dasharray": [1, 1.6] } },
@@ -255,7 +262,7 @@ export function show(shot: Shot, accent: string, reduced: boolean) {
       fc(
         shot.areas.map((a) => ({
           type: "Feature",
-          properties: { color: a.color, mine: !!a.mine },
+          properties: { color: a.color, mine: !!a.mine, raise: !!a.raise, building: !!a.building },
           geometry: { type: "Polygon", coordinates: [[...a.ring, a.ring[0]]] },
         })),
       ),
@@ -267,6 +274,7 @@ export function show(shot: Shot, accent: string, reduced: boolean) {
       fc(shot.walk.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: shot.walk } }] : []),
     );
     if (!shot.mover) (map.getSource("mover") as GeoJSONSource).setData(EMPTY);
+    hideUnder(map, shot);
 
     s.markers.forEach((m) => m.remove());
     s.markers = shot.labels.map((l) => new maplibregl.Marker({ element: labelEl(l), anchor: l.kind === "me" ? "bottom" : "top" }).setLngLat(l.at).addTo(map));
@@ -307,6 +315,22 @@ function frame(shot: Shot, w: number, h: number): { center: LngLat; zoom: number
   // maplibre zoom counts 512 px tiles
   const zoom = Math.log2((78_271.52 * Math.cos((lat0 * Math.PI) / 180)) / mpp);
   return { center, zoom: Math.max(14, Math.min(17.3, zoom)) };
+}
+
+/**
+ * Where the shot draws a building in the college colour, leave the OSM block out there, so two
+ * sets of walls never share a plane (that flickers while the camera moves).
+ */
+function hideUnder(map: MLMap, shot: Shot) {
+  const rings = shot.areas.filter((a) => a.building).map((a) => {
+    const c = a.ring.reduce((s, p) => [s[0] + p[0] / a.ring.length, s[1] + p[1] / a.ring.length], [0, 0]);
+    const big = a.ring.map((p) => [c[0] + (p[0] - c[0]) * 1.35, c[1] + (p[1] - c[1]) * 1.35]);
+    return [[...big, big[0]]];
+  });
+  map.setFilter(
+    "buildings",
+    rings.length ? ["!", ["within", { type: "MultiPolygon", coordinates: rings }]] : null,
+  );
 }
 
 /** Fly to the current shot. `back` = the user asked for it ("رجّعني"). */

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isEn } from "@/lib/i18n";
 import { computeLayout, type Layout } from "@/lib/stadium";
-import { load, save } from "@/lib/storage";
 import { canUse3D } from "@/lib/webgl";
 import Icon from "../ui/Icon";
 import type { VisualProps } from "../visuals/StationVisual";
@@ -126,14 +125,9 @@ export default function SatelliteMap({ data, me, shot }: VisualProps & { shot: S
   );
   const spec = useMemo(() => (ctx ? buildShot(ctx) : null), [ctx]);
 
+  // aerial always; the 2D plan only when this phone has no usable WebGL or the map fails
   const [view, setView] = useState<"3d" | "2d" | null>(null);
-  useEffect(() => {
-    setView(load<"3d" | "2d" | null>("view", null) ?? (canUse3D() ? "3d" : "2d"));
-  }, []);
-  const pick = (v: "3d" | "2d") => {
-    setView(v);
-    save("view", v);
-  };
+  useEffect(() => setView(canUse3D() ? "3d" : "2d"), []);
 
   const box = useRef<HTMLDivElement>(null);
   const [moved, setMoved] = useState(false);
@@ -170,20 +164,6 @@ export default function SatelliteMap({ data, me, shot }: VisualProps & { shot: S
         </div>
 
         {ctx && <Card ctx={ctx} className="pointer-events-none absolute start-3 top-3 z-10 hidden max-w-[19rem] sm:block" />}
-
-        <div className="absolute end-3 top-3 z-10 flex overflow-hidden rounded-md border border-line bg-card text-[13px]" role="tablist" aria-label={L("طريقة العرض", "View")}>
-          {(["3d", "2d"] as const).map((v) => (
-            <button
-              key={v}
-              role="tab"
-              aria-selected={view === v}
-              onClick={() => pick(v)}
-              className={`h-11 min-w-11 px-3 font-semibold ${view === v ? "bg-petrol text-white" : "text-ink2 hover:bg-sunk"}`}
-            >
-              {v === "3d" ? L("جوّي", "Aerial") : "2D"}
-            </button>
-          ))}
-        </div>
 
         {live && (
           <p className="pointer-events-none absolute bottom-2 left-2 z-10 max-w-[70%] bg-card/85 px-1.5 text-[13px] leading-6 text-ink3" dir="ltr">

@@ -1,6 +1,6 @@
 import { isEn } from "@/lib/i18n";
 import type { CampusCtx } from "../campus/types";
-import { bearing, centroid, fromStadium, type LngLat, stadiumLine, stadiumRect, STADIUM_CENTER } from "./geo";
+import { bearing, centroid, fromStadium, type LngLat, metres, stadiumLine, stadiumRect, STADIUM_CENTER } from "./geo";
 import places from "./places.json";
 
 const L = (ar: string, en: string) => (isEn() ? en : ar);
@@ -9,8 +9,12 @@ export interface Area {
   id: string;
   ring: LngLat[];
   color: string;
-  /** The graduate's own lot / zone / building: drawn raised and solid. */
+  /** The graduate's own lot / zone / building: drawn solid with a white outline. */
   mine?: boolean;
+  /** Lift it a few metres (open ground only: a lift inside a building would fight its walls). */
+  raise?: boolean;
+  /** A real building drawn in this colour in place of the plain OSM block. */
+  building?: boolean;
 }
 
 export interface Label {
@@ -97,7 +101,7 @@ export function buildShot(ctx: CampusCtx): Shot {
       return {
         route,
         walk: lot && stop ? [centroid(lot), stop] : [],
-        areas: lot ? [{ id, ring: lot, color: accent, mine: true }] : [],
+        areas: lot ? [{ id, ring: lot, color: accent, mine: true, raise: true }] : [],
         labels,
         focus: [...(lot ?? []), ...route.slice(Math.floor(route.length * 0.5))],
         heading: headingAlong(route),
@@ -112,16 +116,28 @@ export function buildShot(ctx: CampusCtx): Shot {
       const to = stopAt(ctx.myDrop?.id, ctx.myDrop);
       const g = gathering(ctx);
       const labels: Label[] = [stadiumLabel];
-      if (from && ctx.myStop) labels.push({ at: from, text: L(`تركب من ${ctx.myStop.label}`, `Board at ${ctx.myStop.en}`), kind: "me" });
+      // every pickup stop of this ceremony (men and women have separate ones), the graduate's own on top
+      const side = ctx.gender;
+      const pickups = new Set(ctx.campus.busRoutes.filter((r) => r.groups.some((k) => k.startsWith(`${side}-`))).map((r) => r.from));
+      for (const id of pickups) {
+        if (id === ctx.myStop?.id) continue;
+        const st = ctx.campus.stops.find((x) => x.id === id);
+        const at = stopAt(id, st);
+        if (st && at) labels.push({ at, text: isEn() ? st.en : st.label, kind: "place" });
+      }
       if (to) labels.push({ at: to, text: L("ينزّلك هنا", "Drops you here"), kind: "place" });
+      if (from && ctx.myStop) labels.push({ at: from, text: L(`تركب من ${ctx.myStop.label}`, `Board at ${ctx.myStop.en}`), kind: "me" });
+      // the drone settles on your stop, facing the stadium, with the road route running off ahead of it
+      const near = from ? route.filter((p) => metres(p, from) < 320) : route;
+      const target = from ?? route[0];
       return {
         route,
         walk: to && g ? [to, centroid(g.ring)] : [],
-        areas: g ? [{ id: "gathering", ring: g.ring, color: accent }] : [],
+        areas: g ? [{ id: "gathering", ring: g.ring, color: accent, building: true }] : [],
         labels,
-        focus: [...route, ...(g?.ring ?? [])],
-        heading: headingAlong(route),
-        pitch: 52,
+        focus: target ? [target, ...near] : route,
+        heading: target ? bearing(target, STADIUM_CENTER) : headingAlong(route),
+        pitch: 60,
         mover: route.length > 1 ? { path: route, kind: "bus" } : undefined,
       };
     }
@@ -137,7 +153,7 @@ export function buildShot(ctx: CampusCtx): Shot {
       return {
         route: path,
         walk: [],
-        areas: g ? [{ id: "gathering", ring: g.ring, color: accent, mine: true }] : [],
+        areas: g ? [{ id: "gathering", ring: g.ring, color: accent, mine: true, building: true }] : [],
         labels,
         focus: [...path, ...(g?.ring ?? []), STADIUM_CENTER],
         heading: headingAlong(path),
