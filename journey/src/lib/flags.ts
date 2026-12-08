@@ -63,6 +63,10 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     issue: 32,
     defaultOn: true,
   },
+  "map-satellite": {
+    label: "خريطة الأقمار الصناعية",
+    description: "صورة جوية حقيقية للحرم والاستاد، والكاميرا تطير مثل الدرون من الموقف لين الطلعة",
+  },
   "simple-avatar": {
     label: "شخصية أبسط",
     description: "رسم أنظف، ولبس الخريج غير عن لبس الخريجة حسب لبس الحفل",
