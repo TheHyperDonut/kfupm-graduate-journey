@@ -37,6 +37,26 @@ export const FLAGS: Record<string, { label: string; description: string; issue?:
     description: "بدل قائمة الأسماء: الرقم الجامعي ورمز لمرة وحدة",
     issue: 12,
   },
+  "intro-a": {
+    label: "بداية: دعوة الأهل",
+    description: "ظرف دعوة بختم بلون كليتك، يطلع منه الكرت مع كل جواب",
+  },
+  "intro-b": {
+    label: "بداية: نسيج الكلية",
+    description: "زخرفة ثمانية تكتمل خيط خيط مع كل جواب",
+  },
+  "intro-c": {
+    label: "بداية: رقم الدفعة",
+    description: "رقم ٥٧ يتحبّر شوي شوي لين يكتمل",
+  },
+  "intro-d": {
+    label: "بداية: الطريق للمنصة",
+    description: "طريق من البوابة للمنصة يتقدم مع كل جواب",
+  },
+  "intro-e": {
+    label: "بداية: طمّنّا",
+    description: "رسالة صوتية للأهل، وردّهم يوم التخرج",
+  },
   "simple-avatar": {
     label: "شخصية أبسط",
     description: "رسم أنظف، ولبس الخريج غير عن لبس الخريجة حسب لبس الحفل",
