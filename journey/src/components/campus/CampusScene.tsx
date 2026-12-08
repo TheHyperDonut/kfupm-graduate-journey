@@ -1,7 +1,8 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { PerformanceMonitor } from "@react-three/drei";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Vector3 } from "three";
 import CameraDirector from "./camera/CameraDirector";
 import Buildings from "./layers/Buildings";
@@ -43,17 +44,45 @@ function HeadingReporter() {
 }
 
 /**
+ * Compile every shader once, before the first frame, instead of one by one while the
+ * camera is already flying in (that is what made the opening flight hitch).
+ */
+function Precompile() {
+  const { gl, scene, camera } = useThree();
+  useLayoutEffect(() => {
+    try {
+      gl.compile(scene, camera);
+    } catch {
+      /* best effort */
+    }
+  }, [gl, scene, camera]);
+  return null;
+}
+
+/**
  * The one campus scene. Every station renders this with a different `ctx.shot`;
  * only the camera and the highlights change.
+ *
+ * Memoised: the app re-renders every second (countdown clock) and the procession
+ * clock ticks every frame, but the scene reads the moving parts from refs and the
+ * shared scene object, so it only re-renders when ctx, recall or the stage phase change.
  */
-export default function CampusScene({ ctx, recall, onUserMove }: { ctx: CampusCtx; recall: number; onUserMove: (moved: boolean) => void }) {
+function CampusScene({ ctx, recall, onUserMove }: { ctx: CampusCtx; recall: number; onUserMove: (moved: boolean) => void; beat?: number }) {
   const p = ctx.palette;
+  // start sharp, drop resolution on slow GPUs and recover when there is headroom
+  const [dpr, setDpr] = useState(1.5);
   return (
     <Canvas
-      dpr={[1, 1.5]}
+      dpr={dpr}
       camera={{ position: [420, 360, 260], fov: 42, near: 0.5, far: 4000 }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
     >
+      <PerformanceMonitor
+        bounds={() => [38, 58]}
+        flipflops={4}
+        onDecline={() => setDpr((d) => Math.max(1, +(d - 0.25).toFixed(2)))}
+        onIncline={() => setDpr((d) => Math.min(1.5, +(d + 0.25).toFixed(2)))}
+      />
       <color attach="background" args={[p.sky]} />
       <fog attach="fog" args={[p.sky, 700, 2600]} />
       <hemisphereLight args={p.hemi} />
@@ -70,6 +99,9 @@ export default function CampusScene({ ctx, recall, onUserMove }: { ctx: CampusCt
       <Story ctx={ctx} />
 
       <CameraDirector ctx={ctx} recall={recall} onUserMove={onUserMove} />
+      <Precompile />
     </Canvas>
   );
 }
+
+export default memo(CampusScene);

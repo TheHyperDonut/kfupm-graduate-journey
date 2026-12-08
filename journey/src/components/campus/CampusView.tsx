@@ -94,6 +94,8 @@ export default function CampusView({ data, me, now, shot }: VisualProps & { shot
   const [playing, setPlaying] = useState(shot === "march");
   const [progress, setProgress] = useState(0);
   const progressRef = useRef(0);
+  const shown = useRef(0);
+  const syncRef = useRef<(p: number) => void>(() => {});
   useEffect(() => {
     if (shot !== "march" || !playing || !total) return;
     let raf = 0;
@@ -103,13 +105,19 @@ export default function CampusView({ data, me, now, shot }: VisualProps & { shot
       last = tm;
       const p = Math.min(1, progressRef.current + (dt * 9) / total);
       progressRef.current = p;
-      setProgress(p);
+      // the 3D scene reads the head straight from the shared scene object every frame;
+      // React state (slider, cheer, stage screen) only needs ~10 updates a second
+      syncRef.current(p);
+      if (view === "2d" || tm - shown.current > 100 || p >= 1) {
+        shown.current = tm;
+        setProgress(p);
+      }
       if (p >= 1) setPlaying(false);
       else raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [shot, playing, total]);
+  }, [shot, playing, total, view]);
   useEffect(() => {
     if (shot !== "march" || !playing) return;
     let n = 0;
@@ -138,10 +146,26 @@ export default function CampusView({ data, me, now, shot }: VisualProps & { shot
   const night = nightPick ?? autoNight;
 
   const story = useRef(0);
+  // Built once per shot / theme, NOT per frame: rebuilding it re-rendered every layer
+  // and rebuilt route geometry 60 times a second during the procession.
   const ctx = useMemo(
-    () => (campus ? buildCtx({ data, me, campus, layout, shot, night, reducedMotion, head, certAt, story }) : null),
-    [campus, data, me, layout, shot, night, reducedMotion, head, certAt],
+    () => (campus ? buildCtx({ data, me, campus, layout, shot, night, reducedMotion, head: progressRef.current * total, certAt, story }) : null),
+    [campus, data, me, layout, shot, night, reducedMotion, total, certAt],
   );
+  const ctxRef = useRef(ctx);
+  ctxRef.current = ctx;
+  const myOffset = meMarcher?.offset ?? 0;
+  function syncHead(p: number) {
+    const sc = ctxRef.current?.stadium;
+    if (!sc) return;
+    const h = p * total;
+    const mine = h - myOffset;
+    sc.head = h;
+    sc.celebrate = shot === "march" && !!meMarcher && mine >= certAt && mine < certAt + 60;
+  }
+  syncRef.current = syncHead;
+  // coarse phase of the procession: re-render the scene only when the stage should change
+  const stagePhase = shot !== "march" || !meMarcher ? 0 : myPos >= certAt && myPos < certAt + 60 ? 2 : myPos > certAt - 30 && myPos < certAt + 25 ? 1 : 0;
 
   const [recall, setRecall] = useState(0);
   const [moved, setMoved] = useState(false);
@@ -153,7 +177,7 @@ export default function CampusView({ data, me, now, shot }: VisualProps & { shot
           {!ctx || !view ? (
             <Loading />
           ) : view === "3d" ? (
-            <CampusScene ctx={ctx} recall={recall} onUserMove={setMoved} />
+            <CampusScene ctx={ctx} recall={recall} onUserMove={setMoved} beat={stagePhase} />
           ) : (
             <Campus2D ctx={ctx} />
           )}
@@ -203,6 +227,7 @@ export default function CampusView({ data, me, now, shot }: VisualProps & { shot
               onClick={() => {
                 if (progressRef.current >= 1) {
                   progressRef.current = 0;
+                  syncHead(0);
                   setProgress(0);
                 }
                 setPlaying((p) => !p);
@@ -223,6 +248,7 @@ export default function CampusView({ data, me, now, shot }: VisualProps & { shot
               onChange={(e) => {
                 setPlaying(false);
                 progressRef.current = Number(e.target.value);
+                syncHead(progressRef.current);
                 setProgress(progressRef.current);
               }}
               aria-label={L("تقدّم المسيرة", "Procession progress")}
