@@ -12,6 +12,8 @@ import Buildings from "./layers/Buildings";
 import Ground from "./layers/Ground";
 import Lots from "./layers/Lots";
 import Roads from "./layers/Roads";
+import Scrub from "./layers/Scrub";
+import Surroundings from "./layers/Surroundings";
 import StadiumLayer from "./layers/StadiumLayer";
 import Story from "./layers/Story";
 import Vegetation from "./layers/Vegetation";
@@ -116,6 +118,8 @@ function CampusScene({
       <HeadingReporter />
 
       <Ground ctx={ctx} />
+      <Surroundings ctx={ctx} />
+      <Scrub ctx={ctx} />
       <Roads ctx={ctx} />
       <Lots ctx={ctx} />
       <Buildings ctx={ctx} />
