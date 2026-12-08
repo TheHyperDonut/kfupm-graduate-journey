@@ -5,6 +5,7 @@ import * as THREE from "three";
 import type { CampusCtx } from "../types";
 import { hash, lerpHex } from "./build/geom";
 import { PALM_H } from "./build/palm";
+import { RING_OFFSET, reachEdges } from "./roads/geom";
 
 /**
  * Generated city around the campus, so a drone shot never shows the edge of the model:
@@ -23,6 +24,8 @@ const REACH = 1700;
 const DETAIL = 820;
 /** Gap kept clear around campus.bounds. */
 const CLEAR = 12;
+/** Primary roads leaving campus run on this far, past the filler and into the haze. */
+const HORIZON = 4200;
 
 interface Box {
   x: number;
@@ -42,7 +45,7 @@ interface Flat {
   rot?: number;
 }
 
-function build(b: CampusCtx["campus"]["bounds"]) {
+function build(b: CampusCtx["campus"]["bounds"], campusRoads: CampusCtx["campus"]["roads"]) {
   const x0 = b.x0 - CLEAR;
   const x1 = b.x1 + CLEAR;
   const y0 = b.y0 - CLEAR;
@@ -85,7 +88,7 @@ function build(b: CampusCtx["campus"]["bounds"]) {
   };
 
   // ring road hugging the campus, a little wider, so campus roads that end at the edge meet something
-  const R = 9;
+  const R = RING_OFFSET - CLEAR;
   road(x0 - R, y0 - R, x1 + R, y0 - R, 18);
   road(x0 - R, y1 + R, x1 + R, y1 + R, 18);
   road(x0 - R, y0 - R, x0 - R, y1 + R, 18);
@@ -116,6 +119,21 @@ function build(b: CampusCtx["campus"]["bounds"]) {
     } else road(lo, y, hi, y);
   }
 
+  // main campus roads carry on out of town to the horizon as wide arterials (secondary ones stop at the ring)
+  const corridors: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  for (const e of reachEdges(campusRoads ?? [], b).exits) {
+    if (e.kind !== "primary" && e.kind !== "highway") continue;
+    const w = Math.max(ROAD, e.width + 6);
+    const s0 = R + 9; // start past the ring carriageway
+    const ax = e.p.x + e.dir.x * s0;
+    const ay = e.p.y + e.dir.y * s0;
+    const bx = e.p.x + e.dir.x * HORIZON;
+    const by = e.p.y + e.dir.y * HORIZON;
+    road(ax, ay, bx, by, w);
+    const pad = w / 2 + 6;
+    corridors.push({ x0: Math.min(ax, bx) - pad, x1: Math.max(ax, bx) + pad, y0: Math.min(ay, by) - pad, y1: Math.max(ay, by) + pad });
+  }
+
   // blocks
   const inset = ROAD / 2 + 5;
   for (let i = g0; i < g1; i++) {
@@ -124,8 +142,8 @@ function build(b: CampusCtx["campus"]["bounds"]) {
       let bx1 = (i + 1) * CELL - inset;
       let by0 = j * CELL + inset;
       let by1 = (j + 1) * CELL - inset;
-      const mx = (bx0 + bx1) / 2;
-      const my = (by0 + by1) / 2;
+      let mx = (bx0 + bx1) / 2;
+      let my = (by0 + by1) / 2;
       const far = Math.hypot(mx - cx, my - cy);
       if (far > REACH) continue;
       // keep clear of the campus and its ring road; trim blocks that straddle it
@@ -138,6 +156,20 @@ function build(b: CampusCtx["campus"]["bounds"]) {
         else continue;
         if (bx1 - bx0 < 30 || by1 - by0 < 30) continue;
       }
+      // keep the arterials clear: keep the larger side of a block they cut through
+      let cut = false;
+      for (const c of corridors) {
+        if (!(bx0 < c.x1 && bx1 > c.x0 && by0 < c.y1 && by1 > c.y0)) continue;
+        if (c.x1 - c.x0 < c.y1 - c.y0) {
+          if (c.x0 - bx0 >= bx1 - c.x1) bx1 = c.x0;
+          else bx0 = c.x1;
+        } else if (c.y0 - by0 >= by1 - c.y1) by1 = c.y0;
+        else by0 = c.y1;
+        if (bx1 - bx0 < 30 || by1 - by0 < 30) cut = true;
+      }
+      if (cut) continue;
+      mx = (bx0 + bx1) / 2;
+      my = (by0 + by1) / 2;
       const W = bx1 - bx0;
       const D = by1 - by0;
       const kind = hash(i * 131 + j, 1);
@@ -220,7 +252,7 @@ const NO_SHADOW = { droneNoCast: true };
 export default function Surroundings({ ctx }: { ctx: CampusCtx }) {
   const { campus, palette: p } = ctx;
   const b = campus.bounds;
-  const data = useMemo(() => build(b), [b]);
+  const data = useMemo(() => build(b, campus.roads), [b, campus.roads]);
 
   const geo = useMemo(() => {
     const flat = new THREE.PlaneGeometry(1, 1);

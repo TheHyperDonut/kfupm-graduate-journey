@@ -192,3 +192,57 @@ export function hash01(seed: string, i: number): number {
 
 /** Shared flat-surface material props: lift toward the camera to beat z-fighting at a distance. */
 export const lift = (k: number) => ({ polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -k * 4 });
+
+/**
+ * Centre line of the backdrop ring road, metres outside campus.bounds
+ * (Surroundings: CLEAR 12 + R 9). Campus roads that end near the edge are run
+ * out to it, so nothing stops in the sand.
+ */
+export const RING_OFFSET = 21;
+/** A road end this close to a bounds edge is treated as leaving campus. */
+const EDGE_SNAP = 110;
+
+type Bounds = { x0: number; x1: number; y0: number; y1: number };
+type EdgeRoad = { kind: string; width: number; path: Pt[] };
+
+/** Where a campus road leaves the bounds: the point on the ring and the outward direction. */
+export interface RoadExit {
+  p: Pt;
+  dir: Pt;
+  width: number;
+  kind: string;
+}
+
+/**
+ * Extends every driven road whose end sits near a bounds edge straight out to the
+ * ring road, and reports those exits so the backdrop can carry the main ones on
+ * to the horizon. Pure and cheap; call it once per data load.
+ */
+export function reachEdges<R extends EdgeRoad>(roads: R[], b: Bounds): { roads: R[]; exits: RoadExit[] } {
+  const exits: RoadExit[] = [];
+  const out = roads.map((r) => {
+    if (r.kind === "footway" || r.kind === "service" || !r.path || r.path.length < 2) return r;
+    const path = r.path.slice();
+    const extend = (end: Pt, prev: Pt): Pt | null => {
+      const dx = end.x - prev.x;
+      const dy = end.y - prev.y;
+      const cands: { d: number; p: Pt; dir: Pt; ok: boolean }[] = [
+        { d: end.x - b.x0, p: { x: b.x0 - RING_OFFSET, y: end.y }, dir: { x: -1, y: 0 }, ok: dx <= Math.abs(dy) },
+        { d: b.x1 - end.x, p: { x: b.x1 + RING_OFFSET, y: end.y }, dir: { x: 1, y: 0 }, ok: -dx <= Math.abs(dy) },
+        { d: end.y - b.y0, p: { x: end.x, y: b.y0 - RING_OFFSET }, dir: { x: 0, y: -1 }, ok: dy <= Math.abs(dx) },
+        { d: b.y1 - end.y, p: { x: end.x, y: b.y1 + RING_OFFSET }, dir: { x: 0, y: 1 }, ok: -dy <= Math.abs(dx) },
+      ];
+      // nearest edge that the road is not heading away from
+      const c = cands.filter((k) => k.ok && k.d >= 0 && k.d < EDGE_SNAP).sort((a, z) => a.d - z.d)[0];
+      if (!c) return null;
+      exits.push({ p: c.p, dir: c.dir, width: r.width, kind: r.kind });
+      return c.p;
+    };
+    const tail = extend(path[path.length - 1], path[path.length - 2]);
+    if (tail) path.push(tail);
+    const head = extend(path[0], path[1]);
+    if (head) path.unshift(head);
+    return tail || head ? { ...r, path } : r;
+  });
+  return { roads: out, exits };
+}

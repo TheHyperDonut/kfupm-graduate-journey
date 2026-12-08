@@ -6,7 +6,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Pt } from "@/lib/types";
 import { CAMPUS_DAY } from "../palette";
 import type { CampusCtx, CampusRoad, RoadKind } from "../types";
-import { Flat, distToPath, inPoly, lift, ribbon, walk } from "./roads/geom";
+import { Flat, distToPath, inPoly, lift, reachEdges, ribbon, walk } from "./roads/geom";
 
 /**
  * Roads: asphalt ribbons with mitred joins and round ends, a pale kerb strip,
@@ -171,8 +171,9 @@ function Surface({ geo, color, k }: { geo: THREE.BufferGeometry | null; color: s
 }
 
 export default function Roads({ ctx }: { ctx: CampusCtx }) {
-  const { roads, lots } = ctx.campus;
-  const built = useMemo(() => build(roads ?? [], (lots ?? []).map((l) => l.polygon)), [roads, lots]);
+  const { roads, lots, bounds } = ctx.campus;
+  // roads that end near the data edge run on to the backdrop ring road (see Surroundings)
+  const built = useMemo(() => build(reachEdges(roads ?? [], bounds).roads, (lots ?? []).map((l) => l.polygon)), [roads, lots, bounds]);
   useEffect(
     () => () => {
       for (const g of [built.footway, built.side, built.kerb, built.asphalt, built.mark]) g?.dispose();
